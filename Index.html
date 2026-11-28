@@ -281,6 +281,11 @@
       <select id="trip" required disabled>
         <option value="">-- กรุณาเลือกวันที่ก่อน --</option>
       </select>
+      <label>เลือกรถที่ต้องการจอง</label>
+      <select id="vehicleSelect" required disabled>
+        <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
+        </select>
+
 
       <div id="tripInfo" class="trip-info"></div>
 
@@ -323,6 +328,7 @@
     const form = document.getElementById('bookingForm');
     const dateInput = document.getElementById('travelDate');
     const tripSelect = document.getElementById('trip');
+    const vehicleSelect = document.getElementById('vehicleSelect');
     const tripInfo = document.getElementById('tripInfo');
     const message = document.getElementById('message');
     const submitButton = document.getElementById('submitButton');
@@ -334,7 +340,7 @@ const passengerSummary = document.getElementById('passengerSummary');
 const passengerItems = document.getElementById('passengerItems');
 
 // โหลดรายชื่อผู้จองในรอบที่เลือก
-function loadTripPassengers(travelDate, tripId) {
+function loadTripPassengers(travelDate, tripId, vehicleId) {
   passengerList.style.display = 'block';
   passengerSummary.textContent = 'กำลังโหลดรายชื่อผู้ร่วมเดินทาง...';
   passengerItems.innerHTML = '';
@@ -400,7 +406,7 @@ function loadTripPassengers(travelDate, tripId) {
       passengerSummary.textContent =
         'เกิดข้อผิดพลาด: ' + error.message;
     })
-    .getTripPassengers(travelDate, tripId);
+    .getTripPassengers(travelDate, tripId, vehicleId);
 }
 
 
@@ -502,8 +508,37 @@ function loadTripPassengers(travelDate, tripId) {
         return;
       }
 
-      const trip = availableTrips[index];
-      loadTripPassengers(dateInput.value, trip.id);
+      
+const trip = availableTrips[index];
+
+// เตรียมรายการรถที่ได้รับมอบหมาย
+vehicleSelect.innerHTML =
+  '<option value="">-- เลือกรถที่ต้องการ --</option>';
+
+const vehicles = trip.vehicleOptions || [];
+
+vehicles.forEach(function(vehicle) {
+  const option = document.createElement('option');
+
+  option.value = vehicle.vehicleId;
+  option.textContent =
+    vehicle.plate +
+    ' | คนขับ: ' + (vehicle.driverName || 'ยังไม่กำหนด') +
+    ' | ความจุ: ' + vehicle.capacity + ' ที่นั่ง';
+
+  vehicleSelect.appendChild(option);
+});
+
+
+vehicleSelect.disabled = vehicles.length === 0;
+
+if (vehicles.length === 0) {
+  vehicleSelect.innerHTML =
+    '<option value="">-- ยังไม่มีรถที่พร้อมให้เลือก --</option>';
+}
+
+loadTripPassengers(dateInput.value, trip.id);
+
 
       tripInfo.innerHTML = '';
 
@@ -524,6 +559,7 @@ function loadTripPassengers(travelDate, tripId) {
       tripInfo.style.display = 'block';
     });
 
+    
     // ส่งข้อมูลการจอง
     form.addEventListener('submit', function(e) {
       e.preventDefault();
@@ -537,6 +573,11 @@ function loadTripPassengers(travelDate, tripId) {
       }
 
       const selectedTrip = availableTrips[selectedIndex];
+      const selectedVehicleId = vehicleSelect.value;
+      if (!selectedVehicleId) {
+        showMessage('กรุณาเลือกรถที่ต้องการจอง', 'error');
+        return;
+        }
 
       const data = {
         bookingType: document.getElementById('bookingType').value,
@@ -547,6 +588,7 @@ function loadTripPassengers(travelDate, tripId) {
         ),
         travelDate: dateInput.value,
         trip: selectedTrip.id,
+        vehicleId: selectedVehicleId,
         pickup: document.getElementById('pickup').value.trim(),
         dropoff: document.getElementById('dropoff').value.trim(),
         note: document.getElementById('note').value.trim()
@@ -568,6 +610,7 @@ function loadTripPassengers(travelDate, tripId) {
               'รหัสการจอง: ' + result.bookingId + '\n' +
               'ชื่อ: ' + result.fullName + '\n' +
               'รอบรถ: ' + result.tripName + '\n' +
+              'ทะเบียนรถ: ' + (result.plate || '-') + '\n' +
               'คนขับ: ' + (result.driverName || 'ยังไม่ได้กำหนดคนขับ') + '\n' +
               'วันที่: ' + result.travelDate + '\n' +
               'จำนวนผู้โดยสาร: ' + result.passengerCount + '\n' +
@@ -593,7 +636,11 @@ function loadTripPassengers(travelDate, tripId) {
           document.getElementById('note').value = '';
           
           // โหลดรายชื่อใหม่ รวมรายการที่เพิ่งจอง
-          loadTripPassengers(dateInput.value, selectedTrip.id);
+          loadTripPassengers(
+            dateInput.value,
+            selectedTrip.id,
+            selectedVehicleId
+            );
           
           clearMessage();
 
