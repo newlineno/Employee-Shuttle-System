@@ -2435,12 +2435,10 @@ function getVehicleManagementData(token) {
     const vehicles = rows.slice(1)
       .filter(row => row[0])
       .map(row => ({
-        vehicleId: String(row[0]),
-        plate: String(row[1]),
-        driverName: String(row[2]),
-        seats: Number(row[3]),
-        status: String(row[4])
-      }));
+      vehicleId: String(row[0]),
+      plate: String(row[1]),
+      seats: Number(row[3])
+    }));
 
     return {
       success: true,
@@ -2471,11 +2469,10 @@ function createVehicle(token, data) {
 
     const vehicleId = String(data.vehicleId || '').trim();
     const plate = String(data.plate || '').trim();
-    const driverName = String(data.driverName || '').trim();
     const seats = Number(data.seats);
 
-    if (!vehicleId || !plate || !driverName) {
-      throw new Error('กรุณากรอกข้อมูลรถให้ครบ');
+    if (!vehicleId || !plate) {
+      throw new Error('กรุณากรอกรหัสรถและทะเบียนรถให้ครบ');
     }
 
     if (!Number.isInteger(seats) || seats < 1) {
@@ -2514,7 +2511,7 @@ function createVehicle(token, data) {
       sheet.appendRow([
         vehicleId,
         plate,
-        driverName,
+        '',
         seats,
         'เปิดใช้งาน'
       ]);

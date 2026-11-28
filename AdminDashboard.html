@@ -178,6 +178,18 @@
       </select>
     </div>
 
+    <div style="margin-bottom:16px;">
+      <label>เบอร์โทรศัพท์</label><br>
+      <input
+        type="tel"
+        id="driverPhone"
+        maxlength="20"
+        required
+        placeholder="กรอกเบอร์โทรศัพท์คนขับ"
+        style="width:100%;padding:10px;margin-top:5px;"
+      >
+    </div>
+
     <button type="submit" id="createDriverButton">
       สร้างบัญชีคนขับ
     </button>
@@ -228,30 +240,6 @@
         required
         maxlength="30"
         placeholder="กรอกทะเบียนรถ"
-        style="width:100%;padding:10px;margin-top:5px;"
-      >
-    </div>
-
-    <div style="margin-bottom:12px;">
-      <label>ชื่อคนขับ</label><br>
-      <input
-        type="text"
-        id="vehicleDriverName"
-        required
-        maxlength="100"
-        placeholder="ชื่อ-นามสกุลคนขับ"
-        style="width:100%;padding:10px;margin-top:5px;"
-      >
-    </div>
-
-    <div style="margin-bottom:12px;">
-      <label>เบอร์โทรศัพท์คนขับ</label><br>
-      <input
-        type="tel"
-        id="driverPhone"
-        maxlength="20"
-        required
-        placeholder="กรอกเบอร์โทรศัพท์คนขับ"
         style="width:100%;padding:10px;margin-top:5px;"
       >
     </div>
@@ -489,6 +477,7 @@ function loadAssignmentWarnings() {
 // จัดการบัญชีคนขับ
 // ==========================================
 
+
 function loadDriverManagementData() {
   const list = document.getElementById('driverAccountList');
   const vehicleSelect = document.getElementById('driverVehicle');
@@ -497,6 +486,7 @@ function loadDriverManagementData() {
 
   google.script.run
     .withSuccessHandler(function(result) {
+
       if (!result || !result.success) {
         list.textContent = result
           ? result.message
@@ -504,6 +494,7 @@ function loadDriverManagementData() {
         return;
       }
 
+      // โหลดรายการรถในช่องเลือกรถที่รับผิดชอบ
       vehicleSelect.innerHTML = '';
 
       const defaultOption = document.createElement('option');
@@ -513,12 +504,15 @@ function loadDriverManagementData() {
 
       result.vehicles.forEach(function(vehicle) {
         const option = document.createElement('option');
+
         option.value = vehicle.vehicleId;
         option.textContent =
           vehicle.plate + ' (' + vehicle.vehicleId + ')';
+
         vehicleSelect.appendChild(option);
       });
 
+      // ล้างรายการบัญชีเดิมก่อนแสดงข้อมูลใหม่
       list.innerHTML = '';
 
       if (result.accounts.length === 0) {
@@ -526,95 +520,120 @@ function loadDriverManagementData() {
         return;
       }
 
+      // แสดงบัญชีคนขับ
       result.accounts.forEach(function(account) {
+
         const card = document.createElement('div');
 
-        card.style.padding = '12px';
+        card.style.padding = '14px';
         card.style.marginTop = '10px';
         card.style.border = '1px solid #ddd';
         card.style.borderRadius = '8px';
         card.style.background = '#fafafa';
 
+        // ชื่อคนขับ
         const name = document.createElement('strong');
-        name.textContent = account.driverName;
+        name.textContent = account.driverName || 'ไม่ระบุชื่อคนขับ';
 
+        // ชื่อผู้ใช้
         const username = document.createElement('p');
-        username.textContent = 'ชื่อผู้ใช้: ' + account.username;
+        username.textContent =
+          'ชื่อผู้ใช้: ' + account.username;
+
+        // ค้นหาทะเบียนรถจากรหัสรถ
+        const assignedVehicle = result.vehicles.find(function(vehicle) {
+          return vehicle.vehicleId === account.vehicleId;
+        });
 
         const vehicle = document.createElement('p');
-        vehicle.textContent = 'รหัสรถ: ' + account.vehicleId;
+        vehicle.textContent = assignedVehicle
+          ? 'รถที่รับผิดชอบ: ' + assignedVehicle.plate
+          : 'รถที่รับผิดชอบ: ' + (account.vehicleId || 'ยังไม่ได้กำหนด');
 
+        // เบอร์โทรศัพท์
         const phone = document.createElement('p');
-        phone.textContent = 'เบอร์โทรศัพท์: ' + (account.phone || 'ยังไม่มีข้อมูล');
+        phone.textContent =
+          'เบอร์โทรศัพท์: ' + (account.phone || 'ยังไม่มีข้อมูล');
 
+        // สถานะบัญชี
         const status = document.createElement('p');
-        status.textContent = 'สถานะ: ' + account.status;
+        status.textContent =
+          'สถานะ: ' + account.status;
 
         card.appendChild(name);
         card.appendChild(username);
         card.appendChild(vehicle);
-        card.appendChild(status);
         card.appendChild(phone);
+        card.appendChild(status);
 
         // ปุ่มแก้ไขเบอร์โทรศัพท์
-        card.appendChild(editPhoneButton);
-
-        list.appendChild(card);
-
         const editPhoneButton = document.createElement('button');
+
         editPhoneButton.type = 'button';
         editPhoneButton.textContent = 'แก้ไขเบอร์โทรศัพท์';
         editPhoneButton.style.marginTop = '8px';
 
         editPhoneButton.addEventListener('click', function() {
-        
-        const newPhone = prompt(
-        'กรอกเบอร์โทรศัพท์ใหม่ของคนขับ ' + account.driverName,
-        account.phone || ''
-        );
 
-  if (newPhone === null) {
-    return;
-  }
+          const newPhone = prompt(
+            'กรอกเบอร์โทรศัพท์ใหม่ของคนขับ ' + account.driverName,
+            account.phone || ''
+          );
 
-  if (!newPhone.trim()) {
-    alert('กรุณากรอกเบอร์โทรศัพท์');
-    return;
-  }
+          if (newPhone === null) {
+            return;
+          }
 
-  editPhoneButton.disabled = true;
-  editPhoneButton.textContent = 'กำลังบันทึก...';
+          if (!newPhone.trim()) {
+            alert('กรุณากรอกเบอร์โทรศัพท์');
+            return;
+          }
 
-  google.script.run
-    .withSuccessHandler(function(response) {
-      editPhoneButton.disabled = false;
-      editPhoneButton.textContent = 'แก้ไขเบอร์โทรศัพท์';
+          editPhoneButton.disabled = true;
+          editPhoneButton.textContent = 'กำลังบันทึก...';
 
-      if (response && response.success) {
-        alert(response.message);
-        loadDriverManagementData();
-      } else {
-        alert(response ? response.message : 'ไม่สามารถแก้ไขเบอร์ได้');
-      }
-    })
-    .withFailureHandler(function(error) {
-      editPhoneButton.disabled = false;
-      editPhoneButton.textContent = 'แก้ไขเบอร์โทรศัพท์';
-      alert('เกิดข้อผิดพลาด: ' + error.message);
-    })
-    .updateDriverPhone(token, account.username, newPhone);
-});
+          google.script.run
+            .withSuccessHandler(function(response) {
 
-card.appendChild(editPhoneButton);
+              editPhoneButton.disabled = false;
+              editPhoneButton.textContent = 'แก้ไขเบอร์โทรศัพท์';
 
+              if (response && response.success) {
+                alert(response.message);
+                loadDriverManagementData();
+              } else {
+                alert(response
+                  ? response.message
+                  : 'ไม่สามารถแก้ไขเบอร์ได้');
+              }
+
+            })
+            .withFailureHandler(function(error) {
+
+              editPhoneButton.disabled = false;
+              editPhoneButton.textContent = 'แก้ไขเบอร์โทรศัพท์';
+
+              alert('เกิดข้อผิดพลาด: ' + error.message);
+
+            })
+            .updateDriverPhone(token, account.username, newPhone);
+
+        });
+
+        card.appendChild(editPhoneButton);
+
+        // เพิ่มการ์ดเพียงครั้งเดียว
         list.appendChild(card);
+
       });
+
     })
     .withFailureHandler(function(error) {
       list.textContent = 'เกิดข้อผิดพลาด: ' + error.message;
     })
     .getDriverManagementData(token);
 }
+
 
 
 // ==========================================
@@ -657,23 +676,13 @@ function loadVehicleManagementData() {
         const title = document.createElement('strong');
         title.textContent =
           vehicle.plate + ' (' + vehicle.vehicleId + ')';
-
-        const driver = document.createElement('p');
-        driver.textContent =
-          'ชื่อคนขับ: ' + vehicle.driverName;
-
+      
         const seats = document.createElement('p');
         seats.textContent =
           'จำนวนที่นั่ง: ' + vehicle.seats;
 
-        const status = document.createElement('p');
-        status.textContent =
-          'สถานะ: ' + vehicle.status;
-
         card.appendChild(title);
-        card.appendChild(driver);
         card.appendChild(seats);
-        card.appendChild(status);
 
         list.appendChild(card);
       });
@@ -704,16 +713,13 @@ document.getElementById('vehicleForm')
 
     const data = {
       vehicleId:
-        document.getElementById('vehicleId').value.trim(),
+      document.getElementById('vehicleId').value.trim(),
 
       plate:
-        document.getElementById('vehiclePlate').value.trim(),
-
-      driverName:
-        document.getElementById('vehicleDriverName').value.trim(),
+      document.getElementById('vehiclePlate').value.trim(),
 
       seats:
-        document.getElementById('vehicleSeats').value
+      document.getElementById('vehicleSeats').value
     };
 
     button.disabled = true;
