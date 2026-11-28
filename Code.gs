@@ -600,10 +600,12 @@ if (overCapacity) {
 }
 
 // ดึงรายชื่อผู้จองในวันและรอบรถเดียวกัน
-function getTripPassengers(travelDate, tripId, vehicleId) {
+
+// ดึงรายชื่อผู้จองในวันและรอบรถเดียวกัน
+function getTripPassengers(travelDate, tripId) {
   try {
-    if (!travelDate || !tripId || !vehicleId) {
-      throw new Error('กรุณาเลือกวันที่ รอบรถ และรถที่ต้องการ');
+    if (!travelDate || !tripId) {
+      throw new Error('กรุณาเลือกวันที่และรอบรถ');
     }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -621,12 +623,13 @@ function getTripPassengers(travelDate, tripId, vehicleId) {
     for (let i = 1; i < values.length; i++) {
       const row = values[i];
 
-      // ตรวจสอบวันที่เดินทาง
       let savedDate = '';
 
       if (row[5] instanceof Date) {
         savedDate = Utilities.formatDate(
-          row[5], timezone, 'yyyy-MM-dd'
+          row[5],
+          timezone,
+          'yyyy-MM-dd'
         );
       } else if (row[5]) {
         savedDate = String(row[5]).trim();
@@ -634,13 +637,13 @@ function getTripPassengers(travelDate, tripId, vehicleId) {
 
       const savedTripId = String(row[6] || '').trim();
       const status = String(row[11] || '').trim();
-      const savedVehicleId = String(row[13] || '').trim();
 
-      // เลือกเฉพาะผู้จองรถคันเดียวกัน
+      // เลือกเฉพาะผู้จองวันและรอบเดียวกัน
+      // ไม่จำกัดรถที่เลือก
+      // ไม่นับรายการที่ยกเลิก
       if (
-        savedDate !== travelDate ||
+        savedDate !== String(travelDate).trim() ||
         savedTripId !== String(tripId).trim() ||
-        savedVehicleId !== String(vehicleId).trim() ||
         status !== 'จองสำเร็จ'
       ) {
         continue;
@@ -673,6 +676,7 @@ function getTripPassengers(travelDate, tripId, vehicleId) {
     };
   }
 }
+
 
 
 function generateAdminSetupKey() {

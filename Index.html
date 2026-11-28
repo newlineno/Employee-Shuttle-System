@@ -340,7 +340,7 @@ const passengerSummary = document.getElementById('passengerSummary');
 const passengerItems = document.getElementById('passengerItems');
 
 // โหลดรายชื่อผู้จองในรอบที่เลือก
-function loadTripPassengers(travelDate, tripId, vehicleId) {
+function loadTripPassengers(travelDate, tripId) {
   passengerList.style.display = 'block';
   passengerSummary.textContent = 'กำลังโหลดรายชื่อผู้ร่วมเดินทาง...';
   passengerItems.innerHTML = '';
@@ -349,64 +349,39 @@ function loadTripPassengers(travelDate, tripId, vehicleId) {
     .withSuccessHandler(function(result) {
       if (!result || !result.success) {
         passengerSummary.textContent =
-          result ? result.message : 'ไม่สามารถโหลดรายชื่อได้';
+          result?.message || 'ไม่สามารถโหลดรายชื่อผู้ร่วมเดินทางได้';
         return;
       }
 
-      passengerItems.innerHTML = '';
-
-      if (result.passengers.length === 0) {
-        passengerSummary.textContent =
-          'ยังไม่มีผู้จองในรอบนี้';
-        return;
-      }
+      const passengers = result.passengers || [];
 
       passengerSummary.textContent =
-        'มีรายการจองทั้งหมด ' + result.bookingCount + ' รายการ';
+        'มีผู้จอง ' + result.bookingCount +
+        ' รายการ รวม ' + result.totalPassengers + ' คน';
 
-      result.passengers.forEach(function(person, index) {
-        const card = document.createElement('div');
-        card.className = 'passenger-card';
+      if (passengers.length === 0) {
+        passengerItems.innerHTML =
+          '<p>ยังไม่มีผู้จองรอบเดินทางนี้</p>';
+        return;
+      }
 
-        const name = document.createElement('div');
-        name.className = 'passenger-name';
-        name.textContent = (index + 1) + '. ' + person.fullName;
-
-        const type = document.createElement('div');
-        type.className = 'passenger-type';
-        type.textContent = person.bookingType;
-
-        const pickup = document.createElement('div');
-        pickup.textContent = 'จุดขึ้นรถ: ' + person.pickup;
-
-        const dropoff = document.createElement('div');
-        dropoff.textContent = 'จุดลงรถ: ' + person.dropoff;
-
-        const count = document.createElement('div');
-        count.textContent =
-          'จำนวนผู้โดยสาร: ' + person.passengerCount + ' คน';
-
-        card.appendChild(name);
-        card.appendChild(type);
-        card.appendChild(pickup);
-        card.appendChild(dropoff);
-        card.appendChild(count);
-
-        passengerItems.appendChild(card);
-      });
-
-      const total = document.createElement('div');
-      total.className = 'passenger-total';
-      total.textContent =
-        'รวมผู้โดยสารทั้งหมด ' + result.totalPassengers + ' คน';
-
-      passengerItems.appendChild(total);
+      passengerItems.innerHTML = passengers.map(function(p) {
+        return `
+          <div class="passenger-card">
+            <div><strong>${escapeHtml(p.fullName)}</strong></div>
+            <div>ประเภท: ${escapeHtml(p.bookingType)}</div>
+            <div>จำนวน: ${p.passengerCount} คน</div>
+            <div>จุดขึ้นรถ: ${escapeHtml(p.pickup)}</div>
+            <div>จุดลงรถ: ${escapeHtml(p.dropoff)}</div>
+          </div>
+        `;
+      }).join('');
     })
     .withFailureHandler(function(error) {
       passengerSummary.textContent =
-        'เกิดข้อผิดพลาด: ' + error.message;
+        error.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล';
     })
-    .getTripPassengers(travelDate, tripId, vehicleId);
+    .getTripPassengers(travelDate, tripId);
 }
 
 
@@ -682,9 +657,8 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
           // โหลดรายชื่อใหม่ รวมรายการที่เพิ่งจอง
           loadTripPassengers(
             dateInput.value,
-            selectedTrip.id,
-            selectedVehicleId
-            );
+            selectedTrip.id
+          );
           
           clearMessage();
 
@@ -725,6 +699,17 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
     })
     .getWebAppUrl();
 
+}
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, function(char) {
+    return {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[char];
+  });
 }
 
   </script>
