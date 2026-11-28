@@ -244,6 +244,18 @@
       >
     </div>
 
+    <div style="margin-bottom:12px;">
+      <label>เบอร์โทรศัพท์คนขับ</label><br>
+      <input
+        type="tel"
+        id="driverPhone"
+        maxlength="20"
+        required
+        placeholder="กรอกเบอร์โทรศัพท์คนขับ"
+        style="width:100%;padding:10px;margin-top:5px;"
+      >
+    </div>
+
     <div style="margin-bottom:16px;">
       <label>จำนวนที่นั่ง</label><br>
       <input
@@ -532,6 +544,9 @@ function loadDriverManagementData() {
         const vehicle = document.createElement('p');
         vehicle.textContent = 'รหัสรถ: ' + account.vehicleId;
 
+        const phone = document.createElement('p');
+        phone.textContent = 'เบอร์โทรศัพท์: ' + (account.phone || 'ยังไม่มีข้อมูล');
+
         const status = document.createElement('p');
         status.textContent = 'สถานะ: ' + account.status;
 
@@ -539,6 +554,58 @@ function loadDriverManagementData() {
         card.appendChild(username);
         card.appendChild(vehicle);
         card.appendChild(status);
+        card.appendChild(phone);
+
+        // ปุ่มแก้ไขเบอร์โทรศัพท์
+        card.appendChild(editPhoneButton);
+
+        list.appendChild(card);
+
+        const editPhoneButton = document.createElement('button');
+        editPhoneButton.type = 'button';
+        editPhoneButton.textContent = 'แก้ไขเบอร์โทรศัพท์';
+        editPhoneButton.style.marginTop = '8px';
+
+        editPhoneButton.addEventListener('click', function() {
+        
+        const newPhone = prompt(
+        'กรอกเบอร์โทรศัพท์ใหม่ของคนขับ ' + account.driverName,
+        account.phone || ''
+        );
+
+  if (newPhone === null) {
+    return;
+  }
+
+  if (!newPhone.trim()) {
+    alert('กรุณากรอกเบอร์โทรศัพท์');
+    return;
+  }
+
+  editPhoneButton.disabled = true;
+  editPhoneButton.textContent = 'กำลังบันทึก...';
+
+  google.script.run
+    .withSuccessHandler(function(response) {
+      editPhoneButton.disabled = false;
+      editPhoneButton.textContent = 'แก้ไขเบอร์โทรศัพท์';
+
+      if (response && response.success) {
+        alert(response.message);
+        loadDriverManagementData();
+      } else {
+        alert(response ? response.message : 'ไม่สามารถแก้ไขเบอร์ได้');
+      }
+    })
+    .withFailureHandler(function(error) {
+      editPhoneButton.disabled = false;
+      editPhoneButton.textContent = 'แก้ไขเบอร์โทรศัพท์';
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+    })
+    .updateDriverPhone(token, account.username, newPhone);
+});
+
+card.appendChild(editPhoneButton);
 
         list.appendChild(card);
       });
@@ -695,6 +762,7 @@ document.getElementById('driverForm')
       username: document.getElementById('driverUsername').value.trim(),
       password: document.getElementById('driverPassword').value,
       driverName: document.getElementById('driverName').value.trim(),
+      phone: document.getElementById('driverPhone').value.trim(),
       vehicleId: document.getElementById('driverVehicle').value
     };
 

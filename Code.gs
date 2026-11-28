@@ -65,7 +65,8 @@ function setupDatabase() {
     'บัญชีคนขับ': [
       'ชื่อผู้ใช้', 'รหัสผ่าน Hash', 'Salt',
       'ชื่อคนขับ', 'รหัสรถ', 'สถานะ',
-      'วันที่สร้าง', 'เข้าสู่ระบบล่าสุด'
+      'วันที่สร้าง', 'เข้าสู่ระบบล่าสุด',
+      'เบอร์โทรศัพท์'
     ],
 
     'ยอดผู้โดยสาร': [
@@ -456,6 +457,26 @@ if (travelDate < todayString) {
         'รถที่เลือกไม่มีอยู่ในระบบหรือไม่ได้เปิดใช้งาน'
       );
     }
+    // ค้นหาเบอร์โทรศัพท์ของคนขับที่ได้รับมอบหมาย
+const driverAccountSheet = ss.getSheetByName('บัญชีคนขับ');
+
+let driverPhone = '';
+
+if (driverAccountSheet && driverAccountSheet.getLastRow() >= 2) {
+  const driverAccounts = driverAccountSheet
+    .getRange(2, 1, driverAccountSheet.getLastRow() - 1, 9)
+    .getValues();
+
+  const matchedDrivers = driverAccounts.filter(row =>
+    String(row[3] || '').trim() === driverName &&
+    String(row[4] || '').trim() === vehicleId &&
+    String(row[5] || '').trim() === 'เปิดใช้งาน'
+  );
+
+  if (matchedDrivers.length === 1) {
+    driverPhone = String(matchedDrivers[0][8] || '').trim();
+  }
+}
 
         // 7. ตรวจสอบความจุรถที่เลือก
     const capacity = Number(selectedVehicle[3]) || 0;
@@ -556,6 +577,7 @@ if (overCapacity) {
       vehicleId: vehicleId,
       plate: String(selectedVehicle[1]).trim(),
       driverName: driverName,
+      driverPhone: driverPhone,
       overCapacity: overCapacity,
       warning: overCapacity
         ? 'คำเตือน: จำนวนผู้โดยสาร ' + totalPassengers +
@@ -1020,6 +1042,13 @@ function getAvailableTrips(dateString) {
     const vehicleSheet =
       ss.getSheetByName('ข้อมูลรถ');
 
+    const driverAccountSheet =
+      ss.getSheetByName('บัญชีคนขับ');
+
+    const driverAccountData = driverAccountSheet
+      ? driverAccountSheet.getDataRange().getValues()
+    : [];
+
     if (
       !assignmentSheet ||
       !regularSheet ||
@@ -1049,6 +1078,36 @@ function getAvailableTrips(dateString) {
         String(row[4]).trim() === 'เปิดใช้งาน'
       );
     }
+    // ค้นหาเบอร์โทรศัพท์ของคนขับ
+function findDriverPhone(driverName, vehicleId) {
+  const name = String(driverName || '').trim();
+  const vehicle = String(vehicleId || '').trim();
+
+  if (!name || driverAccountData.length <= 1) {
+    return '';
+  }
+
+  const matches = driverAccountData.slice(1).filter(row =>
+    String(row[3] || '').trim() === name &&
+    String(row[5] || '').trim() === 'เปิดใช้งาน'
+  );
+
+  if (matches.length === 1) {
+    return String(matches[0][8] || '').trim();
+  }
+
+  // หากชื่อซ้ำ ให้ลองจับคู่ด้วยรหัสรถด้วย
+  const vehicleMatch = matches.filter(row =>
+    String(row[4] || '').trim() === vehicle
+  );
+
+  if (vehicleMatch.length === 1) {
+    return String(vehicleMatch[0][8] || '').trim();
+  }
+
+  // หากระบุคนขับได้ไม่แน่ชัด จะไม่แสดงเบอร์ผิดคน
+  return '';
+}
 
     // ดึงรถทุกคันที่ได้รับมอบหมายในรอบนี้
     function getVehicleOptions(
@@ -1082,12 +1141,16 @@ function getAvailableTrips(dateString) {
           options.push({
             vehicleId: vehicleId,
             driverName: String(row[5] || '').trim(),
+            driverPhone: findDriverPhone(
+              String(row[5] || '').trim(),
+              vehicleId
+            ),
             plate: String(vehicle[1] || '').trim(),
             capacity: Number(vehicle[3]) || 0,
             departure: formatTime(row[6]) ||
-              formatTime(defaultDeparture),
+            formatTime(defaultDeparture),
             arrival: formatTime(row[7]) ||
-              formatTime(defaultArrival)
+            formatTime(defaultArrival)
           });
         });
 
@@ -1105,6 +1168,10 @@ function getAvailableTrips(dateString) {
           options.push({
             vehicleId: vehicleId,
             driverName: String(defaultDriver || '').trim(),
+            driverPhone: findDriverPhone(
+              String(defaultDriver || '').trim(),
+            vehicleId
+            ),
             plate: String(vehicle[1] || '').trim(),
             capacity: Number(vehicle[3]) || 0,
             departure: formatTime(defaultDeparture),
@@ -1152,6 +1219,9 @@ function getAvailableTrips(dateString) {
         driverName: vehicleOptions.length
           ? vehicleOptions[0].driverName
           : '',
+        driverPhone: vehicleOptions.length
+          ? vehicleOptions[0].driverPhone
+          : '',
         departure: vehicleOptions.length
           ? vehicleOptions[0].departure
           : formatTime(row[7]),
@@ -1195,6 +1265,9 @@ function getAvailableTrips(dateString) {
           : '',
         driverName: vehicleOptions.length
           ? vehicleOptions[0].driverName
+          : '',
+        driverPhone: vehicleOptions.length
+          ? vehicleOptions[0].driverPhone
           : '',
         departure: vehicleOptions.length
           ? vehicleOptions[0].departure
@@ -2086,9 +2159,16 @@ function createDriverAccount(token, data) {
     const password = String(data.password || '');
     const driverName = String(data.driverName || '').trim();
     const vehicleId = String(data.vehicleId || '').trim();
+    const phone = String(data.phone || '').trim();
 
-    if (!username || !password || !driverName || !vehicleId) {
+    if (!username || !password || !driverName || !vehicleId || !phone) {
       throw new Error('กรุณากรอกข้อมูลให้ครบทุกช่อง');
+    }
+
+    const phoneDigits = phone.replace(/\D/g, '');
+
+    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      throw new Error('กรุณาตรวจสอบเบอร์โทรศัพท์ ต้องมีตัวเลข 7-15 หลัก');
     }
 
     if (!/^[a-zA-Z0-9_]{4,30}$/.test(username)) {
@@ -2153,16 +2233,16 @@ function createDriverAccount(token, data) {
 
     // บันทึกบัญชีคนขับ
     accountSheet.appendRow([
-      username,
-      passwordHash,
-      salt,
-      driverName,
-      vehicleId,
-      'เปิดใช้งาน',
-      new Date(),
-      ''
-    ]);
-
+     username,
+     passwordHash,
+    salt,
+    driverName,
+    vehicleId,
+    'เปิดใช้งาน',
+    new Date(),
+    '',
+    phone
+  ]);
     return {
       success: true,
       message: 'สร้างบัญชีคนขับสำเร็จ',
@@ -2210,11 +2290,12 @@ function getDriverManagementData(token) {
     const accounts = accountRows.slice(1)
       .filter(row => row[0])
       .map(row => ({
-        username: String(row[0]),
-        driverName: String(row[3]),
-        vehicleId: String(row[4]),
-        status: String(row[5])
-      }));
+       username: String(row[0]),
+      driverName: String(row[3]),
+      vehicleId: String(row[4]),
+      status: String(row[5]),
+      phone: String(row[8] || '')
+    }));
 
     const vehicles = vehicleRows.slice(1)
       .filter(row =>
@@ -2239,6 +2320,90 @@ function getDriverManagementData(token) {
     };
   }
 }
+
+// ==========================================
+// แก้ไขเบอร์โทรศัพท์คนขับ
+// ==========================================
+function updateDriverPhone(token, username, phone) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    // ตรวจสอบสิทธิ์แอดมิน
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('ไม่มีสิทธิ์แก้ไขข้อมูล กรุณาเข้าสู่ระบบใหม่');
+    }
+
+    username = String(username || '').trim();
+    phone = String(phone || '').trim();
+
+    if (!username) {
+      throw new Error('ไม่พบชื่อผู้ใช้ของบัญชีคนขับ');
+    }
+
+    if (!phone) {
+      throw new Error('กรุณากรอกเบอร์โทรศัพท์');
+    }
+
+    const phoneDigits = phone.replace(/\D/g, '');
+
+    if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      throw new Error('กรุณาตรวจสอบเบอร์โทรศัพท์ ต้องมีตัวเลข 7-15 หลัก');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('บัญชีคนขับ');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตบัญชีคนขับ');
+    }
+
+    if (sheet.getLastRow() < 2) {
+      throw new Error('ยังไม่มีบัญชีคนขับในระบบ');
+    }
+
+    const accounts = sheet
+      .getRange(2, 1, sheet.getLastRow() - 1, 1)
+      .getValues();
+
+    const matchedRows = [];
+
+    accounts.forEach((row, index) => {
+      if (String(row[0] || '').trim() === username) {
+        matchedRows.push(index + 2);
+      }
+    });
+
+    if (matchedRows.length === 0) {
+      throw new Error('ไม่พบบัญชีคนขับที่ต้องการแก้ไข');
+    }
+
+    if (matchedRows.length > 1) {
+      throw new Error('พบชื่อผู้ใช้ซ้ำ กรุณาตรวจสอบข้อมูลบัญชี');
+    }
+
+    // บันทึกเฉพาะคอลัมน์ I (เบอร์โทรศัพท์)
+    sheet.getRange(matchedRows[0], 9).setValue(phone);
+
+    return {
+      success: true,
+      message: 'แก้ไขเบอร์โทรศัพท์เรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 // คืนค่า URL ของ Web App
 function getWebAppUrl() {
   return ScriptApp.getService().getUrl();

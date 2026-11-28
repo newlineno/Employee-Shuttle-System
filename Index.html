@@ -540,23 +540,66 @@ if (vehicles.length === 0) {
 loadTripPassengers(dateInput.value, trip.id);
 
 
-      tripInfo.innerHTML = '';
+      function updateSelectedVehicleInfo() {
+  const index = tripSelect.value;
+  const trip = availableTrips[index];
 
-      const details = [
-  'รอบรถ: ' + trip.name,
-  'เส้นทาง: ' + trip.start + ' → ' + trip.destination,
-  'เวลาออก: ' + trip.departure,
-  'เวลาถึง: ' + trip.arrival,
-  'คนขับ: ' + (trip.driverName || 'ยังไม่ได้กำหนดคนขับ')
-];
+  if (!trip) {
+    tripInfo.style.display = 'none';
+    return;
+  }
 
-      details.forEach(function(line) {
-        const div = document.createElement('div');
-        div.textContent = line;
-        tripInfo.appendChild(div);
-      });
+  const selectedVehicle = (trip.vehicleOptions || []).find(
+    vehicle => vehicle.vehicleId === vehicleSelect.value
+  );
 
-      tripInfo.style.display = 'block';
+  tripInfo.innerHTML = '';
+
+  const details = [
+    'รอบรถ: ' + trip.name,
+    'เส้นทาง: ' + trip.start + ' → ' + trip.destination,
+    'เวลาออก: ' + (selectedVehicle
+      ? selectedVehicle.departure : trip.departure),
+    'เวลาถึง: ' + (selectedVehicle
+      ? selectedVehicle.arrival : trip.arrival),
+    'คนขับ: ' + (
+      selectedVehicle
+        ? (selectedVehicle.driverName || 'ยังไม่ได้กำหนดคนขับ')
+        : (trip.driverName || 'ยังไม่ได้กำหนดคนขับ')
+    )
+  ];
+
+  details.forEach(function(line) {
+    const div = document.createElement('div');
+    div.textContent = line;
+    tripInfo.appendChild(div);
+  });
+
+  const phone = selectedVehicle
+    ? selectedVehicle.driverPhone
+    : '';
+
+  const phoneDiv = document.createElement('div');
+  phoneDiv.textContent = 'เบอร์โทรศัพท์คนขับ: ';
+
+  if (phone) {
+    const link = document.createElement('a');
+    link.href = 'tel:' + phone.replace(/[^\d+]/g, '');
+    link.textContent = phone;
+    phoneDiv.appendChild(link);
+  } else {
+    phoneDiv.appendChild(
+      document.createTextNode('ยังไม่มีข้อมูล')
+    );
+  }
+
+  tripInfo.appendChild(phoneDiv);
+  tripInfo.style.display = 'block';
+}
+
+updateSelectedVehicleInfo();
+vehicleSelect.onchange = updateSelectedVehicleInfo;
+
     });
 
     
@@ -612,6 +655,7 @@ loadTripPassengers(dateInput.value, trip.id);
               'รอบรถ: ' + result.tripName + '\n' +
               'ทะเบียนรถ: ' + (result.plate || '-') + '\n' +
               'คนขับ: ' + (result.driverName || 'ยังไม่ได้กำหนดคนขับ') + '\n' +
+              'เบอร์โทรคนขับ: ' + (result.driverPhone || 'ยังไม่มีข้อมูล') + '\n' +
               'วันที่: ' + result.travelDate + '\n' +
               'จำนวนผู้โดยสาร: ' + result.passengerCount + '\n' +
               'จุดขึ้น: ' + result.pickup + '\n' +
