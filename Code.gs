@@ -20,19 +20,20 @@ function setupDatabase() {
     ],
 
     'ข้อมูลการจอง': [
-      'เวลาจอง', 'รหัสการจอง', 'ประเภทผู้จอง',
-      'ชื่อ-นามสกุล', 'เบอร์โทรศัพท์', 'วันที่เดินทาง',
-      'รหัสรอบ', 'ชื่อรอบ', 'จุดขึ้นรถ', 'จุดลงรถ',
-      'จำนวนผู้โดยสาร', 'สถานะ', 'หมายเหตุ'
-    ],
+  'เวลาจอง', 'รหัสการจอง', 'ประเภทผู้จอง',
+  'ชื่อ-นามสกุล', 'เบอร์โทรศัพท์', 'วันที่เดินทาง',
+  'รหัสรอบ', 'ชื่อรอบ', 'จุดขึ้นรถ', 'จุดลงรถ',
+  'จำนวนผู้โดยสาร', 'สถานะ', 'หมายเหตุ',
+  'รหัสรถที่เลือก'
+],
       
-    'ประวัติการจอง': [
-      'เวลาจอง', 'รหัสการจอง', 'ประเภทผู้จอง',
-      'ชื่อ-นามสกุล', 'เบอร์โทรศัพท์', 'วันที่เดินทาง',
-      'รหัสรอบ', 'ชื่อรอบ', 'จุดขึ้นรถ', 'จุดลงรถ',
-      'จำนวนผู้โดยสาร', 'สถานะ', 'หมายเหตุ'
-    ],
-
+   'ประวัติการจอง': [
+  'เวลาจอง', 'รหัสการจอง', 'ประเภทผู้จอง',
+  'ชื่อ-นามสกุล', 'เบอร์โทรศัพท์', 'วันที่เดินทาง',
+  'รหัสรอบ', 'ชื่อรอบ', 'จุดขึ้นรถ', 'จุดลงรถ',
+  'จำนวนผู้โดยสาร', 'สถานะ', 'หมายเหตุ',
+  'รหัสรถที่เลือก'
+],
     'รายชื่อพนักงาน': [
       'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'แผนก',
       'สถานที่ทำงาน', 'สถานะ'
@@ -2561,7 +2562,7 @@ function cleanupOldBookings() {
     const lastRow = bookingSheet.getLastRow();
 
     const rows = bookingSheet.getRange(
-      2, 1, lastRow - 1, 13
+      2, 1, lastRow - 1, 14
     ).getValues();
 
     const rowsToArchive = [];
@@ -2588,28 +2589,50 @@ function cleanupOldBookings() {
       return 'ยังไม่มีข้อมูลที่ครบกำหนดลบ 7 วัน';
     }
 
-    // สำรองข้อมูลก่อนลบ
-    archiveBookingRows_(rowsToArchive);
+   // สำรองข้อมูลก่อนลบ
+const archiveResult = archiveBookingRows_(rowsToArchive);
 
-    // ลบจากล่างขึ้นบน เพื่อไม่ให้เลขแถวคลาดเคลื่อน
-    sheetRowsToDelete.reverse().forEach(rowNumber => {
-      bookingSheet.deleteRow(rowNumber);
-    });
+// ลบจากล่างขึ้นบน เพื่อไม่ให้เลขแถวคลาดเคลื่อน
+sheetRowsToDelete.reverse().forEach(rowNumber => {
+  bookingSheet.deleteRow(rowNumber);
+});
 
-    return 'สำรองและลบข้อมูลเก่าเรียบร้อย จำนวน ' +
-      rowsToArchive.length + ' รายการ';
+// บันทึกประวัติการล้างข้อมูล
+writeBookingCleanupLog_({
+  cutoffDate: cutoffText,
+  eligible: rowsToArchive.length,
+  backedUp: archiveResult.newlyArchived,
+  verified: archiveResult.verified,
+  deleted: sheetRowsToDelete.length,
+  result: 'สำเร็จ',
+  details: 'สำรองข้อมูลและลบข้อมูลเก่าเรียบร้อย'
+});
+
+return 'สำรองและลบข้อมูลเก่าเรียบร้อย จำนวน ' +
+  rowsToArchive.length + ' รายการ';
 
   } catch (error) {
-    throw new Error('ล้างข้อมูลไม่สำเร็จ: ' + error.message);
 
-  } finally {
+  // บันทึกประวัติกรณีล้างข้อมูลไม่สำเร็จ
+  try {
+    writeBookingCleanupLog_({
+      result: 'ไม่สำเร็จ',
+      details: error.message
+    });
+  } catch (logError) {
+    Logger.log('บันทึกประวัติข้อผิดพลาดไม่สำเร็จ: ' + logError.message);
+  }
+
+  throw new Error('ล้างข้อมูลไม่สำเร็จ: ' + error.message);
+
+} finally {
     if (lock.hasLock()) {
       lock.releaseLock();
     }
   }
 }
 
-function installBookingCleanupTrigger_() {
+function installBookingCleanupTrigger() {
   // ลบ Trigger เก่าและใหม่ เพื่อป้องกันการทำงานซ้ำ
   const triggers = ScriptApp.getProjectTriggers();
 
@@ -2625,7 +2648,7 @@ function installBookingCleanupTrigger_() {
   });
 
   // ตั้งให้ตรวจสอบทุกวัน เวลาประมาณ 02:00 น.
-  ScriptApp.newTrigger('cleanupOldBookings_')
+ ScriptApp.newTrigger('cleanupOldBookings')
     .timeBased()
     .everyDays(1)
     .atHour(2)
@@ -2733,7 +2756,7 @@ function deleteOldBookingsManually(token, travelDate, tripId) {
     }
 
     const rows = bookingSheet.getRange(
-      2, 1, bookingSheet.getLastRow() - 1, 13
+      2, 1, bookingSheet.getLastRow() - 1, 14
     ).getValues();
 
     const rowsToArchive = [];
@@ -3948,4 +3971,58 @@ function writeBookingCleanupLog_(data) {
   ]);
 
   SpreadsheetApp.flush();
+}
+
+// ==========================================
+// เตรียมคอลัมน์รหัสรถในประวัติการจอง
+// ==========================================
+function prepareBookingArchiveVehicleColumn() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  const bookingSheet = ss.getSheetByName('ข้อมูลการจอง');
+  const archiveSheet = ss.getSheetByName('ประวัติการจอง');
+
+  if (!bookingSheet || !archiveSheet) {
+    throw new Error('ไม่พบชีตข้อมูลการจองหรือประวัติการจอง');
+  }
+
+  const expectedHeader = 'รหัสรถที่เลือก';
+
+  // ตรวจสอบหัวตารางข้อมูลการจอง
+  const bookingHeader = String(
+    bookingSheet.getRange(1, 14).getValue() || ''
+  ).trim();
+
+  if (bookingHeader !== expectedHeader) {
+    throw new Error(
+      'คอลัมน์ N ของข้อมูลการจองไม่ใช่ รหัสรถที่เลือก กรุณาตรวจสอบก่อน'
+    );
+  }
+
+  // ตรวจสอบหัวตารางประวัติการจอง
+  const archiveHeader = String(
+    archiveSheet.getRange(1, 14).getValue() || ''
+  ).trim();
+
+  if (archiveHeader !== '' && archiveHeader !== expectedHeader) {
+    throw new Error(
+      'คอลัมน์ N ของประวัติการจองมีหัวตารางอื่นอยู่ กรุณาตรวจสอบก่อน'
+    );
+  }
+
+  // เพิ่มหัวตารางเฉพาะเมื่อยังว่าง
+  if (archiveHeader === '') {
+    archiveSheet.getRange(1, 14).setValue(expectedHeader);
+
+    archiveSheet.getRange(1, 14)
+      .setFontWeight('bold')
+      .setBackground('#D9EAD3')
+      .setWrap(true);
+  }
+
+  archiveSheet.setFrozenRows(1);
+
+  SpreadsheetApp.flush();
+
+  return 'เตรียมคอลัมน์ประวัติการจองเรียบร้อยแล้ว';
 }
