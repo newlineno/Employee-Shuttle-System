@@ -503,12 +503,6 @@
     <label>เวลาถึง</label>
     <input type="time" id="driverScheduleArrival" required>
 
-    <label>รหัสรถ</label>
-    <input type="text" id="driverScheduleVehicleId">
-
-    <label>ชื่อคนขับ</label>
-    <input type="text" id="driverScheduleDriverName">
-
     <label>สถานะรอบ</label>
     <select id="driverScheduleStatus">
       <option value="เปิดใช้งาน">เปิดใช้งาน</option>
@@ -613,6 +607,7 @@
 
         renderTrips(result.trips);
         loadAssignmentData();
+        loadDriverTripSchedules();
       })
       .withFailureHandler(function(error) {
         document.getElementById('tripList').textContent =
@@ -1080,6 +1075,361 @@ function editAssignment(assignmentId) {
     })
     .getDriverAssignmentById(driverToken, assignmentId);
 }
+
+
+// ==================================
+// ระบบจัดการรอบเดินรถสำหรับคนขับ
+// ==================================
+
+// โหลดรายการรอบรถทั้งหมด
+function loadDriverTripSchedules() {
+
+  const container = document.getElementById("driverScheduleList");
+  const message = document.getElementById("driverScheduleMessage");
+
+  container.textContent = "กำลังโหลดข้อมูล...";
+  message.textContent = "";
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        container.textContent =
+          result?.message || "ไม่สามารถโหลดข้อมูลรอบรถได้";
+        return;
+      }
+
+      renderDriverTripSchedules(result.trips || []);
+
+    })
+    .withFailureHandler(function(error) {
+      container.textContent =
+        error.message || "เกิดข้อผิดพลาดในการโหลดข้อมูล";
+    })
+    .getTripScheduleManagementData(driverToken);
+}
+
+
+// แสดงรายการรอบรถ
+function renderDriverTripSchedules(trips) {
+
+  const container = document.getElementById("driverScheduleList");
+  container.innerHTML = "";
+
+  if (!trips.length) {
+    container.textContent = "ยังไม่มีข้อมูลรอบเดินรถ";
+    return;
+  }
+
+  trips.forEach(function(trip) {
+
+    const card = document.createElement("div");
+    card.className = "assignment-card";
+    card.style.marginBottom = "12px";
+    card.style.padding = "15px";
+
+    const title = document.createElement("h3");
+    title.textContent = trip.name || "รอบรถ";
+    
+    const type = document.createElement("p");
+    type.textContent =
+      "ประเภท: " + (trip.typeName || trip.type);
+
+    const date = document.createElement("p");
+    date.textContent = trip.type === "regular"
+      ? "วันประจำ: " + (trip.weekdayName || "-")
+      : "วันที่เดินทาง: " + (trip.travelDate || "-");
+
+    const route = document.createElement("p");
+    route.textContent =
+      "เส้นทาง: " + (trip.start || "-") +
+      " → " + (trip.destination || "-");
+
+    const time = document.createElement("p");
+    time.textContent =
+      "เวลา: " + (trip.departure || "-") +
+      " - " + (trip.arrival || "-");
+
+    const status = document.createElement("p");
+    status.textContent = "สถานะ: " + (trip.status || "-");
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "refresh";
+    editButton.textContent = "แก้ไขรอบนี้";
+    editButton.style.marginTop = "8px";
+
+    editButton.onclick = function() {
+      editDriverTripSchedule(trip.tripId);
+    };
+
+    card.append(
+      title,
+      type,
+      date,
+      route,
+      time,
+      status,
+      editButton
+    );
+
+    container.appendChild(card);
+  });
+}
+
+
+// เปลี่ยนช่องกรอกตามประเภทรอบ
+function updateDriverScheduleTypeFields() {
+
+  const type =
+    document.getElementById("driverScheduleType").value;
+
+  const regularField =
+    document.getElementById("driverRegularDayField");
+
+  const specialField =
+    document.getElementById("driverSpecialDateField");
+
+  const weekday =
+    document.getElementById("driverScheduleWeekday");
+
+  const travelDate =
+    document.getElementById("driverScheduleTravelDate");
+
+  if (type === "regular") {
+    regularField.style.display = "block";
+    specialField.style.display = "none";
+
+    weekday.required = true;
+    travelDate.required = false;
+
+  } else {
+    regularField.style.display = "none";
+    specialField.style.display = "block";
+
+    weekday.required = false;
+    travelDate.required = true;
+  }
+}
+
+
+// โหลดข้อมูลเดิมลงแบบฟอร์มเพื่อแก้ไข
+function editDriverTripSchedule(tripId) {
+
+  const message =
+    document.getElementById("driverScheduleMessage");
+
+  message.textContent = "กำลังโหลดข้อมูลรอบรถ...";
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        message.textContent =
+          result?.message || "ไม่พบข้อมูลรอบรถ";
+        return;
+      }
+
+      const trip = (result.trips || []).find(function(item) {
+        return item.tripId === tripId;
+      });
+
+      if (!trip) {
+        message.textContent = "ไม่พบข้อมูลรอบรถที่ต้องการแก้ไข";
+        return;
+      }
+
+      document.getElementById("driverScheduleTripId").value =
+        trip.tripId;
+
+      document.getElementById("driverScheduleType").value =
+        trip.type;
+
+      updateDriverScheduleTypeFields();
+
+      document.getElementById("driverScheduleWeekday").value =
+        trip.weekday !== null && trip.weekday !== undefined
+          ? String(trip.weekday)
+          : "3";
+
+      document.getElementById("driverScheduleTravelDate").value =
+        trip.travelDate || "";
+
+      document.getElementById("driverScheduleName").value =
+        trip.name || "";
+
+      document.getElementById("driverScheduleDirection").value =
+        trip.direction || "ขาไป";
+
+      document.getElementById("driverScheduleStart").value =
+        trip.start || "";
+
+      document.getElementById("driverScheduleDestination").value =
+        trip.destination || "";
+
+      document.getElementById("driverScheduleDeparture").value =
+        trip.departure || "";
+
+      document.getElementById("driverScheduleArrival").value =
+        trip.arrival || "";
+
+      document.getElementById("driverScheduleStatus").value =
+        trip.status || "เปิดใช้งาน";
+
+      document.getElementById("driverScheduleNote").value =
+        trip.note || "";
+
+      document.getElementById("driverScheduleFormTitle").textContent =
+        "แก้ไขรอบรถ";
+
+      document.getElementById("driverScheduleSaveButton").textContent =
+        "บันทึกการแก้ไข";
+
+      message.textContent =
+        "กำลังแก้ไข: " + (trip.name || "");
+
+      document.getElementById("driverScheduleForm").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+
+    })
+    .withFailureHandler(function(error) {
+      message.textContent =
+        error.message || "เกิดข้อผิดพลาด";
+    })
+    .getTripScheduleManagementData(driverToken);
+}
+
+
+// ล้างแบบฟอร์ม
+function resetDriverScheduleForm() {
+
+  document.getElementById("driverScheduleForm").reset();
+
+  document.getElementById("driverScheduleTripId").value = "";
+
+  document.getElementById("driverScheduleFormTitle").textContent =
+    "เพิ่มรอบรถใหม่";
+
+  document.getElementById("driverScheduleSaveButton").textContent =
+    "บันทึกรอบรถ";
+
+  document.getElementById("driverScheduleMessage").textContent = "";
+
+  updateDriverScheduleTypeFields();
+}
+
+
+// บันทึกเพิ่มหรือแก้ไขรอบรถ
+document.getElementById("driverScheduleForm")
+  .addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const type =
+      document.getElementById("driverScheduleType").value;
+
+    const data = {
+
+      tripId:
+        document.getElementById("driverScheduleTripId").value,
+
+      type: type,
+
+      weekday:
+        document.getElementById("driverScheduleWeekday").value,
+
+      travelDate:
+        document.getElementById("driverScheduleTravelDate").value,
+
+      name:
+        document.getElementById("driverScheduleName").value.trim(),
+
+      direction:
+        document.getElementById("driverScheduleDirection").value,
+
+      start:
+        document.getElementById("driverScheduleStart").value.trim(),
+
+      destination:
+        document.getElementById("driverScheduleDestination").value.trim(),
+
+      departure:
+        document.getElementById("driverScheduleDeparture").value,
+
+      arrival:
+        document.getElementById("driverScheduleArrival").value,
+
+      status:
+        document.getElementById("driverScheduleStatus").value,
+
+      note:
+        document.getElementById("driverScheduleNote").value.trim()
+
+    };
+
+    const message =
+      document.getElementById("driverScheduleMessage");
+
+    const button =
+      document.getElementById("driverScheduleSaveButton");
+
+    if (!data.name || !data.start || !data.destination ||
+        !data.departure || !data.arrival) {
+
+      message.textContent = "กรุณากรอกข้อมูลให้ครบ";
+      return;
+    }
+
+    if (data.arrival <= data.departure) {
+      message.textContent = "เวลาถึงต้องมากกว่าเวลาออก";
+      return;
+    }
+
+    if (type === "special" && !data.travelDate) {
+      message.textContent = "กรุณาเลือกวันที่เดินทาง";
+      return;
+    }
+
+    button.disabled = true;
+    message.textContent = "กำลังบันทึกข้อมูล...";
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+
+        button.disabled = false;
+
+        message.textContent =
+          result?.message || "ดำเนินการเรียบร้อย";
+
+        if (result && result.success) {
+          resetDriverScheduleForm();
+          loadDriverTripSchedules();
+        }
+
+      })
+      .withFailureHandler(function(error) {
+
+        button.disabled = false;
+
+        message.textContent =
+          error.message || "เกิดข้อผิดพลาดในการบันทึก";
+
+      })
+      .saveTripSchedule(driverToken, data);
+
+  });
+
+
+// เปลี่ยนช่องกรอกเมื่อเลือกประเภท
+document.getElementById("driverScheduleType")
+  .addEventListener("change", updateDriverScheduleTypeFields);
+
+
+// เริ่มต้นแสดงช่องกรอกให้ถูกต้อง
+updateDriverScheduleTypeFields();
+
 
   function logout() {
     google.script.run

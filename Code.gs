@@ -4199,19 +4199,26 @@ function prepareBookingArchiveVehicleColumn() {
 // รองรับรอบประจำและรอบพิเศษ
 // ==========================================
 
+
 function saveTripSchedule(token, data) {
   const lock = LockService.getScriptLock();
 
   try {
     lock.waitLock(10000);
 
-    // ตรวจสอบสิทธิ์แอดมินหรือคนขับ
+    // ==========================================
+    // 1. ตรวจสอบสิทธิ์แอดมินหรือคนขับ
+    // ==========================================
     const admin = checkAdminSession(token);
-    const driver = admin && admin.success
-      ? null
-      : checkDriverSession(token);
+    const isAdmin = !!(admin && admin.success);
 
-    if (!admin.success && (!driver || !driver.success)) {
+    const driver = isAdmin
+    ? null
+    : checkDriverSession(token);
+
+    const isDriver = !!(driver && driver.success);
+
+    if (!isAdmin && !isDriver) {
       throw new Error('กรุณาเข้าสู่ระบบก่อนจัดการรอบรถ');
     }
 
@@ -4219,6 +4226,9 @@ function saveTripSchedule(token, data) {
       throw new Error('ไม่พบข้อมูลรอบรถ');
     }
 
+    // ==========================================
+    // 2. รับข้อมูลจากแบบฟอร์ม
+    // ==========================================
     const type = String(data.type || '').trim();
     const tripId = String(data.tripId || '').trim();
     const name = String(data.name || '').trim();
@@ -4264,6 +4274,9 @@ function saveTripSchedule(token, data) {
       throw new Error('จุดเริ่มต้นและจุดหมายต้องไม่เหมือนกัน');
     }
 
+    // ==========================================
+    // 3. เลือกชีตตามประเภทรอบ
+    // ==========================================
     const ss = SpreadsheetApp.getActiveSpreadsheet();
 
     const sheetName = type === 'regular'
@@ -4276,35 +4289,14 @@ function saveTripSchedule(token, data) {
       throw new Error('ไม่พบชีต ' + sheetName);
     }
 
-    // ตรวจสอบรถที่เลือก (ถ้ามี)
-    const vehicleId = String(data.vehicleId || '').trim();
-    const driverName = String(data.driverName || '').trim();
-
-    if (vehicleId) {
-      const vehicleSheet = ss.getSheetByName('ข้อมูลรถ');
-
-      if (!vehicleSheet) {
-        throw new Error('ไม่พบชีตข้อมูลรถ');
-      }
-
-      const vehicles = vehicleSheet.getDataRange().getValues();
-
-      const vehicle = vehicles.slice(1).find(row =>
-        String(row[0]).trim() === vehicleId &&
-        String(row[4]).trim() === 'เปิดใช้งาน'
-      );
-
-      if (!vehicle) {
-        throw new Error('ไม่พบรถที่เปิดใช้งานตามรหัสที่เลือก');
-      }
-    }
+    // ==========================================
+    // 4. ตรวจสอบรอบเดิม กรณีแก้ไข
+    // ==========================================
+    const rows = sheet.getDataRange().getValues();
 
     let targetRow = 0;
     let finalTripId = tripId;
 
-    const rows = sheet.getDataRange().getValues();
-
-    // กรณีแก้ไขรอบเดิม
     if (tripId) {
       for (let i = 1; i < rows.length; i++) {
         if (String(rows[i][0]).trim() === tripId) {
@@ -4338,6 +4330,62 @@ function saveTripSchedule(token, data) {
       } while (allIds.includes(finalTripId));
     }
 
+    // ==========================================
+    // 5. จัดการข้อมูลรถและคนขับ
+    // ==========================================
+    let vehicleId = '';
+    let driverName = '';
+
+    if (isAdmin) {
+      // แอดมินสามารถกำหนดรถและคนขับประจำรอบได้
+      vehicleId = String(data.vehicleId || '').trim();
+      driverName = String(data.driverName || '').trim();
+
+      
+
+    } else if (isDriver) {
+      // คนขับไม่สามารถเปลี่ยนรถหรือคนขับประจำรอบผ่านฟอร์มนี้ได้
+      if (targetRow) {
+        const oldRow = rows[targetRow - 1];
+
+        if (type === 'regular') {
+          vehicleId = String(oldRow[9] || '').trim();
+          driverName = String(oldRow[10] || '').trim();
+        } else {
+          vehicleId = String(oldRow[8] || '').trim();
+          driverName = String(oldRow[9] || '').trim();
+        }
+      }
+
+      // หากคนขับเพิ่มรอบใหม่ จะยังไม่กำหนดรถ
+      // ให้ใช้ระบบมอบหมายรถรายวันเดิม
+    }
+
+        // ตรวจสอบรถที่เลือกว่ามีอยู่และเปิดใช้งาน
+    if (vehicleId) {
+
+      const vehicleSheet = ss.getSheetByName('ข้อมูลรถ');
+
+      if (!vehicleSheet) {
+        throw new Error('ไม่พบชีตข้อมูลรถ');
+      }
+
+      const vehicles = vehicleSheet.getDataRange().getValues();
+
+      const vehicle = vehicles.slice(1).find(row =>
+        String(row[0]).trim() === vehicleId &&
+        String(row[4]).trim() === 'เปิดใช้งาน'
+      );
+
+      if (!vehicle) {
+        throw new Error('ไม่พบรถที่เปิดใช้งานตามรหัสที่เลือก');
+      }
+
+    }
+
+    // ==========================================
+    // 6. เตรียมข้อมูลสำหรับบันทึก
+    // ==========================================
     let rowData;
 
     if (type === 'regular') {
@@ -4381,6 +4429,7 @@ function saveTripSchedule(token, data) {
       }
 
       const dateParts = travelDate.split('-').map(Number);
+
       const dateCheck = new Date(
         dateParts[0],
         dateParts[1] - 1,
@@ -4411,11 +4460,17 @@ function saveTripSchedule(token, data) {
       ];
     }
 
-    // บันทึกหรือแก้ไขข้อมูล
+    // ==========================================
+    // 7. บันทึกหรือแก้ไขข้อมูล
+    // ==========================================
     if (targetRow) {
       sheet.getRange(
-        targetRow, 1, 1, rowData.length
+        targetRow,
+        1,
+        1,
+        rowData.length
       ).setValues([rowData]);
+
     } else {
       sheet.appendRow(rowData);
     }
@@ -4443,6 +4498,7 @@ function saveTripSchedule(token, data) {
     }
   }
 }
+
 
 
 // ==========================================
