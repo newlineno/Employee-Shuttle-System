@@ -285,6 +285,145 @@
 
 </section>
 
+
+<!-- ===================================== -->
+<!-- จัดการรอบเดินรถ -->
+<!-- ===================================== -->
+
+<section class="welcome" id="tripScheduleSection">
+
+  <h2>จัดการรอบเดินรถ</h2>
+  <p>เพิ่มและแก้ไขรอบประจำหรือรอบพิเศษได้ตามต้องการ</p>
+
+  <form id="tripScheduleForm">
+
+    <input type="hidden" id="scheduleTripId">
+
+    <div style="margin-bottom:12px;">
+      <label>ประเภทของรอบ</label>
+      <select id="scheduleType" required
+        style="width:100%;padding:10px;margin-top:5px;">
+        <option value="regular">รอบประจำ</option>
+        <option value="special">รอบพิเศษ</option>
+      </select>
+    </div>
+
+    <div id="regularDayField" style="margin-bottom:12px;">
+      <label>วันประจำสัปดาห์</label>
+      <select id="scheduleWeekday"
+        style="width:100%;padding:10px;margin-top:5px;">
+        <option value="0">วันอาทิตย์</option>
+        <option value="1">วันจันทร์</option>
+        <option value="2">วันอังคาร</option>
+        <option value="3">วันพุธ</option>
+        <option value="4">วันพฤหัสบดี</option>
+        <option value="5">วันศุกร์</option>
+        <option value="6">วันเสาร์</option>
+      </select>
+    </div>
+
+    <div id="specialDateField" style="display:none;margin-bottom:12px;">
+      <label>วันที่เดินทาง</label>
+      <input type="date" id="scheduleTravelDate"
+        style="width:100%;padding:10px;margin-top:5px;">
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>ชื่อรอบรถ</label>
+      <input type="text" id="scheduleName" required maxlength="100"
+        placeholder="เช่น รอบเช้า ลำปาง-ลาว"
+        style="width:100%;padding:10px;margin-top:5px;">
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>ทิศทาง</label>
+      <select id="scheduleDirection" required
+        style="width:100%;padding:10px;margin-top:5px;">
+        <option value="ขาไป">ขาไป</option>
+        <option value="ขากลับ">ขากลับ</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>จุดเริ่มต้น</label>
+      <input type="text" id="scheduleStart" required
+        style="width:100%;padding:10px;margin-top:5px;">
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>จุดหมาย</label>
+      <input type="text" id="scheduleDestination" required
+        style="width:100%;padding:10px;margin-top:5px;">
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>เวลาออกเดินทาง</label>
+      <input type="time" id="scheduleDeparture" required
+        style="width:100%;padding:10px;margin-top:5px;">
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>เวลาถึง</label>
+      <input type="time" id="scheduleArrival" required
+        style="width:100%;padding:10px;margin-top:5px;">
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>รหัสรถ (ไม่บังคับ)</label>
+      <input type="text" id="scheduleVehicleId"
+        placeholder="เช่น V001"
+        style="width:100%;padding:10px;margin-top:5px;">
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>ชื่อคนขับ (ไม่บังคับ)</label>
+      <input type="text" id="scheduleDriverName"
+        style="width:100%;padding:10px;margin-top:5px;">
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>สถานะรอบ</label>
+      <select id="scheduleStatus"
+        style="width:100%;padding:10px;margin-top:5px;">
+        <option value="เปิดใช้งาน">เปิดใช้งาน</option>
+        <option value="ปิดใช้งาน">ปิดใช้งาน</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <label>หมายเหตุ</label>
+      <textarea id="scheduleNote" maxlength="500"
+        style="width:100%;padding:10px;margin-top:5px;"></textarea>
+    </div>
+
+    <button type="submit" id="saveScheduleButton">
+      บันทึกรอบรถ
+    </button>
+
+    <button type="button" onclick="resetTripScheduleForm()"
+      style="background:#777;margin-left:5px;">
+      ล้างข้อมูล
+    </button>
+
+    <p id="scheduleFormMessage"></p>
+
+  </form>
+
+  <hr style="margin:25px 0;">
+
+  <h3>รายการรอบรถทั้งหมด</h3>
+
+  <button type="button" onclick="loadTripScheduleManagementData()">
+    รีเฟรชรายการรอบรถ
+  </button>
+
+  <div id="tripScheduleList" style="margin-top:15px;">
+    กำลังโหลดข้อมูล...
+  </div>
+
+</section>
+
+
     <section class="menu">
 
       <div class="menu-item">
@@ -306,9 +445,11 @@
       </div>
 
       <div class="menu-item">
-        <h3>จุดขึ้น-ลง</h3>
-        <p>จัดการสถานที่รับและส่งพนักงาน</p>
-        <button disabled>เร็ว ๆ นี้</button>
+        <h3>รอบเดินรถ</h3>
+        <p>จัดการวัน เวลา และเส้นทางเดินรถ</p>
+        <button onclick="document.getElementById('tripScheduleSection').scrollIntoView({behavior:'smooth'})">
+        จัดการรอบรถ
+        </button>
       </div>
 
       <div class="menu-item">
@@ -352,6 +493,7 @@ loadAssignmentWarnings();
 loadCapacityAlerts();
 loadDriverManagementData();
 loadVehicleManagementData();
+loadTripScheduleManagementData();
     })
     .withFailureHandler(function() {
       sessionStorage.removeItem('adminToken');
@@ -803,6 +945,241 @@ document.getElementById('driverForm')
       .createDriverAccount(token, data);
   });
   
+
+// ==========================================
+// จัดการรอบเดินรถในหน้าแอดมิน
+// ==========================================
+
+function updateScheduleTypeFields() {
+  const type = document.getElementById('scheduleType').value;
+
+  document.getElementById('regularDayField').style.display =
+    type === 'regular' ? 'block' : 'none';
+
+  document.getElementById('specialDateField').style.display =
+    type === 'special' ? 'block' : 'none';
+
+  document.getElementById('scheduleWeekday').required =
+    type === 'regular';
+
+  document.getElementById('scheduleTravelDate').required =
+    type === 'special';
+}
+
+document.getElementById('scheduleType')
+  .addEventListener('change', updateScheduleTypeFields);
+
+
+function resetTripScheduleForm() {
+  document.getElementById('tripScheduleForm').reset();
+
+  document.getElementById('scheduleTripId').value = '';
+
+  document.getElementById('scheduleType').disabled = false;
+
+  document.getElementById('saveScheduleButton').textContent =
+    'บันทึกรอบรถ';
+
+  document.getElementById('scheduleFormMessage').textContent = '';
+
+  updateScheduleTypeFields();
+}
+
+
+function loadTripScheduleManagementData() {
+  const list = document.getElementById('tripScheduleList');
+
+  list.textContent = 'กำลังโหลดข้อมูลรอบรถ...';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        list.textContent = result
+          ? result.message
+          : 'ไม่สามารถโหลดข้อมูลรอบรถได้';
+        return;
+      }
+
+      list.innerHTML = '';
+
+      if (!result.trips || result.trips.length === 0) {
+        list.textContent = 'ยังไม่มีข้อมูลรอบรถ';
+        return;
+      }
+
+      result.trips.forEach(function(trip) {
+
+        const card = document.createElement('div');
+
+        card.style.padding = '14px';
+        card.style.marginTop = '10px';
+        card.style.border = '1px solid #ddd';
+        card.style.borderRadius = '8px';
+        card.style.background = '#fafafa';
+
+        const title = document.createElement('strong');
+        title.textContent =
+          trip.name + ' (' + trip.tripId + ')';
+
+        const type = document.createElement('p');
+        type.textContent = 'ประเภท: ' + trip.typeName;
+
+        const date = document.createElement('p');
+        date.textContent = trip.type === 'regular'
+          ? 'วันเดินรถ: ' + trip.weekdayName
+          : 'วันที่เดินทาง: ' + trip.travelDate;
+
+        const route = document.createElement('p');
+        route.textContent =
+          'เส้นทาง: ' + trip.start + ' → ' + trip.destination;
+
+        const time = document.createElement('p');
+        time.textContent =
+          'เวลา: ' + trip.departure + ' - ' + trip.arrival;
+
+        const driver = document.createElement('p');
+        driver.textContent =
+          'รถ: ' + (trip.vehicleId || 'ยังไม่กำหนด') +
+          ' | คนขับ: ' + (trip.driverName || 'ยังไม่กำหนด');
+
+        const status = document.createElement('p');
+        status.textContent = 'สถานะ: ' + trip.status;
+
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.textContent = 'แก้ไขรอบนี้';
+        editButton.style.marginTop = '8px';
+
+        editButton.addEventListener('click', function() {
+          editTripSchedule(trip);
+        });
+
+        card.appendChild(title);
+        card.appendChild(type);
+        card.appendChild(date);
+        card.appendChild(route);
+        card.appendChild(time);
+        card.appendChild(driver);
+        card.appendChild(status);
+        card.appendChild(editButton);
+
+        list.appendChild(card);
+      });
+
+    })
+    .withFailureHandler(function(error) {
+      list.textContent = 'เกิดข้อผิดพลาด: ' + error.message;
+    })
+    .getTripScheduleManagementData(token);
+}
+
+
+function editTripSchedule(trip) {
+  document.getElementById('scheduleTripId').value = trip.tripId;
+
+  document.getElementById('scheduleType').value = trip.type;
+  document.getElementById('scheduleType').disabled = true;
+
+  document.getElementById('scheduleWeekday').value =
+    trip.weekday === null ? '0' : String(trip.weekday);
+
+  document.getElementById('scheduleTravelDate').value =
+    trip.travelDate || '';
+
+  document.getElementById('scheduleName').value = trip.name;
+  document.getElementById('scheduleDirection').value = trip.direction;
+  document.getElementById('scheduleStart').value = trip.start;
+  document.getElementById('scheduleDestination').value = trip.destination;
+  document.getElementById('scheduleDeparture').value = trip.departure;
+  document.getElementById('scheduleArrival').value = trip.arrival;
+  document.getElementById('scheduleVehicleId').value = trip.vehicleId;
+  document.getElementById('scheduleDriverName').value = trip.driverName;
+  document.getElementById('scheduleStatus').value = trip.status;
+  document.getElementById('scheduleNote').value = trip.note;
+
+  document.getElementById('saveScheduleButton').textContent =
+    'บันทึกการแก้ไข';
+
+  document.getElementById('scheduleFormMessage').textContent =
+    'กำลังแก้ไขรอบ: ' + trip.tripId;
+
+  updateScheduleTypeFields();
+
+  document.getElementById('tripScheduleSection')
+    .scrollIntoView({ behavior: 'smooth' });
+}
+
+
+// บันทึกเพิ่มหรือแก้ไขรอบรถ
+document.getElementById('tripScheduleForm')
+  .addEventListener('submit', function(event) {
+
+    event.preventDefault();
+
+    const button = document.getElementById('saveScheduleButton');
+    const message = document.getElementById('scheduleFormMessage');
+
+    const type = document.getElementById('scheduleType').value;
+
+    const data = {
+      type: type,
+      tripId: document.getElementById('scheduleTripId').value,
+      name: document.getElementById('scheduleName').value.trim(),
+      direction: document.getElementById('scheduleDirection').value,
+      start: document.getElementById('scheduleStart').value.trim(),
+      destination: document.getElementById('scheduleDestination').value.trim(),
+      departure: document.getElementById('scheduleDeparture').value,
+      arrival: document.getElementById('scheduleArrival').value,
+      vehicleId: document.getElementById('scheduleVehicleId').value.trim(),
+      driverName: document.getElementById('scheduleDriverName').value.trim(),
+      status: document.getElementById('scheduleStatus').value,
+      note: document.getElementById('scheduleNote').value.trim()
+    };
+
+    if (type === 'regular') {
+      data.weekday =
+        document.getElementById('scheduleWeekday').value;
+    } else {
+      data.travelDate =
+        document.getElementById('scheduleTravelDate').value;
+    }
+
+    button.disabled = true;
+    message.textContent = 'กำลังบันทึกข้อมูลรอบรถ...';
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+
+        button.disabled = false;
+
+        if (!result || !result.success) {
+          message.textContent = result
+            ? result.message
+            : 'ไม่สามารถบันทึกข้อมูลได้';
+          return;
+        }
+
+        message.textContent =
+          result.message + ' รหัสรอบ: ' + result.tripId;
+
+        resetTripScheduleForm();
+        loadTripScheduleManagementData();
+
+      })
+      .withFailureHandler(function(error) {
+
+        button.disabled = false;
+
+        message.textContent =
+          'เกิดข้อผิดพลาด: ' + error.message;
+
+      })
+      .saveTripSchedule(token, data);
+
+  });
+
+
 function openDriverPage() {
   google.script.run
     .withSuccessHandler(function(webAppUrl) {

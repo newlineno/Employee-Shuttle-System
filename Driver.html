@@ -428,6 +428,117 @@
 </div>
 
 
+<!-- ================================== -->
+<!-- จัดการรอบเดินรถสำหรับคนขับ -->
+<!-- ================================== -->
+
+<div class="panel" id="driverScheduleSection">
+
+  <h2>จัดการรอบเดินรถ</h2>
+
+  <p>
+    เพิ่มรอบประจำหรือรอบพิเศษ และแก้ไขข้อมูลรอบรถ
+  </p>
+
+  <button class="refresh"
+    onclick="loadDriverTripSchedules()">
+    รีเฟรชรายการรอบรถ
+  </button>
+
+  <div id="driverScheduleList" style="margin-top:15px;">
+    กำลังโหลดข้อมูล...
+  </div>
+
+  <hr style="margin:25px 0;">
+
+  <h3 id="driverScheduleFormTitle">เพิ่มรอบรถใหม่</h3>
+
+  <form id="driverScheduleForm">
+
+    <input type="hidden" id="driverScheduleTripId">
+
+    <label>ประเภทของรอบ</label>
+    <select id="driverScheduleType" required>
+      <option value="regular">รอบประจำ</option>
+      <option value="special">รอบพิเศษ</option>
+    </select>
+
+    <div id="driverRegularDayField">
+      <label>วันประจำสัปดาห์</label>
+      <select id="driverScheduleWeekday">
+        <option value="0">วันอาทิตย์</option>
+        <option value="1">วันจันทร์</option>
+        <option value="2">วันอังคาร</option>
+        <option value="3">วันพุธ</option>
+        <option value="4">วันพฤหัสบดี</option>
+        <option value="5">วันศุกร์</option>
+        <option value="6">วันเสาร์</option>
+      </select>
+    </div>
+
+    <div id="driverSpecialDateField" style="display:none;">
+      <label>วันที่เดินทาง</label>
+      <input type="date" id="driverScheduleTravelDate">
+    </div>
+
+    <label>ชื่อรอบรถ</label>
+    <input type="text" id="driverScheduleName"
+      maxlength="100" required placeholder="ชื่อรอบรถ">
+
+    <label>ทิศทาง</label>
+    <select id="driverScheduleDirection" required>
+      <option value="ขาไป">ขาไป</option>
+      <option value="ขากลับ">ขากลับ</option>
+    </select>
+
+    <label>จุดเริ่มต้น</label>
+    <input type="text" id="driverScheduleStart" required>
+
+    <label>จุดหมาย</label>
+    <input type="text" id="driverScheduleDestination" required>
+
+    <label>เวลาออกเดินทาง</label>
+    <input type="time" id="driverScheduleDeparture" required>
+
+    <label>เวลาถึง</label>
+    <input type="time" id="driverScheduleArrival" required>
+
+    <label>รหัสรถ</label>
+    <input type="text" id="driverScheduleVehicleId">
+
+    <label>ชื่อคนขับ</label>
+    <input type="text" id="driverScheduleDriverName">
+
+    <label>สถานะรอบ</label>
+    <select id="driverScheduleStatus">
+      <option value="เปิดใช้งาน">เปิดใช้งาน</option>
+      <option value="ปิดใช้งาน">ปิดใช้งาน</option>
+    </select>
+
+    <label>หมายเหตุ</label>
+    <textarea id="driverScheduleNote"
+      maxlength="500"
+      style="width:100%;min-height:80px;padding:10px;"></textarea>
+
+    <br><br>
+
+    <button type="submit" class="assignment-btn"
+      id="driverScheduleSaveButton">
+      บันทึกรอบรถ
+    </button>
+
+    <button type="button" class="refresh"
+      onclick="resetDriverScheduleForm()">
+      ล้างข้อมูล
+    </button>
+
+    <p id="driverScheduleMessage"
+      class="assignment-message"></p>
+
+  </form>
+
+</div>
+
       <div class="panel">
         <h2>รายการเดินรถทั้งหมด</h2>
         <div id="tripList">กำลังโหลดข้อมูล...</div>

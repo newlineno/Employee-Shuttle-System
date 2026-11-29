@@ -4192,3 +4192,416 @@ function prepareBookingArchiveVehicleColumn() {
 
   return 'เตรียมคอลัมน์ประวัติการจองเรียบร้อยแล้ว';
 }
+
+
+// ==========================================
+// ระบบจัดการรอบเดินรถ
+// รองรับรอบประจำและรอบพิเศษ
+// ==========================================
+
+function saveTripSchedule(token, data) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    // ตรวจสอบสิทธิ์แอดมินหรือคนขับ
+    const admin = checkAdminSession(token);
+    const driver = admin && admin.success
+      ? null
+      : checkDriverSession(token);
+
+    if (!admin.success && (!driver || !driver.success)) {
+      throw new Error('กรุณาเข้าสู่ระบบก่อนจัดการรอบรถ');
+    }
+
+    if (!data || typeof data !== 'object') {
+      throw new Error('ไม่พบข้อมูลรอบรถ');
+    }
+
+    const type = String(data.type || '').trim();
+    const tripId = String(data.tripId || '').trim();
+    const name = String(data.name || '').trim();
+    const direction = String(data.direction || '').trim();
+    const start = String(data.start || '').trim();
+    const destination = String(data.destination || '').trim();
+    const departure = String(data.departure || '').trim();
+    const arrival = String(data.arrival || '').trim();
+    const status = String(data.status || 'เปิดใช้งาน').trim();
+    const note = String(data.note || '').trim();
+
+    if (!['regular', 'special'].includes(type)) {
+      throw new Error('ประเภทของรอบรถไม่ถูกต้อง');
+    }
+
+    if (
+      !name || !direction || !start || !destination ||
+      !departure || !arrival
+    ) {
+      throw new Error('กรุณากรอกข้อมูลรอบรถให้ครบ');
+    }
+
+    if (!['ขาไป', 'ขากลับ'].includes(direction)) {
+      throw new Error('ทิศทางการเดินทางไม่ถูกต้อง');
+    }
+
+    if (
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(departure) ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(arrival)
+    ) {
+      throw new Error('รูปแบบเวลาไม่ถูกต้อง');
+    }
+
+    if (!['เปิดใช้งาน', 'ปิดใช้งาน'].includes(status)) {
+      throw new Error('สถานะรอบรถไม่ถูกต้อง');
+    }
+
+    if (name.length > 100 || note.length > 500) {
+      throw new Error('ชื่อรอบหรือหมายเหตุยาวเกินกำหนด');
+    }
+
+    if (start === destination) {
+      throw new Error('จุดเริ่มต้นและจุดหมายต้องไม่เหมือนกัน');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    const sheetName = type === 'regular'
+      ? 'รอบเดินรถ'
+      : 'รอบพิเศษ';
+
+    const sheet = ss.getSheetByName(sheetName);
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีต ' + sheetName);
+    }
+
+    // ตรวจสอบรถที่เลือก (ถ้ามี)
+    const vehicleId = String(data.vehicleId || '').trim();
+    const driverName = String(data.driverName || '').trim();
+
+    if (vehicleId) {
+      const vehicleSheet = ss.getSheetByName('ข้อมูลรถ');
+
+      if (!vehicleSheet) {
+        throw new Error('ไม่พบชีตข้อมูลรถ');
+      }
+
+      const vehicles = vehicleSheet.getDataRange().getValues();
+
+      const vehicle = vehicles.slice(1).find(row =>
+        String(row[0]).trim() === vehicleId &&
+        String(row[4]).trim() === 'เปิดใช้งาน'
+      );
+
+      if (!vehicle) {
+        throw new Error('ไม่พบรถที่เปิดใช้งานตามรหัสที่เลือก');
+      }
+    }
+
+    let targetRow = 0;
+    let finalTripId = tripId;
+
+    const rows = sheet.getDataRange().getValues();
+
+    // กรณีแก้ไขรอบเดิม
+    if (tripId) {
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]).trim() === tripId) {
+          targetRow = i + 1;
+          break;
+        }
+      }
+
+      if (!targetRow) {
+        throw new Error('ไม่พบรอบรถที่ต้องการแก้ไข');
+      }
+    } else {
+      // สร้างรหัสรอบใหม่ที่ไม่ซ้ำกับทั้งสองชีต
+      const regularSheet = ss.getSheetByName('รอบเดินรถ');
+      const specialSheet = ss.getSheetByName('รอบพิเศษ');
+
+      const allIds = [];
+
+      [regularSheet, specialSheet].forEach(s => {
+        if (s && s.getLastRow() >= 2) {
+          s.getRange(2, 1, s.getLastRow() - 1, 1)
+            .getValues()
+            .flat()
+            .forEach(id => allIds.push(String(id).trim()));
+        }
+      });
+
+      do {
+        finalTripId = (type === 'regular' ? 'R-' : 'S-') +
+          Utilities.getUuid().replace(/-/g, '').substring(0, 10);
+      } while (allIds.includes(finalTripId));
+    }
+
+    let rowData;
+
+    if (type === 'regular') {
+      const weekday = Number(data.weekday);
+
+      if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) {
+        throw new Error('กรุณาเลือกวันประจำสัปดาห์ให้ถูกต้อง');
+      }
+
+      const weekdayNames = [
+        'วันอาทิตย์',
+        'วันจันทร์',
+        'วันอังคาร',
+        'วันพุธ',
+        'วันพฤหัสบดี',
+        'วันศุกร์',
+        'วันเสาร์'
+      ];
+
+      rowData = [
+        finalTripId,
+        weekday,
+        weekdayNames[weekday],
+        name,
+        direction,
+        start,
+        destination,
+        departure,
+        arrival,
+        vehicleId,
+        driverName,
+        status,
+        note
+      ];
+
+    } else {
+      const travelDate = String(data.travelDate || '').trim();
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate)) {
+        throw new Error('กรุณาเลือกวันที่เดินทางให้ถูกต้อง');
+      }
+
+      const dateParts = travelDate.split('-').map(Number);
+      const dateCheck = new Date(
+        dateParts[0],
+        dateParts[1] - 1,
+        dateParts[2]
+      );
+
+      if (
+        dateCheck.getFullYear() !== dateParts[0] ||
+        dateCheck.getMonth() !== dateParts[1] - 1 ||
+        dateCheck.getDate() !== dateParts[2]
+      ) {
+        throw new Error('วันที่เดินทางไม่ถูกต้อง');
+      }
+
+      rowData = [
+        finalTripId,
+        travelDate,
+        name,
+        direction,
+        start,
+        destination,
+        departure,
+        arrival,
+        vehicleId,
+        driverName,
+        status,
+        note
+      ];
+    }
+
+    // บันทึกหรือแก้ไขข้อมูล
+    if (targetRow) {
+      sheet.getRange(
+        targetRow, 1, 1, rowData.length
+      ).setValues([rowData]);
+    } else {
+      sheet.appendRow(rowData);
+    }
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      tripId: finalTripId,
+      type: type,
+      message: targetRow
+        ? 'แก้ไขรอบรถเรียบร้อยแล้ว'
+        : 'เพิ่มรอบรถเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// ==========================================
+// โหลดรายการรอบรถสำหรับแอดมินและคนขับ
+// ==========================================
+
+function getTripScheduleManagementData(token) {
+  try {
+    // ตรวจสอบสิทธิ์แอดมินหรือคนขับ
+    const admin = checkAdminSession(token);
+    const driver = admin && admin.success
+      ? null
+      : checkDriverSession(token);
+
+    if (!admin.success && (!driver || !driver.success)) {
+      throw new Error('กรุณาเข้าสู่ระบบก่อนดูข้อมูลรอบรถ');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const timezone = 'Asia/Vientiane';
+
+    const regularSheet = ss.getSheetByName('รอบเดินรถ');
+    const specialSheet = ss.getSheetByName('รอบพิเศษ');
+
+    if (!regularSheet || !specialSheet) {
+      throw new Error('ไม่พบชีตรอบเดินรถหรือรอบพิเศษ');
+    }
+
+    const regularRows = regularSheet.getDataRange().getValues();
+    const specialRows = specialSheet.getDataRange().getValues();
+
+    function formatDate(value) {
+      if (!value) return '';
+
+      if (value instanceof Date) {
+        return Utilities.formatDate(
+          value,
+          timezone,
+          'yyyy-MM-dd'
+        );
+      }
+
+      return String(value).trim();
+    }
+
+    function formatTime(value) {
+      if (value === '' || value === null || value === undefined) {
+        return '';
+      }
+
+      if (value instanceof Date) {
+        return Utilities.formatDate(
+          value,
+          timezone,
+          'HH:mm'
+        );
+      }
+
+      if (typeof value === 'number') {
+        const minutes = Math.round(value * 1440) % 1440;
+
+        return String(Math.floor(minutes / 60)).padStart(2, '0') +
+          ':' +
+          String(minutes % 60).padStart(2, '0');
+      }
+
+      return String(value).trim();
+    }
+
+    const weekdayNames = [
+      'วันอาทิตย์',
+      'วันจันทร์',
+      'วันอังคาร',
+      'วันพุธ',
+      'วันพฤหัสบดี',
+      'วันศุกร์',
+      'วันเสาร์'
+    ];
+
+    const trips = [];
+
+    // โหลดรอบประจำ
+    regularRows.slice(1).forEach(row => {
+      const tripId = String(row[0] || '').trim();
+
+      if (!tripId) return;
+
+      const weekday = Number(row[1]);
+
+      trips.push({
+        tripId: tripId,
+        type: 'regular',
+        typeName: 'รอบประจำ',
+        weekday: weekday,
+        weekdayName: weekdayNames[weekday] || '',
+        travelDate: '',
+        name: String(row[3] || ''),
+        direction: String(row[4] || ''),
+        start: String(row[5] || ''),
+        destination: String(row[6] || ''),
+        departure: formatTime(row[7]),
+        arrival: formatTime(row[8]),
+        vehicleId: String(row[9] || ''),
+        driverName: String(row[10] || ''),
+        status: String(row[11] || ''),
+        note: String(row[12] || '')
+      });
+    });
+
+    // โหลดรอบพิเศษ
+    specialRows.slice(1).forEach(row => {
+      const tripId = String(row[0] || '').trim();
+
+      if (!tripId) return;
+
+      trips.push({
+        tripId: tripId,
+        type: 'special',
+        typeName: 'รอบพิเศษ',
+        weekday: null,
+        weekdayName: '',
+        travelDate: formatDate(row[1]),
+        name: String(row[2] || ''),
+        direction: String(row[3] || ''),
+        start: String(row[4] || ''),
+        destination: String(row[5] || ''),
+        departure: formatTime(row[6]),
+        arrival: formatTime(row[7]),
+        vehicleId: String(row[8] || ''),
+        driverName: String(row[9] || ''),
+        status: String(row[10] || ''),
+        note: String(row[11] || '')
+      });
+    });
+
+    // เรียงตามประเภทและวันเดินทาง
+    trips.sort((a, b) => {
+      if (a.type !== b.type) {
+        return a.type.localeCompare(b.type);
+      }
+
+      if (a.type === 'regular') {
+        return a.weekday - b.weekday;
+      }
+
+      return a.travelDate.localeCompare(b.travelDate);
+    });
+
+    return {
+      success: true,
+      trips: trips,
+      total: trips.length,
+      message: 'โหลดข้อมูลรอบรถเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
