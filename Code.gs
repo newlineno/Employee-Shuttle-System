@@ -4460,6 +4460,103 @@ function saveTripSchedule(token, data) {
       ];
     }
 
+
+    // ==========================================
+    // 6.5 ป้องกันการเปลี่ยนวันของรอบที่มีข้อมูลแล้ว
+    // ==========================================
+    if (targetRow) {
+
+      const oldRow = rows[targetRow - 1];
+
+      let scheduleChanged = false;
+
+      if (type === 'regular') {
+
+        // ตรวจสอบว่ามีการเปลี่ยนวันประจำสัปดาห์หรือไม่
+        scheduleChanged =
+          Number(oldRow[1]) !== Number(rowData[1]);
+
+      } else {
+
+        // แปลงวันที่เดิมให้เป็นรูปแบบ yyyy-MM-dd
+        function normalizeScheduleDate(value) {
+          if (value instanceof Date) {
+            return Utilities.formatDate(
+              value,
+              'Asia/Vientiane',
+              'yyyy-MM-dd'
+            );
+          }
+
+          return String(value || '').trim();
+        }
+
+        scheduleChanged =
+          normalizeScheduleDate(oldRow[1]) !==
+          normalizeScheduleDate(rowData[1]);
+      }
+
+      if (scheduleChanged) {
+
+        const bookingSheet =
+          ss.getSheetByName('ข้อมูลการจอง');
+
+        const assignmentSheet =
+          ss.getSheetByName('มอบหมายรถ');
+
+        if (!bookingSheet || !assignmentSheet) {
+          throw new Error(
+            'ไม่พบชีตข้อมูลการจองหรือมอบหมายรถ จึงไม่สามารถตรวจสอบข้อมูลเดิมได้'
+          );
+        }
+
+        const tripIdToCheck = finalTripId;
+
+        // ตรวจสอบประวัติการจอง โดยดูรหัสรอบในคอลัมน์ G
+        let hasBooking = false;
+
+        if (bookingSheet.getLastRow() >= 2) {
+          const bookingTripIds = bookingSheet
+            .getRange(
+              2,
+              7,
+              bookingSheet.getLastRow() - 1,
+              1
+            )
+            .getValues();
+
+          hasBooking = bookingTripIds.some(row =>
+            String(row[0]).trim() === tripIdToCheck
+          );
+        }
+
+        // ตรวจสอบประวัติการมอบหมายรถ โดยดูรหัสรอบในคอลัมน์ C
+        let hasAssignment = false;
+
+        if (assignmentSheet.getLastRow() >= 2) {
+          const assignmentTripIds = assignmentSheet
+            .getRange(
+              2,
+              3,
+              assignmentSheet.getLastRow() - 1,
+              1
+            )
+            .getValues();
+
+          hasAssignment = assignmentTripIds.some(row =>
+            String(row[0]).trim() === tripIdToCheck
+          );
+        }
+
+        if (hasBooking || hasAssignment) {
+          throw new Error(
+            'ไม่สามารถเปลี่ยนวันเดินทางของรอบนี้ได้ เนื่องจากมีประวัติการจองหรือการมอบหมายรถอยู่แล้ว กรุณาสร้างรอบใหม่แทน'
+          );
+        }
+      }
+    }
+
+
     // ==========================================
     // 7. บันทึกหรือแก้ไขข้อมูล
     // ==========================================
@@ -4513,7 +4610,7 @@ function getTripScheduleManagementData(token) {
       ? null
       : checkDriverSession(token);
 
-    if (!admin.success && (!driver || !driver.success)) {
+    if (!(admin && admin.success) && !(driver && driver.success)) {
       throw new Error('กรุณาเข้าสู่ระบบก่อนดูข้อมูลรอบรถ');
     }
 
