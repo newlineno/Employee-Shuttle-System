@@ -4790,17 +4790,70 @@ function getAdminBookingManagementData(token, filters) {
     const tripId = String(filters.tripId || '').trim();
     const status = String(filters.status || '').trim();
 
+
+  // บังคับเลือกวันที่ก่อนค้นหารายการจอง
+  if (!travelDate) {
+    return {
+      success: true,
+      bookings: [],
+      total: 0,
+      tripOptions: [],
+      message: 'กรุณาเลือกวันที่เดินทางเพื่อค้นหารายการจอง'
+    };
+  }
+
+  // ดึงรอบรถทั้งหมด แล้วเลือกเฉพาะรอบที่ตรงกับวันที่ค้นหา
+    const scheduleResult = getTripScheduleManagementData(token);
+
+    const selectedDate = new Date(travelDate + 'T00:00:00Z');
+    const selectedWeekday = selectedDate.getUTCDay();
+
+  let tripOptions = [];
+
+  if (scheduleResult && scheduleResult.success) {
+  tripOptions = scheduleResult.trips
+    .filter(function(trip) {
+      if (trip.type === 'regular') {
+        return Number(trip.weekday) === selectedWeekday;
+      }
+
+      if (trip.type === 'special') {
+        return trip.travelDate === travelDate;
+      }
+
+      return false;
+    })
+    .map(function(trip) {
+      return {
+        tripId: trip.tripId,
+        tripName: trip.name
+      };
+    });
+  }
+
+
+    // บังคับเลือกวันที่ก่อนแสดงรายการจอง
+      if (!travelDate) {
+      return {
+        success: true,
+        bookings: [],
+        total: 0,
+        message: 'กรุณาเลือกวันที่เดินทางเพื่อค้นหารายการจอง'
+    };
+  }
+
     const timezone = 'Asia/Vientiane';
     const lastRow = sheet.getLastRow();
 
     if (lastRow < 2) {
       return {
-        success: true,
-        bookings: [],
-        total: 0,
-        message: 'ยังไม่มีข้อมูลการจอง'
-      };
-    }
+      success: true,
+      bookings: [],
+      total: 0,
+      tripOptions: tripOptions,
+      message: 'ยังไม่มีข้อมูลการจอง'
+    };
+  }
 
     // อ่านข้อมูลทั้ง 14 คอลัมน์
     const values = sheet.getRange(
@@ -4897,6 +4950,7 @@ function getAdminBookingManagementData(token, filters) {
       success: true,
       bookings: bookings,
       total: bookings.length,
+      tripOptions: tripOptions,
       message: 'โหลดข้อมูลการจองเรียบร้อยแล้ว'
     };
 
@@ -4910,3 +4964,234 @@ function getAdminBookingManagementData(token, filters) {
   }
 }
 
+
+function deleteAdminBooking(token, bookingId) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(30000);
+
+    // 1. ตรวจสอบสิทธิ์แอดมิน
+    const admin = checkAdminSession(token);
+
+    if (!admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    const id = String(bookingId || '').trim();
+
+    if (!id) {
+      throw new Error('ไม่พบรหัสการจอง');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const bookingSheet = ss.getSheetByName('ข้อมูลการจอง');
+    const archiveSheet = ss.getSheetByName('ประวัติการจอง');
+
+    if (!bookingSheet || !archiveSheet) {
+      throw new Error('ไม่พบชีตข้อมูลการจองหรือประวัติการจอง');
+    }
+
+    if (bookingSheet.getLastRow() < 2) {
+      throw new Error('ไม่พบรายการจอง');
+    }
+
+    // 2. ค้นหารายการจากรหัสการจอง
+    const lastRow = bookingSheet.getLastRow();
+
+    const rows = bookingSheet.getRange(
+      2, 1, lastRow - 1, 14
+    ).getValues();
+
+    let targetRow = 0;
+    let targetData = null;
+
+    rows.forEach(function(row, index) {
+      if (String(row[1] || '').trim() === id) {
+        targetRow = index + 2;
+        targetData = row;
+      }
+    });
+
+    if (!targetRow || !targetData) {
+      throw new Error('ไม่พบรายการจองรหัส ' + id);
+    }
+
+    // 3. สำรองข้อมูลและตรวจสอบความถูกต้อง
+    const archiveResult = archiveBookingRows_([targetData]);
+
+    if (
+      !archiveResult ||
+      archiveResult.verified !== 1
+    ) {
+      throw new Error('ไม่สามารถยืนยันข้อมูลสำรองได้ จึงยกเลิกการลบ');
+    }
+
+    // 4. บันทึกวันที่และเวลาที่สำรอง
+    // คอลัมน์ O = วันที่สำรอง
+    archiveSheet.getRange(1, 15).setValue('วันที่สำรอง');
+
+    const archiveLastRow = archiveSheet.getLastRow();
+
+    if (archiveLastRow < 2) {
+      throw new Error('ไม่พบข้อมูลที่สำรองไว้');
+    }
+
+    const archiveIds = archiveSheet.getRange(
+      2, 2, archiveLastRow - 1, 1
+    ).getValues();
+
+    let archiveRow = 0;
+
+    for (let i = 0; i < archiveIds.length; i++) {
+      if (String(archiveIds[i][0] || '').trim() === id) {
+        archiveRow = i + 2;
+        break;
+      }
+    }
+
+    if (!archiveRow) {
+      throw new Error('ไม่พบรายการในชีตประวัติการจอง');
+    }
+
+    const archivedAt = archiveSheet
+      .getRange(archiveRow, 15)
+      .getValue();
+
+    if (!archivedAt) {
+      archiveSheet.getRange(archiveRow, 15)
+        .setValue(new Date());
+    }
+
+    SpreadsheetApp.flush();
+
+    // 5. ลบต้นฉบับหลังจากสำรองสำเร็จเท่านั้น
+    bookingSheet.deleteRow(targetRow);
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      bookingId: id,
+      message: 'สำรองข้อมูลและลบรายการจองเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+
+  }
+}
+
+
+/**
+ * ลบประวัติการจองที่สำรองไว้ครบ 15 วัน
+ * ใช้วันที่สำรองจากคอลัมน์ O
+ */
+function cleanupBookingArchiveAfter15Days() {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(30000);
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('ประวัติการจอง');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตประวัติการจอง');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      return 'ไม่มีประวัติการจองให้ตรวจสอบ';
+    }
+
+    // อ่านวันที่สำรองจากคอลัมน์ O
+    const archivedDates = sheet.getRange(
+      2, 15, lastRow - 1, 1
+    ).getValues();
+
+    const now = new Date();
+    const retentionMs = 15 * 24 * 60 * 60 * 1000;
+
+    const rowsToDelete = [];
+
+    archivedDates.forEach(function(row, index) {
+      const archivedAt = row[0];
+
+      // ไม่ลบรายการที่ไม่มีวันที่สำรอง
+      if (
+        !(archivedAt instanceof Date) ||
+        isNaN(archivedAt.getTime())
+      ) {
+        return;
+      }
+
+      // ลบเมื่อครบ 15 วันจริง
+      if (now.getTime() - archivedAt.getTime() >= retentionMs) {
+        rowsToDelete.push(index + 2);
+      }
+    });
+
+    // ลบจากล่างขึ้นบน
+    rowsToDelete.reverse().forEach(function(rowNumber) {
+      sheet.deleteRow(rowNumber);
+    });
+
+    SpreadsheetApp.flush();
+
+    return 'ลบประวัติการจองที่ครบ 15 วันแล้ว จำนวน ' +
+      rowsToDelete.length + ' รายการ';
+
+  } catch (error) {
+
+    throw new Error(
+      'ลบประวัติการจองไม่สำเร็จ: ' + error.message
+    );
+
+  } finally {
+
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+
+  }
+}
+
+
+/**
+ * ติดตั้ง Trigger ลบประวัติการจองอัตโนมัติ
+ * ทำงานวันละครั้ง เวลาประมาณ 02:00 น.
+ */
+function installBookingArchiveCleanupTrigger() {
+
+  const triggers = ScriptApp.getProjectTriggers();
+
+  // ป้องกันการสร้าง Trigger ซ้ำ
+  triggers.forEach(function(trigger) {
+    if (
+      trigger.getHandlerFunction() ===
+      'cleanupBookingArchiveAfter15Days'
+    ) {
+      ScriptApp.deleteTrigger(trigger);
+    }
+  });
+
+  ScriptApp.newTrigger('cleanupBookingArchiveAfter15Days')
+    .timeBased()
+    .everyDays(1)
+    .atHour(2)
+    .create();
+
+  return 'ติดตั้งระบบลบประวัติการจองอัตโนมัติเรียบร้อยแล้ว';
+}

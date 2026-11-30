@@ -494,7 +494,7 @@
 
     <button
       type="button"
-      onclick="loadAdminBookings()"
+      onclick="searchAdminBookings()"
       style="background:#287a46;"
     >
       รีเฟรช
@@ -573,6 +573,8 @@
 // ADMIN BOOKING MANAGEMENT
 // ==========================================
 
+    let adminBookingTripOptionsDate = '';
+
 // โหลดรายการจอง
 function loadAdminBookings(loadTripOptions) {
 
@@ -589,6 +591,13 @@ function loadAdminBookings(loadTripOptions) {
     status: document.getElementById('adminBookingStatus').value
   };
 
+    // ยังไม่เลือกวันที่ ไม่ต้องโหลดรายการจอง
+  if (!filters.travelDate) {
+    summary.textContent = 'กรุณาเลือกวันที่เดินทางก่อนค้นหา';
+    list.textContent = 'เลือกรายการวันที่เดินทาง แล้วกดค้นหารายการ';
+    return;
+  }
+
   google.script.run
     .withSuccessHandler(function(result) {
 
@@ -599,37 +608,36 @@ function loadAdminBookings(loadTripOptions) {
         return;
       }
 
-      // เติมตัวเลือกรอบรถจากข้อมูลทั้งหมดในครั้งแรก
-      if (loadTripOptions) {
+      
+    // เติมตัวเลือกรอบรถจากข้อมูลรอบรถของวันที่เลือก
+    if (loadTripOptions) {
 
-        const tripSelect =
-          document.getElementById('adminBookingTrip');
+      const tripSelect =
+        document.getElementById('adminBookingTrip');
 
-        const currentValue = tripSelect.value;
-        const tripMap = {};
+      const currentValue = tripSelect.value;
 
-        result.bookings.forEach(function(booking) {
-          if (booking.tripId) {
-            tripMap[booking.tripId] = booking.tripName;
-          }
-        });
+      tripSelect.innerHTML =
+        '<option value="">ทุกรอบเดินรถ</option>';
 
-        tripSelect.innerHTML =
-          '<option value="">ทุกรอบเดินรถ</option>';
+      (result.tripOptions || []).forEach(function(trip) {
 
-        Object.keys(tripMap).sort().forEach(function(id) {
+      const option = document.createElement('option');
 
-          const option = document.createElement('option');
+        option.value = trip.tripId;
+        option.textContent =
+        (trip.tripName || trip.tripId) +
+        ' (' + trip.tripId + ')';
 
-          option.value = id;
-          option.textContent =
-            (tripMap[id] || id) + ' (' + id + ')';
+        tripSelect.appendChild(option);
+      });
 
-          tripSelect.appendChild(option);
-        });
+    // คงค่ารอบเดิมไว้ถ้ายังมีอยู่ในวันที่เลือก
+      tripSelect.value = currentValue;
 
-        tripSelect.value = currentValue;
-      }
+      adminBookingTripOptionsDate = filters.travelDate;
+    }
+
 
       summary.textContent =
         'พบรายการจองทั้งหมด ' + result.total + ' รายการ';
@@ -672,15 +680,40 @@ function loadAdminBookings(loadTripOptions) {
 
         card.appendChild(title);
 
-        details.forEach(function(value) {
-          const p = document.createElement('p');
-          p.textContent = value;
-          p.style.margin = '7px 0';
-          p.style.fontSize = '14px';
-          card.appendChild(p);
-        });
+        
+      details.forEach(function(value) {
+        const p = document.createElement('p');
+        p.textContent = value;
+        p.style.margin = '7px 0';
+        p.style.fontSize = '14px';
+        card.appendChild(p);
+      });
 
-        list.appendChild(card);
+      // ปุ่มลบรายการจอง
+      const deleteButton = document.createElement('button');
+
+      deleteButton.type = 'button';
+      deleteButton.textContent = 'ลบรายการจอง';
+      deleteButton.style.background = '#dc3545';
+      deleteButton.style.color = '#fff';
+      deleteButton.style.border = 'none';
+      deleteButton.style.padding = '10px 16px';
+      deleteButton.style.borderRadius = '7px';
+      deleteButton.style.marginTop = '10px';
+      deleteButton.style.width = '100%';
+      deleteButton.style.cursor = 'pointer';
+
+    deleteButton.addEventListener('click', function() {
+      deleteAdminBooking(
+        booking.bookingId,
+        booking.fullName
+      );
+    });
+
+card.appendChild(deleteButton);
+
+list.appendChild(card);
+
 
       });
 
@@ -695,11 +728,69 @@ function loadAdminBookings(loadTripOptions) {
 
 // ค้นหารายการจอง
 function searchAdminBookings() {
-  loadAdminBookings(false);
+
+  const selectedDate =
+    document.getElementById('adminBookingDate').value;
+
+  if (!selectedDate) {
+    alert('กรุณาเลือกวันที่เดินทางก่อนค้นหา');
+    return;
+  }
+
+  // เปลี่ยนวันที่ให้โหลดตัวเลือกรอบของวันนั้นใหม่
+  const needLoadTripOptions =
+    adminBookingTripOptionsDate !== selectedDate;
+
+  loadAdminBookings(needLoadTripOptions);
+}
+
+
+// ลบรายการจองโดยแอดมิน
+function deleteAdminBooking(bookingId, fullName) {
+
+  const confirmed = confirm(
+    'ยืนยันการลบรายการจองนี้หรือไม่?\n\n' +
+    'ชื่อผู้จอง: ' + fullName + '\n' +
+    'รหัสการจอง: ' + bookingId + '\n\n' +
+    'ระบบจะสำรองข้อมูลไว้ 15 วันก่อนลบประวัติอัตโนมัติ'
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  google.script.run
+
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        alert(
+          result
+            ? result.message
+            : 'ไม่สามารถลบรายการจองได้'
+        );
+        return;
+      }
+
+      alert(result.message);
+
+      // โหลดรายการจองใหม่หลังลบ
+      loadAdminBookings(false);
+
+    })
+
+    .withFailureHandler(function(error) {
+
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+
+    })
+
+    .deleteAdminBooking(token, bookingId);
 }
 
 
 // ล้างตัวกรอง
+
 function resetAdminBookingFilters() {
 
   document.getElementById('adminBookingKeyword').value = '';
@@ -707,8 +798,17 @@ function resetAdminBookingFilters() {
   document.getElementById('adminBookingTrip').value = '';
   document.getElementById('adminBookingStatus').value = 'ALL';
 
-  loadAdminBookings(false);
+  // รีเซ็ตวันที่ของตัวเลือกรอบรถ
+  adminBookingTripOptionsDate = '';
+
+  // แสดงหน้ารอเลือกวันที่ ไม่โหลดรายการทั้งหมด
+  document.getElementById('adminBookingSummary').textContent =
+    'กรุณาเลือกวันที่เดินทางเพื่อค้นหารายการจอง';
+
+  document.getElementById('adminBookingList').textContent =
+    'ยังไม่มีการค้นหารายการจอง';
 }
+
 
 
     function checkLogin() {
@@ -733,7 +833,12 @@ function resetAdminBookingFilters() {
     loadDriverManagementData();
     loadVehicleManagementData();
     loadTripScheduleManagementData();
-    loadAdminBookings(true);
+    
+    document.getElementById('adminBookingSummary').textContent =
+    'กรุณาเลือกวันที่เดินทางเพื่อค้นหารายการจอง';
+
+    document.getElementById('adminBookingList').textContent =
+    'ยังไม่มีการค้นหารายการจอง';
 
     })
     .withFailureHandler(function() {
