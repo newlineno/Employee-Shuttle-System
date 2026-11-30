@@ -2408,6 +2408,83 @@ function updateDriverPhone(token, username, phone) {
   }
 }
 
+
+function deleteDriverAccount(token, username) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    // ตรวจสอบสิทธิ์แอดมิน
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('ไม่มีสิทธิ์ลบบัญชี กรุณาเข้าสู่ระบบใหม่');
+    }
+
+    username = String(username || '').trim();
+
+    if (!username) {
+      throw new Error('ไม่พบชื่อผู้ใช้ของบัญชีคนขับ');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('บัญชีคนขับ');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตบัญชีคนขับ');
+    }
+
+    if (sheet.getLastRow() < 2) {
+      throw new Error('ยังไม่มีบัญชีคนขับในระบบ');
+    }
+
+    // ค้นหาบัญชีจากคอลัมน์ A
+    const accounts = sheet
+      .getRange(2, 1, sheet.getLastRow() - 1, 1)
+      .getValues();
+
+    const matchedRows = [];
+
+    accounts.forEach((row, index) => {
+      if (
+        String(row[0] || '').trim().toLowerCase() ===
+        username.toLowerCase()
+      ) {
+        matchedRows.push(index + 2);
+      }
+    });
+
+    if (matchedRows.length === 0) {
+      throw new Error('ไม่พบบัญชีคนขับที่ต้องการลบ');
+    }
+
+    if (matchedRows.length > 1) {
+      throw new Error('พบชื่อผู้ใช้ซ้ำ กรุณาตรวจสอบข้อมูลบัญชี');
+    }
+
+    // ลบเฉพาะแถวบัญชีคนขับ
+    sheet.deleteRow(matchedRows[0]);
+
+    return {
+      success: true,
+      message: 'ลบบัญชีคนขับเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
 // คืนค่า URL ของ Web App
 function getWebAppUrl() {
   return ScriptApp.getService().getUrl();
@@ -2534,6 +2611,82 @@ function createVehicle(token, data) {
       success: false,
       message: error.message
     };
+  }
+}
+
+
+function deleteVehicle(token, vehicleId) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    // ตรวจสอบสิทธิ์แอดมิน
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('ไม่มีสิทธิ์ลบข้อมูลรถ กรุณาเข้าสู่ระบบใหม่');
+    }
+
+    vehicleId = String(vehicleId || '').trim();
+
+    if (!vehicleId) {
+      throw new Error('ไม่พบรหัสรถที่ต้องการลบ');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('ข้อมูลรถ');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตข้อมูลรถ');
+    }
+
+    if (sheet.getLastRow() < 2) {
+      throw new Error('ยังไม่มีข้อมูลรถในระบบ');
+    }
+
+    // ค้นหารถจากคอลัมน์ A (รหัสรถ)
+    const vehicles = sheet
+      .getRange(2, 1, sheet.getLastRow() - 1, 1)
+      .getValues();
+
+    const matchedRows = [];
+
+    vehicles.forEach((row, index) => {
+      if (
+        String(row[0] || '').trim().toLowerCase() ===
+        vehicleId.toLowerCase()
+      ) {
+        matchedRows.push(index + 2);
+      }
+    });
+
+    if (matchedRows.length === 0) {
+      throw new Error('ไม่พบข้อมูลรถที่ต้องการลบ');
+    }
+
+    if (matchedRows.length > 1) {
+      throw new Error('พบรหัสรถซ้ำ กรุณาตรวจสอบข้อมูล');
+    }
+
+    // ลบเฉพาะแถวข้อมูลรถ
+    sheet.deleteRow(matchedRows[0]);
+
+    return {
+      success: true,
+      message: 'ลบข้อมูลรถเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
   }
 }
 
@@ -5329,6 +5482,466 @@ function deleteTripSchedule(token, type, tripId) {
       success: true,
       tripId: tripId,
       message: 'ลบรอบรถเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// ==========================================
+// ADMIN : จัดการรายการมอบหมายรถ
+// ==========================================
+
+// ดึงข้อมูลทั้งหมดสำหรับหน้าแอดมิน
+function getAdminAssignmentManagementData(token) {
+  try {
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const timezone = 'Asia/Vientiane';
+
+    const assignmentSheet = ss.getSheetByName('มอบหมายรถ');
+    const vehicleSheet = ss.getSheetByName('ข้อมูลรถ');
+    const driverSheet = ss.getSheetByName('บัญชีคนขับ');
+
+    if (!assignmentSheet || !vehicleSheet || !driverSheet) {
+      throw new Error('ไม่พบชีตข้อมูลมอบหมายรถ รถ หรือบัญชีคนขับ');
+    }
+
+    function formatDate(value) {
+      if (value instanceof Date) {
+        return Utilities.formatDate(value, timezone, 'yyyy-MM-dd');
+      }
+      return String(value || '').trim();
+    }
+
+    function formatTime(value) {
+      if (value instanceof Date) {
+        return Utilities.formatDate(value, timezone, 'HH:mm');
+      }
+
+      if (typeof value === 'number') {
+        const minutes = Math.round(value * 1440) % 1440;
+        return String(Math.floor(minutes / 60)).padStart(2, '0') +
+          ':' + String(minutes % 60).padStart(2, '0');
+      }
+
+      return String(value || '').trim();
+    }
+
+    const vehicles = vehicleSheet.getDataRange().getValues()
+      .slice(1)
+      .filter(row => row[0])
+      .map(row => ({
+        vehicleId: String(row[0]).trim(),
+        plate: String(row[1] || '').trim(),
+        status: String(row[4] || '').trim()
+      }));
+
+    const drivers = driverSheet.getDataRange().getValues()
+      .slice(1)
+      .filter(row =>
+        row[0] &&
+        String(row[5]).trim() === 'เปิดใช้งาน'
+      )
+      .map(row => ({
+        username: String(row[0]).trim(),
+        driverName: String(row[3] || '').trim(),
+        vehicleId: String(row[4] || '').trim()
+      }));
+
+    const assignments = assignmentSheet.getDataRange().getValues()
+      .slice(1)
+      .filter(row => row[0])
+      .map(row => ({
+        assignmentId: String(row[0]).trim(),
+        date: formatDate(row[1]),
+        tripId: String(row[2] || '').trim(),
+        tripName: String(row[3] || '').trim(),
+        vehicleId: String(row[4] || '').trim(),
+        driverName: String(row[5] || '').trim(),
+        departure: formatTime(row[6]),
+        arrival: formatTime(row[7]),
+        status: String(row[8] || '').trim(),
+        note: String(row[9] || '').trim()
+      }))
+      .reverse();
+
+    return {
+      success: true,
+      assignments: assignments,
+      vehicles: vehicles,
+      drivers: drivers,
+      message: 'โหลดข้อมูลการมอบหมายรถเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
+
+
+// บันทึกการมอบหมายรถโดยแอดมิน
+function saveAdminAssignment(token, data) {
+  return saveOrUpdateAdminAssignment_(token, data, false);
+}
+
+
+// แก้ไขการมอบหมายรถโดยแอดมิน
+function updateAdminAssignment(token, data) {
+  return saveOrUpdateAdminAssignment_(token, data, true);
+}
+
+
+// ฟังก์ชันกลางสำหรับเพิ่มและแก้ไขรายการมอบหมายรถ
+function saveOrUpdateAdminAssignment_(token, data, isUpdate) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(30000);
+
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    if (!data) {
+      throw new Error('ไม่พบข้อมูลการมอบหมายรถ');
+    }
+
+    const assignmentId = String(data.assignmentId || '').trim();
+    const date = String(data.date || '').trim();
+    const tripId = String(data.tripId || '').trim();
+    const vehicleId = String(data.vehicleId || '').trim();
+    const driverName = String(data.driverName || '').trim();
+    const departure = String(data.departure || '').trim();
+    const arrival = String(data.arrival || '').trim();
+    const note = String(data.note || '').trim();
+
+    if (isUpdate && !assignmentId) {
+      throw new Error('ไม่พบรหัสรายการมอบหมายรถ');
+    }
+
+    if (!date || !tripId || !vehicleId || !driverName ||
+        !departure || !arrival) {
+      throw new Error('กรุณากรอกข้อมูลให้ครบทุกช่อง');
+    }
+
+    if (note.length > 500) {
+      throw new Error('หมายเหตุยาวเกิน 500 ตัวอักษร');
+    }
+
+    const dateMatch = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (!dateMatch) {
+      throw new Error('รูปแบบวันที่ไม่ถูกต้อง');
+    }
+
+    const year = Number(dateMatch[1]);
+    const month = Number(dateMatch[2]);
+    const day = Number(dateMatch[3]);
+
+    const selectedDate = new Date(year, month - 1, day);
+
+    if (
+      selectedDate.getFullYear() !== year ||
+      selectedDate.getMonth() !== month - 1 ||
+      selectedDate.getDate() !== day
+    ) {
+      throw new Error('วันที่เดินทางไม่ถูกต้อง');
+    }
+
+    function timeToMinutes(value) {
+      const match = String(value).match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+
+      if (!match) return null;
+
+      return Number(match[1]) * 60 + Number(match[2]);
+    }
+
+    const startMinutes = timeToMinutes(departure);
+    const endMinutes = timeToMinutes(arrival);
+
+    if (startMinutes === null || endMinutes === null) {
+      throw new Error('รูปแบบเวลาไม่ถูกต้อง กรุณาใช้ HH:mm');
+    }
+
+    if (endMinutes <= startMinutes) {
+      throw new Error('เวลาถึงต้องอยู่หลังเวลาออกเดินทาง');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const assignmentSheet = ss.getSheetByName('มอบหมายรถ');
+    const vehicleSheet = ss.getSheetByName('ข้อมูลรถ');
+    const driverSheet = ss.getSheetByName('บัญชีคนขับ');
+    const regularSheet = ss.getSheetByName('รอบเดินรถ');
+    const specialSheet = ss.getSheetByName('รอบพิเศษ');
+
+    if (!assignmentSheet || !vehicleSheet || !driverSheet ||
+        !regularSheet || !specialSheet) {
+      throw new Error('ไม่พบชีตข้อมูลที่จำเป็น');
+    }
+
+    // ตรวจสอบรอบประจำหรือรอบพิเศษ
+    const weekday = selectedDate.getDay();
+    let tripName = '';
+
+    const regularRows = regularSheet.getDataRange().getValues();
+
+    const regularTrip = regularRows.find((row, index) =>
+      index > 0 &&
+      String(row[0]).trim() === tripId &&
+      Number(row[1]) === weekday &&
+      String(row[11]).trim() === 'เปิดใช้งาน'
+    );
+
+    if (regularTrip) {
+      tripName = String(regularTrip[3]).trim();
+
+    } else {
+      const specialRows = specialSheet.getDataRange().getValues();
+
+      const specialTrip = specialRows.find((row, index) => {
+        if (index === 0) return false;
+
+        const savedDate = row[1] instanceof Date
+          ? Utilities.formatDate(row[1], 'Asia/Vientiane', 'yyyy-MM-dd')
+          : String(row[1] || '').trim();
+
+        return (
+          String(row[0]).trim() === tripId &&
+          savedDate === date &&
+          String(row[10]).trim() === 'เปิดใช้งาน'
+        );
+      });
+
+      if (!specialTrip) {
+        throw new Error('ไม่พบรอบรถที่เลือก หรือรอบนี้ไม่ได้เปิดใช้งาน');
+      }
+
+      tripName = String(specialTrip[2]).trim();
+    }
+
+    // ตรวจสอบรถ
+    const vehicleRows = vehicleSheet.getDataRange().getValues();
+
+    const vehicle = vehicleRows.slice(1).find(row =>
+      String(row[0]).trim() === vehicleId &&
+      String(row[4]).trim() === 'เปิดใช้งาน'
+    );
+
+    if (!vehicle) {
+      throw new Error('รถคันนี้ไม่มีอยู่หรือไม่ได้เปิดใช้งาน');
+    }
+
+    // ตรวจสอบคนขับ
+    const driverRows = driverSheet.getDataRange().getValues();
+
+    const driver = driverRows.slice(1).find(row =>
+      String(row[3]).trim() === driverName &&
+      String(row[5]).trim() === 'เปิดใช้งาน'
+    );
+
+    if (!driver) {
+      throw new Error('ไม่พบคนขับหรือบัญชีคนขับไม่ได้เปิดใช้งาน');
+    }
+
+    // อ่านรายการมอบหมายเดิม
+    const lastRow = assignmentSheet.getLastRow();
+
+    const rows = lastRow >= 2
+      ? assignmentSheet.getRange(2, 1, lastRow - 1, 10).getValues()
+      : [];
+
+    function formatSavedDate(value) {
+      if (value instanceof Date) {
+        return Utilities.formatDate(value, 'Asia/Vientiane', 'yyyy-MM-dd');
+      }
+      return String(value || '').trim();
+    }
+
+    function savedTimeToMinutes(value) {
+      if (value instanceof Date) {
+        return Number(Utilities.formatDate(value, 'Asia/Vientiane', 'H')) * 60 +
+          Number(Utilities.formatDate(value, 'Asia/Vientiane', 'm'));
+      }
+
+      return timeToMinutes(String(value || '').trim());
+    }
+
+    // ตรวจสอบว่ารายการที่กำลังแก้ไขมีอยู่จริง
+    let targetRow = 0;
+
+    if (isUpdate) {
+      const index = rows.findIndex(row =>
+        String(row[0]).trim() === assignmentId
+      );
+
+      if (index === -1) {
+        throw new Error('ไม่พบรายการมอบหมายรถที่ต้องการแก้ไข');
+      }
+
+      targetRow = index + 2;
+    }
+
+    // ตรวจสอบรายการซ้ำและเวลาทับซ้อน
+    rows.forEach((row, index) => {
+      if (isUpdate && index + 2 === targetRow) return;
+
+      if (
+        formatSavedDate(row[1]) !== date ||
+        String(row[8]).trim() !== 'เปิดใช้งาน'
+      ) {
+        return;
+      }
+
+      if (String(row[2]).trim() === tripId) {
+        throw new Error('รอบนี้มีการมอบหมายรถอยู่แล้ว');
+      }
+
+      const oldStart = savedTimeToMinutes(row[6]);
+      const oldEnd = savedTimeToMinutes(row[7]);
+
+      if (oldStart === null || oldEnd === null) {
+        throw new Error('พบข้อมูลเวลาเดิมไม่ถูกต้องในชีตมอบหมายรถ');
+      }
+
+      const overlap = startMinutes < oldEnd && oldStart < endMinutes;
+
+      if (!overlap) return;
+
+      if (String(row[4]).trim() === vehicleId) {
+        throw new Error('รถคันนี้มีรอบเดินรถในช่วงเวลาดังกล่าวแล้ว');
+      }
+
+      if (String(row[5]).trim() === driverName) {
+        throw new Error('คนขับคนนี้มีรอบเดินรถอื่นในช่วงเวลาดังกล่าวแล้ว');
+      }
+    });
+
+    const values = [
+      isUpdate
+        ? assignmentId
+        : 'AS-' + Utilities.getUuid().replace(/-/g, '').substring(0, 12).toUpperCase(),
+      selectedDate,
+      tripId,
+      tripName,
+      vehicleId,
+      driverName,
+      departure,
+      arrival,
+      'เปิดใช้งาน',
+      note
+    ];
+
+    if (isUpdate) {
+      assignmentSheet.getRange(targetRow, 1, 1, 10).setValues([values]);
+    } else {
+      assignmentSheet.appendRow(values);
+    }
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      assignmentId: values[0],
+      message: isUpdate
+        ? 'แก้ไขการมอบหมายรถเรียบร้อยแล้ว'
+        : 'บันทึกการมอบหมายรถเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// ลบรายการมอบหมายรถโดยแอดมิน
+function deleteAdminAssignment(token, assignmentId) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(30000);
+
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    const id = String(assignmentId || '').trim();
+
+    if (!id) {
+      throw new Error('ไม่พบรหัสรายการมอบหมายรถ');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('มอบหมายรถ');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตมอบหมายรถ');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      throw new Error('ไม่มีรายการมอบหมายรถ');
+    }
+
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+
+    const matches = [];
+
+    ids.forEach((row, index) => {
+      if (String(row[0]).trim() === id) {
+        matches.push(index + 2);
+      }
+    });
+
+    if (matches.length === 0) {
+      throw new Error('ไม่พบรายการมอบหมายรถที่ต้องการลบ');
+    }
+
+    if (matches.length > 1) {
+      throw new Error('พบรหัสรายการมอบหมายซ้ำ กรุณาตรวจสอบข้อมูลก่อนลบ');
+    }
+
+    // ลบเฉพาะแถวในชีตมอบหมายรถ
+    // ไม่ลบข้อมูลการจอง ประวัติการเดินทาง หรือข้อมูลรถ
+    sheet.deleteRow(matches[0]);
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      assignmentId: id,
+      message: 'ลบรายการมอบหมายรถเรียบร้อยแล้ว'
     };
 
   } catch (error) {

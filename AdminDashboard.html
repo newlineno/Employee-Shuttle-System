@@ -287,6 +287,129 @@
 
 
 <!-- ===================================== -->
+<!-- จัดการมอบหมายรถโดยแอดมิน -->
+<!-- ===================================== -->
+
+<section class="welcome" id="adminAssignmentSection">
+
+  <h2>จัดการมอบหมายรถ</h2>
+
+  <p>ผู้ดูแลสามารถเพิ่ม แก้ไข และลบรายการมอบหมายรถได้</p>
+
+  <form id="adminAssignmentForm">
+
+    <input type="hidden" id="adminAssignmentId">
+
+    <div style="margin-bottom:12px;">
+      <label>วันที่เดินทาง</label>
+      <input
+        type="date"
+        id="adminAssignmentDate"
+        required
+        style="width:100%;padding:10px;margin-top:5px;"
+      >
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>รอบเดินรถ</label>
+      <select
+        id="adminAssignmentTrip"
+        required
+        style="width:100%;padding:10px;margin-top:5px;"
+      >
+        <option value="">กรุณาเลือกวันที่เดินทางก่อน</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>รถที่มอบหมาย</label>
+      <select
+        id="adminAssignmentVehicle"
+        required
+        style="width:100%;padding:10px;margin-top:5px;"
+      >
+        <option value="">กำลังโหลดข้อมูลรถ...</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>คนขับรถ</label>
+      <select
+        id="adminAssignmentDriver"
+        required
+        style="width:100%;padding:10px;margin-top:5px;"
+      >
+        <option value="">กำลังโหลดรายชื่อคนขับ...</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>เวลาออกเดินทาง</label>
+      <input
+        type="time"
+        id="adminAssignmentDeparture"
+        required
+        style="width:100%;padding:10px;margin-top:5px;"
+      >
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>เวลาถึง</label>
+      <input
+        type="time"
+        id="adminAssignmentArrival"
+        required
+        style="width:100%;padding:10px;margin-top:5px;"
+      >
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <label>หมายเหตุ</label>
+      <textarea
+        id="adminAssignmentNote"
+        maxlength="500"
+        style="width:100%;padding:10px;margin-top:5px;"
+      ></textarea>
+    </div>
+
+    <button type="submit" id="saveAdminAssignmentButton">
+      บันทึกการมอบหมายรถ
+    </button>
+
+    <button
+      type="button"
+      onclick="resetAdminAssignmentForm()"
+      style="background:#777;margin-left:5px;"
+    >
+      ล้างข้อมูล
+    </button>
+
+    <p id="adminAssignmentFormMessage"></p>
+
+  </form>
+
+  <hr style="margin:25px 0;">
+
+  <h3>รายการมอบหมายรถทั้งหมด</h3>
+
+  <button
+    type="button"
+    onclick="loadAdminAssignmentManagementData()"
+  >
+    รีเฟรชรายการมอบหมายรถ
+  </button>
+
+  <div
+    id="adminAssignmentList"
+    style="margin-top:15px;"
+  >
+    กำลังโหลดข้อมูล...
+  </div>
+
+</section>
+
+
+<!-- ===================================== -->
 <!-- จัดการรอบเดินรถ -->
 <!-- ===================================== -->
 
@@ -1110,6 +1233,69 @@ function loadDriverManagementData() {
 
         card.appendChild(editPhoneButton);
 
+
+        // ปุ่มลบบัญชีคนขับ
+        const deleteDriverButton = document.createElement('button');
+
+        deleteDriverButton.type = 'button';
+        deleteDriverButton.textContent = 'ลบบัญชี';
+        deleteDriverButton.style.marginTop = '8px';
+        deleteDriverButton.style.marginLeft = '8px';
+        deleteDriverButton.style.background = '#dc3545';
+        deleteDriverButton.style.color = '#ffffff';
+        deleteDriverButton.style.border = 'none';
+        deleteDriverButton.style.padding = '8px 14px';
+        deleteDriverButton.style.borderRadius = '5px';
+        deleteDriverButton.style.cursor = 'pointer';
+
+        deleteDriverButton.addEventListener('click', function() {
+
+          const confirmed = confirm(
+            'ยืนยันการลบบัญชีคนขับนี้หรือไม่?\n\n' +
+            'ชื่อ: ' + account.driverName + '\n' +
+            'ชื่อผู้ใช้: ' + account.username + '\n\n' +
+            'บัญชีจะถูกลบออกจากระบบทันที\n' +
+            'ประวัติการจองและประวัติการเดินทางจะไม่ถูกลบ'
+          );
+
+          if (!confirmed) {
+            return;
+          }
+
+          deleteDriverButton.disabled = true;
+          deleteDriverButton.textContent = 'กำลังลบ...';
+
+          google.script.run
+            .withSuccessHandler(function(response) {
+
+              if (response && response.success) {
+                alert(response.message);
+                loadDriverManagementData();
+              } else {
+                deleteDriverButton.disabled = false;
+                deleteDriverButton.textContent = 'ลบบัญชี';
+
+                alert(response
+                  ? response.message
+                  : 'ไม่สามารถลบบัญชีได้');
+              }
+
+            })
+            .withFailureHandler(function(error) {
+
+              deleteDriverButton.disabled = false;
+              deleteDriverButton.textContent = 'ลบบัญชี';
+
+              alert('เกิดข้อผิดพลาด: ' + error.message);
+
+            })
+            .deleteDriverAccount(token, account.username);
+
+        });
+
+        card.appendChild(deleteDriverButton);
+
+
         // เพิ่มการ์ดเพียงครั้งเดียว
         list.appendChild(card);
 
@@ -1169,10 +1355,71 @@ function loadVehicleManagementData() {
         seats.textContent =
           'จำนวนที่นั่ง: ' + vehicle.seats;
 
-        card.appendChild(title);
-        card.appendChild(seats);
+        
+card.appendChild(title);
+card.appendChild(seats);
 
-        list.appendChild(card);
+// ปุ่มลบข้อมูลรถ
+const deleteButton = document.createElement('button');
+
+deleteButton.type = 'button';
+deleteButton.textContent = 'ลบข้อมูลรถ';
+deleteButton.style.marginTop = '8px';
+deleteButton.style.background = '#dc3545';
+deleteButton.style.color = '#fff';
+
+deleteButton.addEventListener('click', function() {
+
+  const confirmed = confirm(
+    'ยืนยันการลบข้อมูลรถใช่หรือไม่?\n\n' +
+    'ทะเบียนรถ: ' + vehicle.plate + '\n' +
+    'รหัสรถ: ' + vehicle.vehicleId + '\n\n' +
+    'ระบบจะลบข้อมูลรถทันที แม้รถจะมีคนขับรับผิดชอบหรือมีงานมอบหมายอยู่\n' +
+    'ประวัติการจองและประวัติการเดินทางจะไม่ถูกลบ\n\n' +
+    'การลบนี้ไม่สามารถย้อนกลับได้'
+  );
+
+  if (!confirmed) return;
+
+  deleteButton.disabled = true;
+  deleteButton.textContent = 'กำลังลบ...';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        deleteButton.disabled = false;
+        deleteButton.textContent = 'ลบข้อมูลรถ';
+
+        alert(result
+          ? result.message
+          : 'ไม่สามารถลบข้อมูลรถได้');
+
+        return;
+      }
+
+      alert(result.message);
+
+      // โหลดรายการรถใหม่และอัปเดตตัวเลือกของบัญชีคนขับ
+      loadVehicleManagementData();
+
+    })
+    .withFailureHandler(function(error) {
+
+      deleteButton.disabled = false;
+      deleteButton.textContent = 'ลบข้อมูลรถ';
+
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+
+    })
+    .deleteVehicle(token, vehicle.vehicleId);
+
+});
+
+card.appendChild(deleteButton);
+
+list.appendChild(card);
+
       });
 
       // อัปเดตรายการรถในช่องเลือกของบัญชีคนขับ
