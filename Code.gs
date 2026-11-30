@@ -4758,3 +4758,155 @@ function getTripScheduleManagementData(token) {
     };
   }
 }
+
+
+// ==========================================
+// ADMIN : ดึงข้อมูลการจองทั้งหมด
+// ==========================================
+
+function getAdminBookingManagementData(token, filters) {
+  try {
+    // ตรวจสอบสิทธิ์แอดมิน
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('ข้อมูลการจอง');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตข้อมูลการจอง');
+    }
+
+    filters = filters || {};
+
+    const keyword = String(filters.keyword || '')
+      .trim()
+      .toLowerCase();
+
+    const travelDate = String(filters.travelDate || '').trim();
+    const tripId = String(filters.tripId || '').trim();
+    const status = String(filters.status || '').trim();
+
+    const timezone = 'Asia/Vientiane';
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      return {
+        success: true,
+        bookings: [],
+        total: 0,
+        message: 'ยังไม่มีข้อมูลการจอง'
+      };
+    }
+
+    // อ่านข้อมูลทั้ง 14 คอลัมน์
+    const values = sheet.getRange(
+      2, 1, lastRow - 1, 14
+    ).getValues();
+
+    function formatDate(value) {
+      if (value instanceof Date && !isNaN(value.getTime())) {
+        return Utilities.formatDate(
+          value, timezone, 'yyyy-MM-dd'
+        );
+      }
+
+      return String(value || '').trim();
+    }
+
+    function formatDateTime(value) {
+      if (value instanceof Date && !isNaN(value.getTime())) {
+        return Utilities.formatDate(
+          value, timezone, 'dd/MM/yyyy HH:mm:ss'
+        );
+      }
+
+      return String(value || '').trim();
+    }
+
+    const bookings = [];
+
+    values.forEach((row, index) => {
+      const booking = {
+        sheetRow: index + 2,
+        bookingTime: formatDateTime(row[0]),
+        bookingId: String(row[1] || ''),
+        bookingType: String(row[2] || ''),
+        fullName: String(row[3] || ''),
+        phone: String(row[4] || ''),
+        travelDate: formatDate(row[5]),
+        tripId: String(row[6] || ''),
+        tripName: String(row[7] || ''),
+        pickup: String(row[8] || ''),
+        dropoff: String(row[9] || ''),
+        passengerCount: Number(row[10]) || 0,
+        status: String(row[11] || ''),
+        note: String(row[12] || ''),
+        vehicleId: String(row[13] || '')
+      };
+
+      // ค้นหาจากชื่อ เบอร์โทรศัพท์ หรือรหัสการจอง
+      if (keyword) {
+        const searchableText = [
+          booking.fullName,
+          booking.phone,
+          booking.bookingId
+        ].join(' ').toLowerCase();
+
+        if (!searchableText.includes(keyword)) {
+          return;
+        }
+      }
+
+      // กรองวันที่เดินทาง
+      if (
+        travelDate &&
+        booking.travelDate !== travelDate
+      ) {
+        return;
+      }
+
+      // กรองรอบรถ
+      if (
+        tripId &&
+        booking.tripId !== tripId
+      ) {
+        return;
+      }
+
+      // กรองสถานะ
+      // ค่า ALL หรือค่าว่าง หมายถึงทุกสถานะ
+      if (
+        status &&
+        status !== 'ALL' &&
+        booking.status !== status
+      ) {
+        return;
+      }
+
+      bookings.push(booking);
+    });
+
+    // เรียงรายการใหม่ไว้ด้านบน
+    bookings.reverse();
+
+    return {
+      success: true,
+      bookings: bookings,
+      total: bookings.length,
+      message: 'โหลดข้อมูลการจองเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      bookings: [],
+      total: 0,
+      message: error.message
+    };
+  }
+}
+

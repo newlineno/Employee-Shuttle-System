@@ -424,13 +424,109 @@
 </section>
 
 
+<!-- ===================================== -->
+<!-- ADMIN BOOKING MANAGEMENT -->
+<!-- ===================================== -->
+
+<section class="welcome" id="adminBookingSection">
+
+  <h2>จัดการข้อมูลการจองทั้งหมด</h2>
+
+  <p>ค้นหา ตรวจสอบ และกรองรายการจองทุกสถานะ</p>
+
+  <div style="margin-bottom:12px;">
+    <label>ค้นหาชื่อ เบอร์โทรศัพท์ หรือรหัสการจอง</label>
+    <input
+      type="text"
+      id="adminBookingKeyword"
+      placeholder="พิมพ์ชื่อ เบอร์โทร หรือรหัสการจอง"
+      style="width:100%;padding:12px;margin-top:5px;"
+    >
+  </div>
+
+  <div style="margin-bottom:12px;">
+    <label>วันที่เดินทาง</label>
+    <input
+      type="date"
+      id="adminBookingDate"
+      style="width:100%;padding:12px;margin-top:5px;"
+    >
+  </div>
+
+  <div style="margin-bottom:12px;">
+    <label>รอบเดินรถ</label>
+    <select
+      id="adminBookingTrip"
+      style="width:100%;padding:12px;margin-top:5px;"
+    >
+      <option value="">ทุกรอบเดินรถ</option>
+    </select>
+  </div>
+
+  <div style="margin-bottom:12px;">
+    <label>สถานะการจอง</label>
+    <select
+      id="adminBookingStatus"
+      style="width:100%;padding:12px;margin-top:5px;"
+    >
+      <option value="ALL">ทุกสถานะ (ALL)</option>
+      <option value="จองสำเร็จ">จองสำเร็จ</option>
+      <option value="ยกเลิก">ยกเลิก</option>
+    </select>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px;">
+
+    <button
+      type="button"
+      onclick="searchAdminBookings()"
+    >
+      ค้นหารายการ
+    </button>
+
+    <button
+      type="button"
+      onclick="resetAdminBookingFilters()"
+      style="background:#777;"
+    >
+      ล้างตัวกรอง
+    </button>
+
+    <button
+      type="button"
+      onclick="loadAdminBookings()"
+      style="background:#287a46;"
+    >
+      รีเฟรช
+    </button>
+
+  </div>
+
+  <p id="adminBookingSummary">
+    กำลังโหลดข้อมูลการจอง...
+  </p>
+
+  <div id="adminBookingList">
+    กำลังโหลดข้อมูล...
+  </div>
+
+</section>
+
+
     <section class="menu">
 
-      <div class="menu-item">
-        <h3>ข้อมูลการจอง</h3>
-        <p>ตรวจสอบรายการจองรถของพนักงาน</p>
-        <button disabled>เร็ว ๆ นี้</button>
-      </div>
+      
+    <div class="menu-item">
+      <h3>ข้อมูลการจอง</h3>
+      <p>ค้นหา ตรวจสอบ และจัดการข้อมูลการจองทุกสถานะ</p>
+      <button
+        type="button"
+      onclick="document.getElementById('adminBookingSection').scrollIntoView({behavior:'smooth'})"
+      >
+        จัดการข้อมูลการจอง
+      </button>
+    </div>
+
 
       <div class="menu-item">
         <h3>รายชื่อพนักงาน</h3>
@@ -472,6 +568,149 @@
   <script>
     const token = sessionStorage.getItem('adminToken');
 
+
+// ==========================================
+// ADMIN BOOKING MANAGEMENT
+// ==========================================
+
+// โหลดรายการจอง
+function loadAdminBookings(loadTripOptions) {
+
+  const summary = document.getElementById('adminBookingSummary');
+  const list = document.getElementById('adminBookingList');
+
+  summary.textContent = 'กำลังโหลดข้อมูลการจอง...';
+  list.innerHTML = '';
+
+  const filters = {
+    keyword: document.getElementById('adminBookingKeyword').value.trim(),
+    travelDate: document.getElementById('adminBookingDate').value,
+    tripId: document.getElementById('adminBookingTrip').value,
+    status: document.getElementById('adminBookingStatus').value
+  };
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        summary.textContent = result
+          ? result.message
+          : 'ไม่สามารถโหลดข้อมูลได้';
+        return;
+      }
+
+      // เติมตัวเลือกรอบรถจากข้อมูลทั้งหมดในครั้งแรก
+      if (loadTripOptions) {
+
+        const tripSelect =
+          document.getElementById('adminBookingTrip');
+
+        const currentValue = tripSelect.value;
+        const tripMap = {};
+
+        result.bookings.forEach(function(booking) {
+          if (booking.tripId) {
+            tripMap[booking.tripId] = booking.tripName;
+          }
+        });
+
+        tripSelect.innerHTML =
+          '<option value="">ทุกรอบเดินรถ</option>';
+
+        Object.keys(tripMap).sort().forEach(function(id) {
+
+          const option = document.createElement('option');
+
+          option.value = id;
+          option.textContent =
+            (tripMap[id] || id) + ' (' + id + ')';
+
+          tripSelect.appendChild(option);
+        });
+
+        tripSelect.value = currentValue;
+      }
+
+      summary.textContent =
+        'พบรายการจองทั้งหมด ' + result.total + ' รายการ';
+
+      list.innerHTML = '';
+
+      if (result.bookings.length === 0) {
+        list.textContent = 'ไม่พบรายการจองที่ตรงกับเงื่อนไข';
+        return;
+      }
+
+      result.bookings.forEach(function(booking) {
+
+        const card = document.createElement('div');
+
+        card.style.padding = '14px';
+        card.style.marginBottom = '12px';
+        card.style.border = '1px solid #ddd';
+        card.style.borderRadius = '10px';
+        card.style.background = '#fafafa';
+
+        const title = document.createElement('strong');
+        title.textContent =
+          booking.fullName || 'ไม่ระบุชื่อ';
+
+        const details = [
+          'รหัสการจอง: ' + booking.bookingId,
+          'ประเภทผู้จอง: ' + booking.bookingType,
+          'เบอร์โทรศัพท์: ' + booking.phone,
+          'วันที่เดินทาง: ' + booking.travelDate,
+          'รอบรถ: ' + booking.tripName + ' (' + booking.tripId + ')',
+          'จุดขึ้นรถ: ' + booking.pickup,
+          'จุดลงรถ: ' + booking.dropoff,
+          'จำนวนผู้โดยสาร: ' + booking.passengerCount + ' คน',
+          'รถที่เลือก: ' + (booking.vehicleId || 'ไม่ระบุ'),
+          'สถานะ: ' + booking.status,
+          'หมายเหตุ: ' + (booking.note || '-'),
+          'เวลาจอง: ' + booking.bookingTime
+        ];
+
+        card.appendChild(title);
+
+        details.forEach(function(value) {
+          const p = document.createElement('p');
+          p.textContent = value;
+          p.style.margin = '7px 0';
+          p.style.fontSize = '14px';
+          card.appendChild(p);
+        });
+
+        list.appendChild(card);
+
+      });
+
+    })
+    .withFailureHandler(function(error) {
+      summary.textContent =
+        'เกิดข้อผิดพลาด: ' + error.message;
+    })
+    .getAdminBookingManagementData(token, filters);
+}
+
+
+// ค้นหารายการจอง
+function searchAdminBookings() {
+  loadAdminBookings(false);
+}
+
+
+// ล้างตัวกรอง
+function resetAdminBookingFilters() {
+
+  document.getElementById('adminBookingKeyword').value = '';
+  document.getElementById('adminBookingDate').value = '';
+  document.getElementById('adminBookingTrip').value = '';
+  document.getElementById('adminBookingStatus').value = 'ALL';
+
+  loadAdminBookings(false);
+}
+
+
     function checkLogin() {
   if (!token) {
     window.top.location.href = '?page=adminLogin';
@@ -489,11 +728,13 @@
       document.getElementById('adminName').textContent =
   'ผู้ดูแล: ' + result.adminName;
 
-loadAssignmentWarnings();
-loadCapacityAlerts();
-loadDriverManagementData();
-loadVehicleManagementData();
-loadTripScheduleManagementData();
+    loadAssignmentWarnings();
+    loadCapacityAlerts();
+    loadDriverManagementData();
+    loadVehicleManagementData();
+    loadTripScheduleManagementData();
+    loadAdminBookings(true);
+
     })
     .withFailureHandler(function() {
       sessionStorage.removeItem('adminToken');
