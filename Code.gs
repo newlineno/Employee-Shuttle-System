@@ -98,7 +98,16 @@ function setupDatabase() {
   'รหัสแจ้งเตือน', 'วันที่เดินทาง', 'รหัสรอบ',
   'ชื่อรอบ', 'ประเภทการแจ้งเตือน', 'รายละเอียด',
   'จำนวนผู้โดยสาร', 'ความจุรถ', 'สถานะ'
-],
+  ],
+  
+    'ประกาศข่าวสาร': [
+  'รหัสประกาศ',
+  'ข้อความประกาศ',
+  'ชื่อผู้ประกาศ',
+  'ประเภทผู้ประกาศ',
+  'วันที่ประกาศ',
+  'สถานะ'
+  ],
   };
 
   Object.entries(tables).forEach(([name, headers]) => {
@@ -5942,6 +5951,236 @@ function deleteAdminAssignment(token, assignmentId) {
       success: true,
       assignmentId: id,
       message: 'ลบรายการมอบหมายรถเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// ==========================================
+// ระบบประกาศข่าวสาร
+// ==========================================
+
+// โหลดประกาศล่าสุดสำหรับแสดงในหน้าจอง
+function getCurrentAnnouncement() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('ประกาศข่าวสาร');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตประกาศข่าวสาร');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      return {
+        success: true,
+        announcement: null
+      };
+    }
+
+    const rows = sheet.getRange(
+      2, 1, lastRow - 1, 6
+    ).getValues();
+
+    // ค้นหาประกาศที่กำลังแสดงอยู่จากรายการล่าสุด
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const row = rows[i];
+
+      if (String(row[5]).trim() === 'แสดงอยู่') {
+        return {
+          success: true,
+          announcement: {
+            id: String(row[0]),
+            message: String(row[1]),
+            author: String(row[2]),
+            authorType: String(row[3]),
+            date: row[4] instanceof Date
+              ? Utilities.formatDate(
+                  row[4],
+                  'Asia/Vientiane',
+                  'dd/MM/yyyy HH:mm'
+                )
+              : String(row[4])
+          }
+        };
+      }
+    }
+
+    return {
+      success: true,
+      announcement: null
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
+
+
+// บันทึกประกาศโดยแอดมินหรือคนขับ
+function saveAnnouncement(token, message) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    message = String(message || '').trim();
+
+    if (!message) {
+      throw new Error('กรุณากรอกข้อความประกาศ');
+    }
+
+    if (message.length > 1000) {
+      throw new Error('ข้อความประกาศต้องไม่เกิน 1,000 ตัวอักษร');
+    }
+
+    // ตรวจสอบสิทธิ์แอดมินก่อน
+    let author = '';
+    let authorType = '';
+
+    const admin = checkAdminSession(token);
+
+    if (admin && admin.success) {
+      author = admin.adminName;
+      authorType = 'แอดมิน';
+
+    } else {
+      // หากไม่ใช่แอดมิน ให้ตรวจสอบว่าเป็นคนขับหรือไม่
+      const driver = checkDriverSession(token);
+
+      if (!driver || !driver.success) {
+        throw new Error('กรุณาเข้าสู่ระบบก่อนประกาศข่าวสาร');
+      }
+
+      author = driver.driverName;
+      authorType = 'คนขับ';
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('ประกาศข่าวสาร');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตประกาศข่าวสาร');
+    }
+
+    // เปลี่ยนประกาศเดิมเป็นรายการเก่า
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow >= 2) {
+      const statuses = sheet.getRange(
+        2, 6, lastRow - 1, 1
+      ).getValues();
+
+      statuses.forEach((row, index) => {
+        if (String(row[0]).trim() === 'แสดงอยู่') {
+          sheet.getRange(index + 2, 6)
+            .setValue('เก็บแล้ว');
+        }
+      });
+    }
+
+    const announcementId =
+      'ANN-' + Utilities.getUuid().replace(/-/g, '').substring(0, 12);
+
+    sheet.appendRow([
+      announcementId,
+      message,
+      author,
+      authorType,
+      new Date(),
+      'แสดงอยู่'
+    ]);
+
+    return {
+      success: true,
+      message: 'ประกาศข่าวสารเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// ล้างประกาศที่กำลังแสดงอยู่
+function clearAnnouncement(token) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    // ตรวจสอบสิทธิ์แอดมินหรือคนขับ
+    const admin = checkAdminSession(token);
+    const driver = admin && admin.success
+      ? null
+      : checkDriverSession(token);
+
+    if (
+      (!admin || !admin.success) &&
+      (!driver || !driver.success)
+    ) {
+      throw new Error('กรุณาเข้าสู่ระบบก่อนล้างประกาศ');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('ประกาศข่าวสาร');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตประกาศข่าวสาร');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      return {
+        success: true,
+        message: 'ไม่มีประกาศที่ต้องล้าง'
+      };
+    }
+
+    const statuses = sheet.getRange(
+      2, 6, lastRow - 1, 1
+    ).getValues();
+
+    let cleared = 0;
+
+    statuses.forEach((row, index) => {
+      if (String(row[0]).trim() === 'แสดงอยู่') {
+        sheet.getRange(index + 2, 6)
+          .setValue('ล้างแล้ว');
+
+        cleared++;
+      }
+    });
+
+    return {
+      success: true,
+      message: cleared > 0
+        ? 'ล้างประกาศเรียบร้อยแล้ว'
+        : 'ไม่มีประกาศที่กำลังแสดงอยู่'
     };
 
   } catch (error) {

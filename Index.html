@@ -233,6 +233,37 @@
   <p>ระบบจองรถรับ-ส่งพนักงาน</p>
 </div>
 
+
+<!-- ส่วนแสดงประกาศข่าวสาร -->
+<section
+  id="bookingAnnouncementSection"
+  style="
+    display:none;
+    background:#fff8e6;
+    border:1px solid #f0d58a;
+    border-left:5px solid #e0a800;
+    border-radius:10px;
+    padding:14px;
+    margin-bottom:20px;
+    line-height:1.7;
+  "
+>
+  <h3 style="margin:0 0 10px;color:#925d00;">
+    📢 ประกาศข่าวสาร
+  </h3>
+
+  <div
+    id="bookingAnnouncementMessage"
+    style="white-space:pre-wrap;color:#493b20;"
+  ></div>
+
+  <div
+    id="bookingAnnouncementDetail"
+    style="margin-top:10px;font-size:12px;color:#7b8794;"
+  ></div>
+</section>
+
+
 <div class="login-buttons">
 
   <button type="button"
@@ -711,6 +742,48 @@ function escapeHtml(value) {
     }[char];
   });
 }
+
+
+// โหลดประกาศข่าวสารสำหรับผู้จอง
+function loadBookingAnnouncement() {
+  const section = document.getElementById(
+    'bookingAnnouncementSection'
+  );
+
+  const announcementMessage = document.getElementById(
+    'bookingAnnouncementMessage'
+  );
+
+  const announcementDetail = document.getElementById(
+    'bookingAnnouncementDetail'
+  );
+
+    google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.message) {
+      section.style.display = 'none';
+      return;
+    }
+
+      announcementMessage.textContent = result.message;
+
+      announcementDetail.textContent =
+        'ประกาศโดย: ' + (result.author || '-') +
+        ' (' + (result.authorType || '-') + ')' +
+        ' | วันที่: ' + (result.date || '-');
+
+      section.style.display = 'block';
+    })
+    .withFailureHandler(function(error) {
+      section.style.display = 'none';
+      console.error('โหลดประกาศไม่สำเร็จ:', error);
+    })
+    .getCurrentAnnouncement();
+}
+
+// โหลดประกาศทันทีเมื่อเปิดหน้าจอง
+loadBookingAnnouncement();
+
 
   </script>
 

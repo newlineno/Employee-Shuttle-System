@@ -96,6 +96,40 @@
       <p id="adminName">กำลังตรวจสอบบัญชี...</p>
     </section>
 
+    <section class="welcome" id="announcementManagementSection">
+  <h2>📢 จัดการประกาศข่าวสาร</h2>
+  <p>เขียนประกาศเพื่อแจ้งข่าวสารให้ผู้จองเห็นในหน้าจองรถ</p>
+
+  <textarea
+    id="announcementMessage"
+    maxlength="1000"
+    rows="4"
+    placeholder="พิมพ์ข้อความประกาศที่นี่..."
+    style="width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:6px;resize:vertical;font-family:Arial,sans-serif;"
+  ></textarea>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <button type="button" onclick="publishAnnouncement()">
+      เผยแพร่ประกาศ
+    </button>
+
+    <button
+      type="button"
+      onclick="clearAnnouncementFromAdmin()"
+      style="background:#c62828;"
+    >
+      ล้างประกาศ
+    </button>
+  </div>
+
+  <hr style="margin:20px 0;border:0;border-top:1px solid #ddd;">
+
+  <h3>ประกาศที่กำลังแสดง</h3>
+  <div id="adminCurrentAnnouncement">
+    กำลังโหลดประกาศ...
+  </div>
+</section>
+
     <section class="welcome" id="warningSection">
   <h2>การแจ้งเตือนการมอบหมายรถ</h2>
 
@@ -690,6 +724,112 @@
 
   <script>
     const token = sessionStorage.getItem('adminToken');
+
+    // ==========================================
+// จัดการประกาศข่าวสาร - หน้าแอดมิน
+// ==========================================
+
+function loadAdminAnnouncement() {
+  const display = document.getElementById(
+    'adminCurrentAnnouncement'
+  );
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        display.textContent =
+          result ? result.message : 'ไม่สามารถโหลดประกาศได้';
+        return;
+      }
+
+      if (!result.announcement) {
+        display.textContent = 'ยังไม่มีประกาศที่กำลังแสดง';
+        return;
+      }
+
+      const item = result.announcement;
+
+      display.innerHTML = '';
+
+      const message = document.createElement('div');
+      message.style.cssText =
+        'padding:15px;background:#fff8e1;border-radius:8px;white-space:pre-wrap;';
+      message.textContent = item.message;
+
+      const detail = document.createElement('p');
+      detail.style.cssText =
+        'font-size:13px;color:#666;margin-bottom:0;';
+      detail.textContent =
+        'ผู้ประกาศ: ' + item.author +
+        ' (' + item.authorType + ')' +
+        ' | วันที่: ' + item.date;
+
+      display.appendChild(message);
+      display.appendChild(detail);
+    })
+    .withFailureHandler(function(error) {
+      display.textContent =
+        'เกิดข้อผิดพลาด: ' + error.message;
+    })
+    .getCurrentAnnouncement();
+}
+
+
+function publishAnnouncement() {
+  const input = document.getElementById(
+    'announcementMessage'
+  );
+
+  const message = input.value.trim();
+
+  if (!message) {
+    alert('กรุณาพิมพ์ข้อความประกาศ');
+    input.focus();
+    return;
+  }
+
+  if (!confirm('ยืนยันเผยแพร่ประกาศนี้หรือไม่?')) {
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        alert(result ? result.message : 'ไม่สามารถเผยแพร่ประกาศได้');
+        return;
+      }
+
+      alert(result.message);
+      input.value = '';
+      loadAdminAnnouncement();
+    })
+    .withFailureHandler(function(error) {
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+    })
+    .saveAnnouncement(token, message);
+}
+
+
+function clearAnnouncementFromAdmin() {
+  if (!confirm('ยืนยันล้างประกาศที่กำลังแสดงหรือไม่?')) {
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        alert(result ? result.message : 'ไม่สามารถล้างประกาศได้');
+        return;
+      }
+
+      alert(result.message);
+      loadAdminAnnouncement();
+    })
+    .withFailureHandler(function(error) {
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+    })
+    .clearAnnouncement(token);
+}
 
 
 // ==========================================
@@ -2245,6 +2385,8 @@ function openDriverPage() {
     })
     .logoutAdmin(token);
 }
+    loadAdminAnnouncement();
+    
     checkLogin();
   </script>
 

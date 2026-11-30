@@ -328,6 +328,45 @@
         </button>
       </div>
 
+      <!-- ระบบประกาศข่าวสาร -->
+<div class="panel" id="driverAnnouncementSection">
+  <h2>📢 ประกาศข่าวสาร</h2>
+  <p>เขียนข่าวสารเพื่อแจ้งให้ผู้จองรถทราบ</p>
+
+  <textarea
+    id="driverAnnouncementMessage"
+    maxlength="1000"
+    rows="4"
+    placeholder="พิมพ์ข้อความประกาศที่นี่..."
+    style="width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:6px;resize:vertical;font-family:Arial,sans-serif;"
+  ></textarea>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <button
+      class="primary"
+      type="button"
+      onclick="publishDriverAnnouncement()"
+    >
+      เผยแพร่ประกาศ
+    </button>
+
+    <button
+      type="button"
+      onclick="clearDriverAnnouncement()"
+      style="background:#c62828;color:white;"
+    >
+      ล้างประกาศ
+    </button>
+  </div>
+
+  <hr style="margin:20px 0;border:0;border-top:1px solid #ddd;">
+
+  <h3>ประกาศที่กำลังแสดง</h3>
+  <div id="driverCurrentAnnouncement">
+    กำลังโหลดประกาศ...
+  </div>
+</div>
+
       <div class="panel">
         <h2>ภาพรวมการเดินรถ</h2>
         <div class="info-grid">
@@ -545,6 +584,112 @@
 <script>
   let driverToken = '';
 
+  // ==========================================
+// ระบบประกาศข่าวสาร - หน้าคนขับ
+// ==========================================
+
+function loadDriverAnnouncement() {
+  const display = document.getElementById(
+    'driverCurrentAnnouncement'
+  );
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        display.textContent =
+          result ? result.message : 'ไม่สามารถโหลดประกาศได้';
+        return;
+      }
+
+      if (!result.announcement) {
+        display.textContent = 'ยังไม่มีประกาศที่กำลังแสดง';
+        return;
+      }
+
+      const item = result.announcement;
+
+      display.innerHTML = '';
+
+      const message = document.createElement('div');
+      message.style.cssText =
+        'padding:15px;background:#fff8e1;border-radius:8px;white-space:pre-wrap;';
+      message.textContent = item.message;
+
+      const detail = document.createElement('p');
+      detail.style.cssText =
+        'font-size:13px;color:#666;margin-bottom:0;';
+      detail.textContent =
+        'ผู้ประกาศ: ' + item.author +
+        ' (' + item.authorType + ')' +
+        ' | วันที่: ' + item.date;
+
+      display.appendChild(message);
+      display.appendChild(detail);
+    })
+    .withFailureHandler(function(error) {
+      display.textContent =
+        'เกิดข้อผิดพลาด: ' + error.message;
+    })
+    .getCurrentAnnouncement();
+}
+
+
+function publishDriverAnnouncement() {
+  const input = document.getElementById(
+    'driverAnnouncementMessage'
+  );
+
+  const message = input.value.trim();
+
+  if (!message) {
+    alert('กรุณาพิมพ์ข้อความประกาศ');
+    input.focus();
+    return;
+  }
+
+  if (!confirm('ยืนยันเผยแพร่ประกาศนี้หรือไม่?')) {
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        alert(result ? result.message : 'ไม่สามารถเผยแพร่ประกาศได้');
+        return;
+      }
+
+      alert(result.message);
+      input.value = '';
+      loadDriverAnnouncement();
+    })
+    .withFailureHandler(function(error) {
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+    })
+    .saveAnnouncement(driverToken, message);
+}
+
+
+function clearDriverAnnouncement() {
+  if (!confirm('ยืนยันล้างประกาศที่กำลังแสดงหรือไม่?')) {
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        alert(result ? result.message : 'ไม่สามารถล้างประกาศได้');
+        return;
+      }
+
+      alert(result.message);
+      loadDriverAnnouncement();
+    })
+    .withFailureHandler(function(error) {
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+    })
+    .clearAnnouncement(driverToken);
+}
+
   function login() {
     const username =
       document.getElementById('username').value.trim();
@@ -577,6 +722,7 @@
           ' | รหัสรถ: ' + (result.vehicleId || '-');
 
         loadDashboard();
+        loadDriverAnnouncement();
       })
       .withFailureHandler(function(error) {
         message.textContent = error.message;
