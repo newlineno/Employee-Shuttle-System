@@ -729,10 +729,13 @@
 // จัดการประกาศข่าวสาร - หน้าแอดมิน
 // ==========================================
 
+
 function loadAdminAnnouncement() {
   const display = document.getElementById(
     'adminCurrentAnnouncement'
   );
+
+  display.innerHTML = 'กำลังโหลดประกาศ...';
 
   google.script.run
     .withSuccessHandler(function(result) {
@@ -742,30 +745,48 @@ function loadAdminAnnouncement() {
         return;
       }
 
-      if (!result.announcement) {
+      const announcements = result.announcements || [];
+
+      display.innerHTML = '';
+
+      if (announcements.length === 0) {
         display.textContent = 'ยังไม่มีประกาศที่กำลังแสดง';
         return;
       }
 
-      const item = result.announcement;
+      announcements.forEach(function(item) {
+        const card = document.createElement('div');
+        card.style.cssText =
+          'padding:14px;margin-bottom:12px;' +
+          'background:#fff8e1;border:1px solid #f0d58a;' +
+          'border-radius:8px;';
 
-      display.innerHTML = '';
+        const message = document.createElement('div');
+        message.textContent = item.message || '';
+        message.style.cssText =
+          'white-space:pre-wrap;line-height:1.7;';
 
-      const message = document.createElement('div');
-      message.style.cssText =
-        'padding:15px;background:#fff8e1;border-radius:8px;white-space:pre-wrap;';
-      message.textContent = item.message;
+        const detail = document.createElement('p');
+        detail.textContent =
+          'ผู้ประกาศ: ' + (item.author || '-') +
+          ' (' + (item.authorType || '-') + ')' +
+          ' | วันที่: ' + (item.date || '-');
+        detail.style.cssText =
+          'font-size:13px;color:#666;margin-bottom:10px;';
 
-      const detail = document.createElement('p');
-      detail.style.cssText =
-        'font-size:13px;color:#666;margin-bottom:0;';
-      detail.textContent =
-        'ผู้ประกาศ: ' + item.author +
-        ' (' + item.authorType + ')' +
-        ' | วันที่: ' + item.date;
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.textContent = 'ลบประกาศนี้';
+        deleteButton.style.background = '#c62828';
+        deleteButton.onclick = function() {
+          deleteAdminAnnouncement(item.id);
+        };
 
-      display.appendChild(message);
-      display.appendChild(detail);
+        card.appendChild(message);
+        card.appendChild(detail);
+        card.appendChild(deleteButton);
+        display.appendChild(card);
+      });
     })
     .withFailureHandler(function(error) {
       display.textContent =
@@ -773,6 +794,30 @@ function loadAdminAnnouncement() {
     })
     .getCurrentAnnouncement();
 }
+
+
+// ลบประกาศรายรายการโดยแอดมิน
+function deleteAdminAnnouncement(announcementId) {
+  if (!confirm('ยืนยันลบประกาศนี้หรือไม่?')) {
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        alert(result ? result.message : 'ไม่สามารถลบประกาศได้');
+        return;
+      }
+
+      alert(result.message);
+      loadAdminAnnouncement();
+    })
+    .withFailureHandler(function(error) {
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+    })
+    .deleteAnnouncement(token, announcementId);
+}
+
 
 
 function publishAnnouncement() {
@@ -2386,7 +2431,7 @@ function openDriverPage() {
     .logoutAdmin(token);
 }
     loadAdminAnnouncement();
-    
+
     checkLogin();
   </script>
 

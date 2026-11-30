@@ -99,7 +99,7 @@ function setupDatabase() {
   'ชื่อรอบ', 'ประเภทการแจ้งเตือน', 'รายละเอียด',
   'จำนวนผู้โดยสาร', 'ความจุรถ', 'สถานะ'
   ],
-  
+
     'ประกาศข่าวสาร': [
   'รหัสประกาศ',
   'ข้อความประกาศ',
@@ -1761,6 +1761,7 @@ function checkDriverSession(token) {
 
     return {
       success: true,
+      username: session.username,
       driverName: session.driverName,
       vehicleId: session.vehicleId
     };
@@ -5972,7 +5973,8 @@ function deleteAdminAssignment(token, assignmentId) {
 // ==========================================
 
 // โหลดประกาศล่าสุดสำหรับแสดงในหน้าจอง
-function getCurrentAnnouncement() {
+
+function getCurrentAnnouncement(token) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName('ประกาศข่าวสาร');
@@ -5986,53 +5988,61 @@ function getCurrentAnnouncement() {
     if (lastRow < 2) {
       return {
         success: true,
+        announcements: [],
         announcement: null
       };
     }
 
     const rows = sheet.getRange(
-      2, 1, lastRow - 1, 6
+      2, 1, lastRow - 1, 7
     ).getValues();
 
-    // ค้นหาประกาศที่กำลังแสดงอยู่จากรายการล่าสุด
+    const announcements = [];
+
     for (let i = rows.length - 1; i >= 0; i--) {
       const row = rows[i];
 
       if (String(row[5]).trim() === 'แสดงอยู่') {
-        return {
-          success: true,
-          announcement: {
-            id: String(row[0]),
-            message: String(row[1]),
-            author: String(row[2]),
-            authorType: String(row[3]),
-            date: row[4] instanceof Date
-              ? Utilities.formatDate(
-                  row[4],
-                  'Asia/Vientiane',
-                  'dd/MM/yyyy HH:mm'
-                )
-              : String(row[4])
-          }
-        };
+        announcements.push({
+          id: String(row[0]),
+          message: String(row[1]),
+          author: String(row[2]),
+          authorType: String(row[3]),
+          date: row[4] instanceof Date
+            ? Utilities.formatDate(
+                row[4],
+                'Asia/Vientiane',
+                'dd/MM/yyyy HH:mm'
+              )
+            : String(row[4]),
+          ownerId: String(row[6] || '')
+        });
       }
     }
 
     return {
       success: true,
-      announcement: null
+      announcements: announcements,
+      // เก็บค่าเดิมไว้ชั่วคราว เพื่อไม่ให้หน้าเว็บเดิมเสียทันที
+      announcement: announcements.length > 0
+        ? announcements[0]
+        : null
     };
 
   } catch (error) {
     return {
       success: false,
-      message: error.message
+      message: error.message,
+      announcements: [],
+      announcement: null
     };
   }
 }
 
 
+
 // บันทึกประกาศโดยแอดมินหรือคนขับ
+
 function saveAnnouncement(token, message) {
   const lock = LockService.getScriptLock();
 
@@ -6049,26 +6059,33 @@ function saveAnnouncement(token, message) {
       throw new Error('ข้อความประกาศต้องไม่เกิน 1,000 ตัวอักษร');
     }
 
-    // ตรวจสอบสิทธิ์แอดมินก่อน
     let author = '';
     let authorType = '';
+    let ownerId = '';
 
+    // ตรวจสอบว่าเป็นแอดมินหรือไม่
     const admin = checkAdminSession(token);
 
     if (admin && admin.success) {
       author = admin.adminName;
       authorType = 'แอดมิน';
+      ownerId = 'ADMIN';
 
     } else {
-      // หากไม่ใช่แอดมิน ให้ตรวจสอบว่าเป็นคนขับหรือไม่
+      // ตรวจสอบว่าเป็นคนขับหรือไม่
       const driver = checkDriverSession(token);
 
       if (!driver || !driver.success) {
         throw new Error('กรุณาเข้าสู่ระบบก่อนประกาศข่าวสาร');
       }
 
+      if (!driver.username) {
+        throw new Error('ไม่พบรหัสบัญชีคนขับ กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่');
+      }
+
       author = driver.driverName;
       authorType = 'คนขับ';
+      ownerId = 'DRIVER:' + driver.username;
     }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -6078,19 +6095,25 @@ function saveAnnouncement(token, message) {
       throw new Error('ไม่พบชีตประกาศข่าวสาร');
     }
 
-    // เปลี่ยนประกาศเดิมเป็นรายการเก่า
+    // ลบประกาศเก่าของเจ้าของคนนี้เท่านั้น
     const lastRow = sheet.getLastRow();
 
     if (lastRow >= 2) {
-      const statuses = sheet.getRange(
-        2, 6, lastRow - 1, 1
+      const rows = sheet.getRange(
+        2, 1, lastRow - 1, 7
       ).getValues();
 
-      statuses.forEach((row, index) => {
-        if (String(row[0]).trim() === 'แสดงอยู่') {
-          sheet.getRange(index + 2, 6)
-            .setValue('เก็บแล้ว');
+      const rowsToDelete = [];
+
+      rows.forEach((row, index) => {
+        if (String(row[6]).trim() === ownerId) {
+          rowsToDelete.push(index + 2);
         }
+      });
+
+      // ลบจากล่างขึ้นบน ป้องกันเลขแถวเลื่อน
+      rowsToDelete.reverse().forEach(rowNumber => {
+        sheet.deleteRow(rowNumber);
       });
     }
 
@@ -6103,7 +6126,8 @@ function saveAnnouncement(token, message) {
       author,
       authorType,
       new Date(),
-      'แสดงอยู่'
+      'แสดงอยู่',
+      ownerId
     ]);
 
     return {
@@ -6125,24 +6149,29 @@ function saveAnnouncement(token, message) {
 }
 
 
+
 // ล้างประกาศที่กำลังแสดงอยู่
+
 function clearAnnouncement(token) {
   const lock = LockService.getScriptLock();
 
   try {
     lock.waitLock(10000);
 
-    // ตรวจสอบสิทธิ์แอดมินหรือคนขับ
+    // ตรวจสอบสิทธิ์
     const admin = checkAdminSession(token);
-    const driver = admin && admin.success
-      ? null
-      : checkDriverSession(token);
+    const isAdmin = admin && admin.success;
 
-    if (
-      (!admin || !admin.success) &&
-      (!driver || !driver.success)
-    ) {
-      throw new Error('กรุณาเข้าสู่ระบบก่อนล้างประกาศ');
+    let ownerId = '';
+
+    if (!isAdmin) {
+      const driver = checkDriverSession(token);
+
+      if (!driver || !driver.success || !driver.username) {
+        throw new Error('กรุณาเข้าสู่ระบบก่อนล้างประกาศ');
+      }
+
+      ownerId = 'DRIVER:' + driver.username;
     }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -6161,25 +6190,33 @@ function clearAnnouncement(token) {
       };
     }
 
-    const statuses = sheet.getRange(
-      2, 6, lastRow - 1, 1
+    const rows = sheet.getRange(
+      2, 1, lastRow - 1, 7
     ).getValues();
 
-    let cleared = 0;
+    const rowsToDelete = [];
 
-    statuses.forEach((row, index) => {
-      if (String(row[0]).trim() === 'แสดงอยู่') {
-        sheet.getRange(index + 2, 6)
-          .setValue('ล้างแล้ว');
+    rows.forEach(function(row, index) {
+      const isShowing =
+        String(row[5]).trim() === 'แสดงอยู่';
 
-        cleared++;
+      const isOwner =
+        String(row[6]).trim() === ownerId;
+
+      if (isShowing && (isAdmin || isOwner)) {
+        rowsToDelete.push(index + 2);
       }
+    });
+
+    // ลบจากล่างขึ้นบน
+    rowsToDelete.reverse().forEach(function(rowNumber) {
+      sheet.deleteRow(rowNumber);
     });
 
     return {
       success: true,
-      message: cleared > 0
-        ? 'ล้างประกาศเรียบร้อยแล้ว'
+      message: rowsToDelete.length > 0
+        ? 'ลบประกาศเรียบร้อยแล้ว'
         : 'ไม่มีประกาศที่กำลังแสดงอยู่'
     };
 
@@ -6193,6 +6230,128 @@ function clearAnnouncement(token) {
     if (lock.hasLock()) {
       lock.releaseLock();
     }
+  }
+}
+
+
+function deleteAnnouncement(token, announcementId) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    announcementId = String(announcementId || '').trim();
+
+    if (!announcementId) {
+      throw new Error('ไม่พบรหัสประกาศที่ต้องการลบ');
+    }
+
+    // ตรวจสอบสิทธิ์
+    const admin = checkAdminSession(token);
+    let isAdmin = admin && admin.success;
+    let ownerId = '';
+
+    if (!isAdmin) {
+      const driver = checkDriverSession(token);
+
+      if (!driver || !driver.success) {
+        throw new Error('กรุณาเข้าสู่ระบบก่อนลบประกาศ');
+      }
+
+      if (!driver.username) {
+        throw new Error('ไม่พบรหัสบัญชีคนขับ กรุณาเข้าสู่ระบบใหม่');
+      }
+
+      ownerId = 'DRIVER:' + driver.username;
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('ประกาศข่าวสาร');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตประกาศข่าวสาร');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      throw new Error('ไม่พบประกาศที่ต้องการลบ');
+    }
+
+    const rows = sheet.getRange(
+      2, 1, lastRow - 1, 7
+    ).getValues();
+
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const row = rows[i];
+
+      if (String(row[0]).trim() === announcementId) {
+
+        // คนขับลบได้เฉพาะประกาศของตัวเอง
+        if (!isAdmin && String(row[6]).trim() !== ownerId) {
+          throw new Error('คุณไม่มีสิทธิ์ลบประกาศของบัญชีอื่น');
+        }
+
+        sheet.deleteRow(i + 2);
+
+        return {
+          success: true,
+          message: 'ลบประกาศเรียบร้อยแล้ว'
+        };
+      }
+    }
+
+    throw new Error('ไม่พบประกาศนี้ หรือประกาศถูกลบไปแล้ว');
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+function getMyAnnouncement(token) {
+  try {
+    // ตรวจสอบ Token ของคนขับ
+    const driver = checkDriverSession(token);
+
+    if (!driver || !driver.success || !driver.username) {
+      throw new Error('กรุณาเข้าสู่ระบบคนขับใหม่');
+    }
+
+    // ดึงประกาศทั้งหมด
+    const result = getCurrentAnnouncement();
+
+    if (!result || !result.success) {
+      throw new Error(
+        result ? result.message : 'ไม่สามารถโหลดประกาศได้'
+      );
+    }
+
+    // กรองให้เหลือเฉพาะประกาศของบัญชีนี้
+    const ownerId = 'DRIVER:' + driver.username;
+
+    const myAnnouncements = (result.announcements || [])
+      .filter(item => item.ownerId === ownerId);
+
+    return {
+      success: true,
+      announcements: myAnnouncements
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message,
+      announcements: []
+    };
   }
 }
 

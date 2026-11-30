@@ -588,10 +588,14 @@
 // ระบบประกาศข่าวสาร - หน้าคนขับ
 // ==========================================
 
+
+
 function loadDriverAnnouncement() {
   const display = document.getElementById(
     'driverCurrentAnnouncement'
   );
+
+  display.textContent = 'กำลังโหลดประกาศ...';
 
   google.script.run
     .withSuccessHandler(function(result) {
@@ -601,30 +605,48 @@ function loadDriverAnnouncement() {
         return;
       }
 
-      if (!result.announcement) {
-        display.textContent = 'ยังไม่มีประกาศที่กำลังแสดง';
-        return;
-      }
-
-      const item = result.announcement;
+      const announcements = result.announcements || [];
 
       display.innerHTML = '';
 
-      const message = document.createElement('div');
-      message.style.cssText =
-        'padding:15px;background:#fff8e1;border-radius:8px;white-space:pre-wrap;';
-      message.textContent = item.message;
+      if (announcements.length === 0) {
+        display.textContent = 'บัญชีของคุณยังไม่มีประกาศ';
+        return;
+      }
 
-      const detail = document.createElement('p');
-      detail.style.cssText =
-        'font-size:13px;color:#666;margin-bottom:0;';
-      detail.textContent =
-        'ผู้ประกาศ: ' + item.author +
-        ' (' + item.authorType + ')' +
-        ' | วันที่: ' + item.date;
+      announcements.forEach(function(item) {
+        const card = document.createElement('div');
+        card.style.cssText =
+          'padding:15px;margin-bottom:12px;background:#fff8e1;border-radius:8px;border:1px solid #f0dfaa;';
 
-      display.appendChild(message);
-      display.appendChild(detail);
+        const message = document.createElement('div');
+        message.style.cssText =
+          'white-space:pre-wrap;margin-bottom:10px;';
+        message.textContent = item.message;
+
+        const detail = document.createElement('p');
+        detail.style.cssText =
+          'font-size:13px;color:#666;margin:0 0 10px;';
+        detail.textContent =
+          'ผู้ประกาศ: ' + item.author +
+          ' | วันที่: ' + item.date;
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.textContent = 'ลบประกาศนี้';
+        deleteButton.style.cssText =
+          'background:#dc3545;color:white;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;';
+
+        deleteButton.onclick = function() {
+          deleteDriverAnnouncement(item.id);
+        };
+
+        card.appendChild(message);
+        card.appendChild(detail);
+        card.appendChild(deleteButton);
+
+        display.appendChild(card);
+      });
     })
     .withFailureHandler(function(error) {
       display.textContent =
@@ -689,6 +711,31 @@ function clearDriverAnnouncement() {
     })
     .clearAnnouncement(driverToken);
 }
+
+
+function deleteDriverAnnouncement(announcementId) {
+  if (!confirm('ยืนยันลบประกาศนี้ใช่หรือไม่?')) {
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        alert(
+          result ? result.message : 'ไม่สามารถลบประกาศได้'
+        );
+        return;
+      }
+
+      alert(result.message);
+      loadDriverAnnouncement();
+    })
+    .withFailureHandler(function(error) {
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+    })
+    .deleteAnnouncement(driverToken, announcementId);
+}
+
 
   function login() {
     const username =
