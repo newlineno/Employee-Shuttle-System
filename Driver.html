@@ -1163,6 +1163,8 @@ function renderDriverTripSchedules(trips) {
       editDriverTripSchedule(trip.tripId);
     };
 
+    
+    // ปุ่มแก้ไขรอบ
     card.append(
       title,
       type,
@@ -1173,8 +1175,84 @@ function renderDriverTripSchedules(trips) {
       editButton
     );
 
+    // คนขับลบได้เฉพาะรอบพิเศษ
+    if (trip.type === "special") {
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "ลบรอบพิเศษนี้";
+      deleteButton.style.marginTop = "8px";
+      deleteButton.style.marginLeft = "8px";
+      deleteButton.style.background = "#dc3545";
+      deleteButton.style.color = "#fff";
+      deleteButton.style.border = "none";
+      deleteButton.style.padding = "8px 14px";
+      deleteButton.style.borderRadius = "6px";
+      deleteButton.style.cursor = "pointer";
+
+      deleteButton.onclick = function() {
+        deleteDriverTripSchedule(trip, deleteButton);
+      };
+
+      card.appendChild(deleteButton);
+    }
+
+
     container.appendChild(card);
   });
+}
+
+
+function deleteDriverTripSchedule(trip, button) {
+
+  // ป้องกันการเรียกฟังก์ชันด้วยรอบประจำ
+  if (trip.type !== "special") {
+    alert("คนขับสามารถลบได้เฉพาะรอบพิเศษเท่านั้น");
+    return;
+  }
+
+  const confirmed = confirm(
+    "คุณต้องการลบรอบพิเศษนี้ใช่หรือไม่?\n\n" +
+    "ชื่อรอบ: " + trip.name + "\n" +
+    "รหัสรอบ: " + trip.tripId + "\n" +
+    "วันที่เดินทาง: " + (trip.travelDate || "-") + "\n\n" +
+    "ระบบจะไม่อนุญาตให้ลบหากมีประวัติการจองหรือการมอบหมายรถ"
+  );
+
+  if (!confirmed) return;
+
+  const message = document.getElementById("driverScheduleMessage");
+
+  button.disabled = true;
+  message.textContent = "กำลังตรวจสอบและลบรอบพิเศษ...";
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      button.disabled = false;
+
+      if (!result || !result.success) {
+        message.textContent = result
+          ? result.message
+          : "ไม่สามารถลบรอบพิเศษได้";
+        return;
+      }
+
+      message.textContent =
+        result.message || "ลบรอบพิเศษเรียบร้อยแล้ว";
+
+      loadDriverTripSchedules();
+
+    })
+    .withFailureHandler(function(error) {
+
+      button.disabled = false;
+
+      message.textContent =
+        error.message || "เกิดข้อผิดพลาดในการลบรอบ";
+
+    })
+    .deleteTripSchedule(driverToken, "special", trip.tripId);
 }
 
 

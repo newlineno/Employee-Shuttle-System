@@ -5195,3 +5195,152 @@ function installBookingArchiveCleanupTrigger() {
 
   return 'ติดตั้งระบบลบประวัติการจองอัตโนมัติเรียบร้อยแล้ว';
 }
+
+
+// ==========================================
+// ลบรอบเดินรถโดยแอดมินและคนขับ
+// แอดมิน: ลบรอบประจำและรอบพิเศษ
+// คนขับ: ลบได้เฉพาะรอบพิเศษ
+// ป้องกันการลบที่กระทบประวัติการจองและมอบหมายรถ
+// ==========================================
+
+function deleteTripSchedule(token, type, tripId) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(30000);
+
+    // 1. ตรวจสอบสิทธิ์ผู้ใช้งาน
+    const admin = checkAdminSession(token);
+    const isAdmin = !!(admin && admin.success);
+
+    const driver = isAdmin
+      ? null
+      : checkDriverSession(token);
+
+    const isDriver = !!(driver && driver.success);
+
+    if (!isAdmin && !isDriver) {
+      throw new Error('กรุณาเข้าสู่ระบบก่อนลบรอบรถ');
+    }
+
+    // 2. ตรวจสอบข้อมูลที่ส่งมา
+    type = String(type || '').trim();
+    tripId = String(tripId || '').trim();
+
+    if (!['regular', 'special'].includes(type)) {
+      throw new Error('ประเภทของรอบรถไม่ถูกต้อง');
+    }
+
+    if (!tripId) {
+      throw new Error('ไม่พบรหัสรอบรถ');
+    }
+
+    // คนขับลบรอบประจำไม่ได้
+    if (isDriver && type !== 'special') {
+      throw new Error('คนขับสามารถลบได้เฉพาะรอบพิเศษเท่านั้น');
+    }
+
+    // 3. เลือกชีตตามประเภทรอบ
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    const tripSheet = ss.getSheetByName(
+      type === 'regular' ? 'รอบเดินรถ' : 'รอบพิเศษ'
+    );
+
+    const bookingSheet = ss.getSheetByName('ข้อมูลการจอง');
+    const archiveSheet = ss.getSheetByName('ประวัติการจอง');
+    const assignmentSheet = ss.getSheetByName('มอบหมายรถ');
+
+    if (
+      !tripSheet ||
+      !bookingSheet ||
+      !archiveSheet ||
+      !assignmentSheet
+    ) {
+      throw new Error(
+        'ไม่พบชีตข้อมูลที่จำเป็น ระบบจึงไม่อนุญาตให้ลบรอบ'
+      );
+    }
+
+    // 4. ค้นหารอบรถที่ต้องการลบ
+    const tripRows = tripSheet.getDataRange().getValues();
+
+    let targetRow = 0;
+
+    for (let i = 1; i < tripRows.length; i++) {
+      if (String(tripRows[i][0] || '').trim() === tripId) {
+        targetRow = i + 1;
+        break;
+      }
+    }
+
+    if (!targetRow) {
+      throw new Error('ไม่พบรอบรถที่ต้องการลบ');
+    }
+
+    // 5. ตรวจสอบรายการจองปัจจุบันทุกสถานะ
+    function hasBookingReference(sheet) {
+      const rows = sheet.getDataRange().getValues();
+
+      for (let i = 1; i < rows.length; i++) {
+        // คอลัมน์ G = รหัสรอบ
+        if (String(rows[i][6] || '').trim() === tripId) {
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    if (hasBookingReference(bookingSheet)) {
+      throw new Error(
+        'ไม่สามารถลบรอบนี้ได้ เนื่องจากยังมีรายการจองอ้างอิงอยู่ ' +
+        'รวมถึงรายการที่ยกเลิกแล้ว'
+      );
+    }
+
+    // 6. ตรวจสอบประวัติการจอง
+    if (hasBookingReference(archiveSheet)) {
+      throw new Error(
+        'ไม่สามารถลบรอบนี้ได้ เนื่องจากมีประวัติการจองอ้างอิงอยู่'
+      );
+    }
+
+    // 7. ตรวจสอบประวัติการมอบหมายรถทุกสถานะ
+    const assignmentRows = assignmentSheet.getDataRange().getValues();
+
+    for (let i = 1; i < assignmentRows.length; i++) {
+      // คอลัมน์ C = รหัสรอบ
+      if (String(assignmentRows[i][2] || '').trim() === tripId) {
+        throw new Error(
+          'ไม่สามารถลบรอบนี้ได้ เนื่องจากมีประวัติการมอบหมายรถอยู่ ' +
+          'กรุณาจัดการรายการมอบหมายรถก่อน'
+        );
+      }
+    }
+
+    // 8. ลบรอบหลังผ่านการตรวจสอบทั้งหมด
+    tripSheet.deleteRow(targetRow);
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      tripId: tripId,
+      message: 'ลบรอบรถเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+

@@ -1410,6 +1410,26 @@ function loadTripScheduleManagementData() {
         card.appendChild(status);
         card.appendChild(editButton);
 
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.textContent = 'ลบรอบนี้';
+        deleteButton.style.marginTop = '8px';
+        deleteButton.style.marginLeft = '8px';
+        deleteButton.style.background = '#dc3545';
+        deleteButton.style.color = '#fff';
+        deleteButton.style.border = 'none';
+        deleteButton.style.padding = '8px 14px';
+        deleteButton.style.borderRadius = '6px';
+        deleteButton.style.cursor = 'pointer';
+
+        deleteButton.addEventListener('click', function() {
+          deleteTripScheduleAdmin(trip, deleteButton);
+        });
+
+        card.appendChild(deleteButton);
+
+
         list.appendChild(card);
       });
 
@@ -1454,6 +1474,52 @@ function editTripSchedule(trip) {
 
   document.getElementById('tripScheduleSection')
     .scrollIntoView({ behavior: 'smooth' });
+}
+
+
+function deleteTripScheduleAdmin(trip, button) {
+
+  const confirmed = confirm(
+    'คุณต้องการลบรอบนี้ใช่หรือไม่?\n\n' +
+    'ชื่อรอบ: ' + trip.name + '\n' +
+    'รหัสรอบ: ' + trip.tripId + '\n' +
+    'ประเภท: ' + trip.typeName + '\n\n' +
+    'ระบบจะไม่อนุญาตให้ลบหากมีประวัติการจองหรือการมอบหมายรถ'
+  );
+
+  if (!confirmed) return;
+
+  const message = document.getElementById('scheduleFormMessage');
+
+  button.disabled = true;
+  message.textContent = 'กำลังตรวจสอบและลบรอบรถ...';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      button.disabled = false;
+
+      if (!result || !result.success) {
+        message.textContent = result
+          ? result.message
+          : 'ไม่สามารถลบรอบรถได้';
+        return;
+      }
+
+      message.textContent = result.message;
+
+      loadTripScheduleManagementData();
+
+    })
+    .withFailureHandler(function(error) {
+
+      button.disabled = false;
+
+      message.textContent =
+        'เกิดข้อผิดพลาด: ' + error.message;
+
+    })
+    .deleteTripSchedule(token, trip.type, trip.tripId);
 }
 
 
