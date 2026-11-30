@@ -933,6 +933,381 @@ function resetAdminBookingFilters() {
 }
 
 
+// ==========================================
+// จัดการมอบหมายรถโดยแอดมิน
+// ==========================================
+
+let adminAssignmentCache = [];
+
+
+// โหลดข้อมูลรถ คนขับ และรายการมอบหมายรถ
+function loadAdminAssignmentManagementData() {
+  const list = document.getElementById('adminAssignmentList');
+
+  list.textContent = 'กำลังโหลดข้อมูลมอบหมายรถ...';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        list.textContent = result
+          ? result.message
+          : 'ไม่สามารถโหลดข้อมูลได้';
+        return;
+      }
+
+      adminAssignmentCache = result.assignments || [];
+
+      const vehicleSelect =
+        document.getElementById('adminAssignmentVehicle');
+
+      const driverSelect =
+        document.getElementById('adminAssignmentDriver');
+
+      vehicleSelect.innerHTML =
+        '<option value="">เลือกข้อมูลรถ</option>';
+
+      (result.vehicles || []).forEach(function(vehicle) {
+        if (vehicle.status !== 'เปิดใช้งาน') return;
+
+        const option = document.createElement('option');
+        option.value = vehicle.vehicleId;
+        option.textContent =
+          vehicle.vehicleId + ' - ' + vehicle.plate;
+
+        vehicleSelect.appendChild(option);
+      });
+
+      driverSelect.innerHTML =
+        '<option value="">เลือกคนขับรถ</option>';
+
+      (result.drivers || []).forEach(function(driver) {
+        const option = document.createElement('option');
+        option.value = driver.driverName;
+        option.textContent =
+          driver.driverName + ' (' + driver.username + ')';
+
+        driverSelect.appendChild(option);
+      });
+
+      renderAdminAssignmentList();
+
+    })
+    .withFailureHandler(function(error) {
+      list.textContent =
+        'เกิดข้อผิดพลาด: ' + error.message;
+    })
+    .getAdminAssignmentManagementData(token);
+}
+
+
+// โหลดรอบรถตามวันที่เลือก
+function loadAdminAssignmentTrips(selectedTripId) {
+
+  const date =
+    document.getElementById('adminAssignmentDate').value;
+
+  const tripSelect =
+    document.getElementById('adminAssignmentTrip');
+
+  tripSelect.innerHTML =
+    '<option value="">กำลังโหลดรอบรถ...</option>';
+
+  if (!date) {
+    tripSelect.innerHTML =
+      '<option value="">กรุณาเลือกวันที่เดินทางก่อน</option>';
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      tripSelect.innerHTML = '';
+
+      if (!result || !result.success) {
+        tripSelect.innerHTML =
+          '<option value="">ไม่พบข้อมูลรอบรถ</option>';
+        return;
+      }
+
+      if (!result.trips || result.trips.length === 0) {
+        tripSelect.innerHTML =
+          '<option value="">ไม่มีรอบรถในวันที่เลือก</option>';
+        return;
+      }
+
+      const firstOption = document.createElement('option');
+      firstOption.value = '';
+      firstOption.textContent = 'เลือกรอบเดินรถ';
+      tripSelect.appendChild(firstOption);
+
+      result.trips.forEach(function(trip) {
+
+        const option = document.createElement('option');
+        option.value = trip.id;
+        option.textContent =
+          trip.name + ' (' + trip.id + ')';
+
+        tripSelect.appendChild(option);
+      });
+
+      if (selectedTripId) {
+        tripSelect.value = selectedTripId;
+      }
+
+    })
+    .withFailureHandler(function(error) {
+      tripSelect.innerHTML =
+        '<option value="">เกิดข้อผิดพลาดในการโหลดรอบรถ</option>';
+    })
+    .getAvailableTrips(date);
+}
+
+
+// แสดงรายการมอบหมายรถ
+function renderAdminAssignmentList() {
+
+  const list =
+    document.getElementById('adminAssignmentList');
+
+  list.innerHTML = '';
+
+  if (adminAssignmentCache.length === 0) {
+    list.textContent = 'ยังไม่มีรายการมอบหมายรถ';
+    return;
+  }
+
+  adminAssignmentCache.forEach(function(item) {
+
+    const card = document.createElement('div');
+
+    card.style.padding = '14px';
+    card.style.marginTop = '10px';
+    card.style.border = '1px solid #ddd';
+    card.style.borderRadius = '8px';
+    card.style.background = '#fafafa';
+
+    const title = document.createElement('strong');
+    title.textContent =
+      item.tripName + ' (' + item.tripId + ')';
+
+    const details = document.createElement('p');
+    details.textContent =
+      'วันที่: ' + item.date +
+      '\nรถ: ' + item.vehicleId +
+      '\nคนขับ: ' + item.driverName +
+      '\nเวลา: ' + item.departure + ' - ' + item.arrival +
+      '\nสถานะ: ' + item.status +
+      '\nหมายเหตุ: ' + (item.note || '-');
+
+    details.style.whiteSpace = 'pre-line';
+
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.textContent = 'แก้ไข';
+    editButton.style.marginRight = '8px';
+
+    editButton.onclick = function() {
+      editAdminAssignment(item.assignmentId);
+    };
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.textContent = 'ลบรายการ';
+    deleteButton.style.background = '#c62828';
+
+    deleteButton.onclick = function() {
+      deleteAdminAssignment(item.assignmentId);
+    };
+
+    card.appendChild(title);
+    card.appendChild(details);
+    card.appendChild(editButton);
+    card.appendChild(deleteButton);
+
+    list.appendChild(card);
+  });
+}
+
+
+// เตรียมแก้ไขรายการมอบหมายรถ
+function editAdminAssignment(assignmentId) {
+
+  const item = adminAssignmentCache.find(function(row) {
+    return row.assignmentId === assignmentId;
+  });
+
+  if (!item) {
+    alert('ไม่พบรายการมอบหมายรถ');
+    return;
+  }
+
+  document.getElementById('adminAssignmentId').value =
+    item.assignmentId;
+
+  document.getElementById('adminAssignmentDate').value =
+    item.date;
+
+  document.getElementById('adminAssignmentVehicle').value =
+    item.vehicleId;
+
+  document.getElementById('adminAssignmentDriver').value =
+    item.driverName;
+
+  document.getElementById('adminAssignmentDeparture').value =
+    item.departure;
+
+  document.getElementById('adminAssignmentArrival').value =
+    item.arrival;
+
+  document.getElementById('adminAssignmentNote').value =
+    item.note || '';
+
+  document.getElementById('saveAdminAssignmentButton').textContent =
+    'บันทึกการแก้ไข';
+
+  document.getElementById('adminAssignmentFormMessage').textContent =
+    'กำลังแก้ไขรายการ: ' + item.tripName;
+
+  loadAdminAssignmentTrips(item.tripId);
+
+  document.getElementById('adminAssignmentSection')
+    .scrollIntoView({ behavior: 'smooth' });
+}
+
+
+// ล้างฟอร์ม
+function resetAdminAssignmentForm() {
+
+  document.getElementById('adminAssignmentForm').reset();
+
+  document.getElementById('adminAssignmentId').value = '';
+
+  document.getElementById('adminAssignmentTrip').innerHTML =
+    '<option value="">กรุณาเลือกวันที่เดินทางก่อน</option>';
+
+  document.getElementById('saveAdminAssignmentButton').textContent =
+    'บันทึกการมอบหมายรถ';
+
+  document.getElementById('adminAssignmentFormMessage').textContent =
+    '';
+}
+
+
+// บันทึกเพิ่มหรือแก้ไขรายการมอบหมายรถ
+document.getElementById('adminAssignmentForm')
+  .addEventListener('submit', function(event) {
+
+    event.preventDefault();
+
+    const button =
+      document.getElementById('saveAdminAssignmentButton');
+
+    const message =
+      document.getElementById('adminAssignmentFormMessage');
+
+    const assignmentId =
+      document.getElementById('adminAssignmentId').value;
+
+    const data = {
+      assignmentId: assignmentId,
+      date: document.getElementById('adminAssignmentDate').value,
+      tripId: document.getElementById('adminAssignmentTrip').value,
+      vehicleId: document.getElementById('adminAssignmentVehicle').value,
+      driverName: document.getElementById('adminAssignmentDriver').value,
+      departure: document.getElementById('adminAssignmentDeparture').value,
+      arrival: document.getElementById('adminAssignmentArrival').value,
+      note: document.getElementById('adminAssignmentNote').value.trim()
+    };
+
+    button.disabled = true;
+    message.textContent = 'กำลังบันทึกข้อมูล...';
+
+    const runner = google.script.run
+      .withSuccessHandler(function(result) {
+
+        button.disabled = false;
+
+        if (!result || !result.success) {
+          message.textContent = result
+            ? result.message
+            : 'ไม่สามารถบันทึกข้อมูลได้';
+          return;
+        }
+
+        message.textContent = result.message;
+
+        resetAdminAssignmentForm();
+        loadAdminAssignmentManagementData();
+
+      })
+      .withFailureHandler(function(error) {
+
+        button.disabled = false;
+        message.textContent =
+          'เกิดข้อผิดพลาด: ' + error.message;
+
+      });
+
+    if (assignmentId) {
+      runner.updateAdminAssignment(token, data);
+    } else {
+      runner.saveAdminAssignment(token, data);
+    }
+
+  });
+
+
+// ลบรายการมอบหมายรถ
+function deleteAdminAssignment(assignmentId) {
+
+  const item = adminAssignmentCache.find(function(row) {
+    return row.assignmentId === assignmentId;
+  });
+
+  if (!item) {
+    alert('ไม่พบรายการมอบหมายรถ');
+    return;
+  }
+
+  const confirmed = confirm(
+    'ต้องการลบรายการมอบหมายรถนี้หรือไม่?\n\n' +
+    item.tripName + '\n' +
+    'วันที่: ' + item.date + '\n' +
+    'รถ: ' + item.vehicleId + '\n\n' +
+    'ระบบจะลบเฉพาะรายการมอบหมายรถ'
+  );
+
+  if (!confirmed) return;
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        alert(result ? result.message : 'ไม่สามารถลบรายการได้');
+        return;
+      }
+
+      alert(result.message);
+
+      resetAdminAssignmentForm();
+      loadAdminAssignmentManagementData();
+
+    })
+    .withFailureHandler(function(error) {
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+    })
+    .deleteAdminAssignment(token, assignmentId);
+}
+
+
+// เปลี่ยนวันที่แล้วโหลดรอบรถใหม่
+document.getElementById('adminAssignmentDate')
+  .addEventListener('change', function() {
+    loadAdminAssignmentTrips();
+  });
+
+
 
     function checkLogin() {
   if (!token) {
@@ -955,6 +1330,7 @@ function resetAdminBookingFilters() {
     loadCapacityAlerts();
     loadDriverManagementData();
     loadVehicleManagementData();
+    loadAdminAssignmentManagementData();
     loadTripScheduleManagementData();
     
     document.getElementById('adminBookingSummary').textContent =
