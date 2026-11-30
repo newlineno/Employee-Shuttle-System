@@ -263,6 +263,153 @@
   ></div>
 </section>
 
+  
+<!-- =====================================
+     ปฏิทินรอบรถรายสัปดาห์
+===================================== -->
+<section id="weeklyTripCalendarSection"
+  style="
+    background:#ffffff;
+    border:1px solid #e2e8f0;
+    border-radius:12px;
+    padding:12px;
+    margin-bottom:20px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.05);
+  ">
+
+  <h3 style="
+    margin:0 0 5px;
+    font-size:17px;
+    color:#263445;
+  ">
+    📅 ปฏิทินรอบรถ
+  </h3>
+
+  
+
+<div style="
+  display:grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items:center;
+  gap:5px;
+  margin-bottom:12px;
+">
+  <button
+    type="button"
+    id="weeklyCalendarPrev"
+    style="
+      justify-self:start;
+      padding:7px 6px;
+      border:1px solid #cbd5e1;
+      border-radius:6px;
+      background:#f8fafc;
+      color:#334155;
+      font-size:11px;
+      white-space:nowrap;
+      cursor:pointer;
+    ">
+    ← ก่อนหน้า
+  </button>
+
+  <div
+    id="weeklyCalendarPeriod"
+    style="
+      text-align:center;
+      color:#64748b;
+      font-size:12px;
+      font-weight:bold;
+      white-space:nowrap;
+    ">
+    กำลังโหลดปฏิทิน...
+  </div>
+
+  <button
+    type="button"
+    id="weeklyCalendarNext"
+    style="
+      justify-self:end;
+      padding:7px 6px;
+      border:1px solid #cbd5e1;
+      border-radius:6px;
+      background:#f8fafc;
+      color:#334155;
+      font-size:11px;
+      white-space:nowrap;
+      cursor:pointer;
+    ">
+    ถัดไป →
+  </button>
+</div>
+
+
+
+  <!-- พื้นที่แสดงปฏิทิน 8 คอลัมน์ -->
+  <div id="weeklyTripCalendarGrid"
+    style="
+      display:grid;
+      grid-template-columns:repeat(7,minmax(0,1fr)) minmax(65px,1.15fr);
+      gap:3px;
+      width:100%;
+      text-align:center;
+    ">
+  </div>
+
+  <div id="weeklyCalendarMessage"
+    style="
+      text-align:center;
+      font-size:12px;
+      color:#64748b;
+      margin-top:8px;
+    ">
+  </div>
+
+  <!-- คำอธิบายสี -->
+  <div style="
+    border-top:1px solid #e2e8f0;
+    margin-top:12px;
+    padding-top:10px;
+    font-size:12px;
+    line-height:2;
+  ">
+
+    <div style="font-weight:bold;margin-bottom:4px;">
+      คำอธิบายสี
+    </div>
+
+    <div style="display:flex;align-items:center;gap:7px;">
+      <span style="width:13px;height:13px;background:#22a06b;border-radius:3px;"></span>
+      <span>สีเขียว — ขาไป ลำปาง → ลาว</span>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:7px;">
+      <span style="width:13px;height:13px;background:#2784d8;border-radius:3px;"></span>
+      <span>สีฟ้า — ขากลับ ลาว → ลำปาง</span>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:7px;">
+      <span style="width:13px;height:13px;background:#d94a4a;border-radius:3px;"></span>
+      <span>สีแดง — มีรถทั้งขาไปและขากลับในวันเดียวกัน</span>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:7px;">
+      <span style="width:13px;height:13px;background:#e2e8f0;border-radius:3px;"></span>
+      <span>ไม่มีสี — ไม่มีรถ หรือไม่ทราบทิศทาง</span>
+    </div>
+
+    <div style="color:#64748b;margin-top:5px;">
+      ตัวเลขแสดงจำนวนรถ แยกรอบประจำและรอบพิเศษ
+    </div>
+
+    <div style="color:#64748b;">
+      สามารถเลือกวันที่เพื่อไปยังวันที่จองได้
+    </div>
+
+  </div>
+</section>
+<!-- =====================================
+     จบปฏิทินรอบรถ
+===================================== -->
+
 
 <div class="login-buttons">
 
@@ -813,6 +960,231 @@ function loadBookingAnnouncement() {
     .getCurrentAnnouncement();
 }
 
+
+// ==========================================
+// WEEKLY TRIP CALENDAR : แสดงปฏิทินรอบรถ
+// ==========================================
+
+let weeklyCalendarOffset = 0;
+
+function loadWeeklyTripCalendar() {
+  const grid = document.getElementById('weeklyTripCalendarGrid');
+  const period = document.getElementById('weeklyCalendarPeriod');
+  const message = document.getElementById('weeklyCalendarMessage');
+
+  if (!grid || !period || !message) return;
+
+  grid.innerHTML = '';
+  period.textContent = 'กำลังโหลดปฏิทิน...';
+  message.textContent = '';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        period.textContent = 'ไม่สามารถโหลดปฏิทินได้';
+        message.textContent =
+          result && result.message
+            ? result.message
+            : 'กรุณาลองใหม่อีกครั้ง';
+        return;
+      }
+
+      const days = result.days || [];
+
+      if (days.length !== 7) {
+        period.textContent = 'ข้อมูลปฏิทินไม่ครบ';
+        return;
+      }
+
+      const weekdays = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+      const thaiMonths = [
+        'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.',
+        'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.',
+        'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+      ];
+
+      // แสดงช่วงวันที่ของสัปดาห์
+      const firstDate = days[0].date.split('-').map(Number);
+      const lastDate = days[6].date.split('-').map(Number);
+
+      period.textContent =
+        firstDate[2] + ' ' + thaiMonths[firstDate[1] - 1] +
+        ' - ' +
+        lastDate[2] + ' ' + thaiMonths[lastDate[1] - 1] +
+        ' ' + (lastDate[0] + 543);
+
+      // สร้างช่องปฏิทิน
+      function addCalendarCell(content, options) {
+        options = options || {};
+
+        const cell = document.createElement('div');
+
+        cell.style.cssText =
+          'min-width:0;min-height:36px;' +
+          'display:flex;align-items:center;justify-content:center;' +
+          'border:1px solid #e2e8f0;' +
+          'border-radius:5px;' +
+          'padding:3px 1px;' +
+          'box-sizing:border-box;' +
+          'font-size:11px;' +
+          'background:' + (options.background || '#ffffff') + ';' +
+          'color:' + (options.color || '#334155') + ';' +
+          'font-weight:' + (options.bold ? 'bold' : 'normal') + ';';
+
+        if (options.content) {
+          cell.innerHTML = options.content;
+        } else {
+          cell.textContent = content || '';
+        }
+
+        grid.appendChild(cell);
+        return cell;
+      }
+
+      // แถวที่ 1: วันในสัปดาห์
+      weekdays.forEach(function(day) {
+        addCalendarCell(day, {
+          background: '#f1f5f9',
+          color: '#334155',
+          bold: true
+        });
+      });
+
+      addCalendarCell('', { background: '#f1f5f9' });
+
+      // แสดงจำนวนรถและสีของแต่ละประเภท
+      function addTripRow(type, label) {
+        days.forEach(function(day) {
+          const data = day[type] || {};
+          const total = Number(data.total || 0);
+
+          let background = '#ffffff';
+          let color = '#334155';
+
+          if (total > 0) {
+            if (data.color === 'outbound') {
+              background = '#22a06b';
+              color = '#ffffff';
+            } else if (data.color === 'inbound') {
+              background = '#2784d8';
+              color = '#ffffff';
+            } else if (data.color === 'both') {
+              background = '#d94a4a';
+              color = '#ffffff';
+            }
+          }
+
+          addCalendarCell(
+            total > 0 ? String(total) : '',
+            {
+              background: background,
+              color: color,
+              bold: total > 0
+            }
+          );
+        });
+
+        addCalendarCell(label, {
+          background: '#f1f5f9',
+          color: '#334155',
+          bold: true
+        });
+      }
+
+      // แถวที่ 2: รอบประจำ
+      addTripRow('regular', 'รอบประจำ');
+
+      // แถวที่ 3: รอบพิเศษ
+      addTripRow('special', 'รอบพิเศษ');
+
+      // แถวที่ 4: วันที่
+      days.forEach(function(day) {
+        const parts = day.date.split('-').map(Number);
+        const year = parts[0];
+        const month = parts[1];
+        const date = parts[2];
+
+        const dateButton = document.createElement('button');
+        dateButton.type = 'button';
+
+        dateButton.style.cssText =
+          'width:100%;min-width:0;min-height:49px;' +
+          'padding:4px 1px;' +
+          'border:1px solid #cbd5e1;' +
+          'border-radius:5px;' +
+          'background:#f8fafc;' +
+          'color:#1e293b;' +
+          'font-size:12px;' +
+          'cursor:pointer;';
+
+        dateButton.innerHTML =
+          '<strong style="display:block;font-size:14px;">' +
+          date +
+          '</strong>' +
+          '<span style="font-size:10px;color:#64748b;">' +
+          thaiMonths[month - 1] +
+          '</span>';
+
+        // ไม่ให้เลือกวันที่ย้อนหลัง
+        if (day.date < localToday) {
+          dateButton.disabled = true;
+          dateButton.style.opacity = '0.45';
+          dateButton.style.cursor = 'default';
+        } else {
+          dateButton.addEventListener('click', function() {
+            dateInput.value = day.date;
+
+            // ใช้ event เดิมของระบบจองเพื่อโหลดรอบรถ
+            dateInput.dispatchEvent(
+              new Event('change', { bubbles: true })
+            );
+
+            dateInput.scrollIntoView({
+              behavior: 'smooth',
+              block: 'center'
+            });
+          });
+        }
+
+        grid.appendChild(dateButton);
+      });
+
+      addCalendarCell('', { background: '#f1f5f9' });
+
+      message.textContent =
+        'เลือกวันที่ด้านล่างเพื่อดูรอบรถและจองการเดินทาง';
+
+    })
+    .withFailureHandler(function(error) {
+      period.textContent = 'โหลดปฏิทินไม่สำเร็จ';
+      message.textContent =
+        error.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล';
+    })
+    .getWeeklyTripCalendar(weeklyCalendarOffset);
+}
+
+
+// ปุ่มเลื่อนสัปดาห์
+document.getElementById('weeklyCalendarPrev')
+  .addEventListener('click', function() {
+    weeklyCalendarOffset--;
+    loadWeeklyTripCalendar();
+  });
+
+document.getElementById('weeklyCalendarNext')
+  .addEventListener('click', function() {
+    weeklyCalendarOffset++;
+    loadWeeklyTripCalendar();
+  });
+
+
+// โหลดปฏิทินเมื่อเปิดหน้าจอง
+loadWeeklyTripCalendar();
+
+// ==========================================
+// END WEEKLY TRIP CALENDAR
+// ==========================================
 
 
 // โหลดประกาศทันทีเมื่อเปิดหน้าจอง

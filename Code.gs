@@ -6355,3 +6355,268 @@ function getMyAnnouncement(token) {
   }
 }
 
+
+// ==========================================
+// WEEKLY TRIP CALENDAR : ปฏิทินรอบรถรายสัปดาห์
+// ==========================================
+
+function getWeeklyTripCalendar(weekOffset) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const timezone = 'Asia/Vientiane';
+
+    const regularSheet = ss.getSheetByName('รอบเดินรถ');
+    const specialSheet = ss.getSheetByName('รอบพิเศษ');
+    const assignmentSheet = ss.getSheetByName('มอบหมายรถ');
+    const vehicleSheet = ss.getSheetByName('ข้อมูลรถ');
+
+    if (!regularSheet || !specialSheet ||
+        !assignmentSheet || !vehicleSheet) {
+      throw new Error('ไม่พบชีตข้อมูลที่จำเป็นสำหรับปฏิทิน');
+    }
+
+    const regularData = regularSheet.getDataRange().getValues();
+    const specialData = specialSheet.getDataRange().getValues();
+    const assignmentData = assignmentSheet.getDataRange().getValues();
+    const vehicleData = vehicleSheet.getDataRange().getValues();
+
+    // รถที่เปิดใช้งานเท่านั้น
+    const activeVehicles = new Set();
+
+    for (let i = 1; i < vehicleData.length; i++) {
+      const vehicleId = String(vehicleData[i][0] || '').trim();
+
+      if (
+        vehicleId &&
+        String(vehicleData[i][4]).trim() === 'เปิดใช้งาน'
+      ) {
+        activeVehicles.add(vehicleId);
+      }
+    }
+
+    // แปลงวันที่ให้เป็น yyyy-MM-dd
+    function formatCalendarDate(value) {
+      if (!value) return '';
+
+      if (value instanceof Date) {
+        return Utilities.formatDate(
+          value, timezone, 'yyyy-MM-dd'
+        );
+      }
+
+      const text = String(value).trim();
+      const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
+
+      return match ? match[1] : text;
+    }
+
+    // สร้างวันที่ 7 วัน เริ่มจากวันอาทิตย์ของสัปดาห์ปัจจุบัน
+    const todayText = Utilities.formatDate(
+      new Date(), timezone, 'yyyy-MM-dd'
+    );
+
+    const todayParts = todayText.split('-').map(Number);
+
+    const todayUTC = new Date(Date.UTC(
+      todayParts[0],
+      todayParts[1] - 1,
+      todayParts[2]
+    ));
+
+    const sundayUTC = new Date(todayUTC);
+    sundayUTC.setUTCDate(
+      sundayUTC.getUTCDate() - sundayUTC.getUTCDay()
+    );
+
+    const offset = Number(weekOffset) || 0;
+    sundayUTC.setUTCDate(sundayUTC.getUTCDate() + (offset * 7));
+
+    const days = [];
+
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(sundayUTC);
+      date.setUTCDate(date.getUTCDate() + i);
+
+      const dateText = [
+        date.getUTCFullYear(),
+        String(date.getUTCMonth() + 1).padStart(2, '0'),
+        String(date.getUTCDate()).padStart(2, '0')
+      ].join('-');
+
+      days.push({
+        date: dateText,
+        weekday: i,
+        regular: {
+          total: 0,
+          outbound: 0,
+          inbound: 0,
+          unknown: 0,
+          color: 'none'
+        },
+        special: {
+          total: 0,
+          outbound: 0,
+          inbound: 0,
+          unknown: 0,
+          color: 'none'
+        }
+      });
+    }
+
+    // นับรถแบบไม่ซ้ำคัน แยกตามวันและประเภทรอบ
+    const vehicleSets = {};
+
+    days.forEach(day => {
+      vehicleSets[day.date] = {
+        regular: {
+          all: new Set(),
+          outbound: new Set(),
+          inbound: new Set(),
+          unknown: new Set()
+        },
+        special: {
+          all: new Set(),
+          outbound: new Set(),
+          inbound: new Set(),
+          unknown: new Set()
+        }
+      };
+    });
+
+    // ตรวจรถที่ใช้จริงในวันนั้น
+    function collectTripVehicles(
+      dateText,
+      type,
+      tripId,
+      defaultVehicleId,
+      direction
+    ) {
+      const assignments = assignmentData.filter(
+        (row, index) =>
+          index > 0 &&
+          formatCalendarDate(row[1]) === dateText &&
+          String(row[2]).trim() === tripId &&
+          String(row[8]).trim() === 'เปิดใช้งาน'
+      );
+
+      let vehicleIds = [];
+
+      if (assignments.length > 0) {
+        // ถ้ามีการมอบหมายรถ ให้ยึดรถที่มอบหมาย
+        vehicleIds = assignments.map(row =>
+          String(row[4] || '').trim()
+        );
+      } else {
+        // ถ้าไม่มีการมอบหมาย ใช้รถตั้งต้นของรอบ
+        vehicleIds = [
+          String(defaultVehicleId || '').trim()
+        ];
+      }
+
+      const sets = vehicleSets[dateText][type];
+
+      vehicleIds.forEach(vehicleId => {
+        if (!vehicleId || !activeVehicles.has(vehicleId)) {
+          return;
+        }
+
+        sets.all.add(vehicleId);
+
+        if (direction === 'ขาไป') {
+          sets.outbound.add(vehicleId);
+        } else if (direction === 'ขากลับ') {
+          sets.inbound.add(vehicleId);
+        } else {
+          sets.unknown.add(vehicleId);
+        }
+      });
+    }
+
+    // ประมวลผลรอบประจำ
+    days.forEach(day => {
+      for (let i = 1; i < regularData.length; i++) {
+        const row = regularData[i];
+
+        if (
+          Number(row[1]) !== day.weekday ||
+          String(row[11]).trim() !== 'เปิดใช้งาน'
+        ) {
+          continue;
+        }
+
+        collectTripVehicles(
+          day.date,
+          'regular',
+          String(row[0] || '').trim(),
+          row[9],
+          String(row[4] || '').trim()
+        );
+      }
+    });
+
+    // ประมวลผลรอบพิเศษ
+    days.forEach(day => {
+      for (let i = 1; i < specialData.length; i++) {
+        const row = specialData[i];
+
+        if (
+          formatCalendarDate(row[1]) !== day.date ||
+          String(row[10]).trim() !== 'เปิดใช้งาน'
+        ) {
+          continue;
+        }
+
+        collectTripVehicles(
+          day.date,
+          'special',
+          String(row[0] || '').trim(),
+          row[8],
+          String(row[3] || '').trim()
+        );
+      }
+    });
+
+    // สรุปจำนวนรถและกำหนดสี
+    days.forEach(day => {
+      ['regular', 'special'].forEach(type => {
+        const sets = vehicleSets[day.date][type];
+        const result = day[type];
+
+        result.total = sets.all.size;
+        result.outbound = sets.outbound.size;
+        result.inbound = sets.inbound.size;
+        result.unknown = sets.unknown.size;
+
+        if (result.outbound > 0 && result.inbound > 0) {
+          result.color = 'both';
+        } else if (result.outbound > 0) {
+          result.color = 'outbound';
+        } else if (result.inbound > 0) {
+          result.color = 'inbound';
+        } else {
+          result.color = 'none';
+        }
+      });
+    });
+
+    return {
+      success: true,
+      days: days
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message,
+      days: []
+    };
+  }
+}
+
+
+function testWeeklyTripCalendar() {
+  const result = getWeeklyTripCalendar();
+
+  Logger.log(JSON.stringify(result, null, 2));
+}
+
