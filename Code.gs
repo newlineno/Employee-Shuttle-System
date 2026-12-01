@@ -525,16 +525,18 @@ if (driverAccountSheet && driverAccountSheet.getLastRow() >= 2) {
     const overCapacity =
       capacity > 0 && totalPassengers > capacity;
 
-    // 8. สร้างรหัสการจอง
-    const nextRow = bookingSheet.getLastRow() + 1;
-
+    
+    // 8. สร้างรหัสการจองแบบไม่ซ้ำ
     const bookingId = 'BK-' +
       Utilities.formatDate(
         new Date(),
         'Asia/Vientiane',
         'yyyyMMdd'
       ) + '-' +
-      String(nextRow - 1).padStart(4, '0');
+      Utilities.getUuid().replace(/-/g, '').substring(0, 8).toUpperCase();
+
+    const nextRow = bookingSheet.getLastRow() + 1;
+
 
         // 9. บันทึกข้อมูล 14 คอลัมน์
     bookingSheet.getRange(nextRow, 1, 1, 14).setValues([[
@@ -2701,6 +2703,7 @@ function deleteVehicle(token, vehicleId) {
 }
 
 
+
 function archiveBookingRows_(rows) {
   if (!rows || rows.length === 0) {
     return {
@@ -2758,13 +2761,18 @@ function archiveBookingRows_(rows) {
       ).getValues()
     : [];
 
+  // เก็บข้อมูลเป็นกลุ่ม เพราะอาจมีรหัสการจองซ้ำในประวัติเก่า
   const existingMap = new Map();
 
   existingRows.forEach(row => {
     const id = String(row[1] || '').trim();
 
     if (id) {
-      existingMap.set(id, row);
+      if (!existingMap.has(id)) {
+        existingMap.set(id, []);
+      }
+
+      existingMap.get(id).push(row);
     }
   });
 
@@ -2783,7 +2791,7 @@ function archiveBookingRows_(rows) {
       throw new Error('พบรายการที่ไม่มีรหัสการจอง');
     }
 
-    // ตรวจสอบกรณีมีรหัสซ้ำในชุดข้อมูล
+    // ตรวจสอบรหัสซ้ำในชุดข้อมูลที่กำลังสำรอง
     if (candidateMap.has(bookingId)) {
       if (!rowsMatch(candidateMap.get(bookingId), row)) {
         throw new Error(
@@ -2791,14 +2799,22 @@ function archiveBookingRows_(rows) {
           bookingId
         );
       }
+
       return;
     }
 
     candidateMap.set(bookingId, row);
 
-    // ถ้ามีในประวัติแล้ว ต้องตรวจสอบว่าข้อมูลตรงกัน
+    // ถ้ามีรหัสนี้ในประวัติแล้ว
+    // ต้องพบอย่างน้อยหนึ่งแถวที่ตรงกับต้นฉบับทุกคอลัมน์
     if (existingMap.has(bookingId)) {
-      if (!rowsMatch(existingMap.get(bookingId), row)) {
+      const archivedCopies = existingMap.get(bookingId);
+
+      const hasMatchingRow = archivedCopies.some(
+        archivedRow => rowsMatch(archivedRow, row)
+      );
+
+      if (!hasMatchingRow) {
         throw new Error(
           'ข้อมูลสำรองเดิมไม่ตรงกับต้นฉบับ: ' + bookingId
         );
@@ -2819,7 +2835,7 @@ function archiveBookingRows_(rows) {
     SpreadsheetApp.flush();
   }
 
-  // อ่านกลับมาตรวจสอบข้อมูลสำรอง
+  // อ่านข้อมูลกลับมาตรวจสอบ
   const verifiedRows = archiveSheet.getLastRow() >= 2
     ? archiveSheet.getRange(
         2, 1, archiveSheet.getLastRow() - 1, 14
@@ -2832,15 +2848,23 @@ function archiveBookingRows_(rows) {
     const id = String(row[1] || '').trim();
 
     if (id) {
-      verifiedMap.set(id, row);
+      if (!verifiedMap.has(id)) {
+        verifiedMap.set(id, []);
+      }
+
+      verifiedMap.get(id).push(row);
     }
   });
 
-  // ต้องตรวจสอบครบทุก ID ก่อนจึงจะถือว่าสำรองสำเร็จ
+  // ต้องพบข้อมูลที่ตรงกันจริงก่อนถือว่าสำรองสำเร็จ
   candidateMap.forEach((originalRow, bookingId) => {
-    const archivedRow = verifiedMap.get(bookingId);
+    const archivedCopies = verifiedMap.get(bookingId) || [];
 
-    if (!archivedRow || !rowsMatch(originalRow, archivedRow)) {
+    const hasMatchingRow = archivedCopies.some(
+      archivedRow => rowsMatch(originalRow, archivedRow)
+    );
+
+    if (!hasMatchingRow) {
       throw new Error(
         'ตรวจสอบข้อมูลสำรองไม่ผ่าน รหัสการจอง: ' +
         bookingId
@@ -2853,6 +2877,7 @@ function archiveBookingRows_(rows) {
     verified: candidateMap.size
   };
 }
+
 
 
 function cleanupOldBookings() {
@@ -5166,19 +5191,35 @@ function deleteAdminBooking(token, bookingId) {
       2, 1, lastRow - 1, 14
     ).getValues();
 
+   
     let targetRow = 0;
     let targetData = null;
+    const matchingBookings = [];
 
     rows.forEach(function(row, index) {
       if (String(row[1] || '').trim() === id) {
-        targetRow = index + 2;
-        targetData = row;
+        matchingBookings.push({
+          rowNumber: index + 2,
+          data: row
+        });
       }
     });
 
-    if (!targetRow || !targetData) {
+    if (matchingBookings.length === 0) {
       throw new Error('ไม่พบรายการจองรหัส ' + id);
     }
+
+    // ป้องกันการลบผิดรายการเมื่อพบรหัสซ้ำในต้นฉบับ
+    if (matchingBookings.length > 1) {
+      throw new Error(
+        'พบรหัสการจองซ้ำในชีตข้อมูลการจอง: ' +
+        id +
+        ' กรุณาตรวจสอบข้อมูลก่อนลบ'
+      );
+    }
+
+    targetRow = matchingBookings[0].rowNumber;
+    targetData = matchingBookings[0].data;
 
     // 3. สำรองข้อมูลและตรวจสอบความถูกต้อง
     const archiveResult = archiveBookingRows_([targetData]);
@@ -5200,18 +5241,55 @@ function deleteAdminBooking(token, bookingId) {
       throw new Error('ไม่พบข้อมูลที่สำรองไว้');
     }
 
-    const archiveIds = archiveSheet.getRange(
-      2, 2, archiveLastRow - 1, 1
+    
+    const archiveRows = archiveSheet.getRange(
+      2, 1, archiveLastRow - 1, 14
     ).getValues();
+
+    // เปรียบเทียบข้อมูลให้ครบทั้ง 14 คอลัมน์
+    function normalizeArchiveValue(value) {
+      if (value instanceof Date && !isNaN(value.getTime())) {
+        return 'DATE:' + Utilities.formatDate(
+          value,
+          'Asia/Vientiane',
+          "yyyy-MM-dd'T'HH:mm:ss.SSS"
+        );
+      }
+
+      if (value === null || value === '') {
+        return '';
+      }
+
+      return typeof value + ':' + String(value);
+    }
 
     let archiveRow = 0;
 
-    for (let i = 0; i < archiveIds.length; i++) {
-      if (String(archiveIds[i][0] || '').trim() === id) {
+    for (let i = 0; i < archiveRows.length; i++) {
+      const archivedData = archiveRows[i];
+
+      if (String(archivedData[1] || '').trim() !== id) {
+        continue;
+      }
+
+      let isMatching = true;
+
+      for (let col = 0; col < 14; col++) {
+        if (
+          normalizeArchiveValue(archivedData[col]) !==
+          normalizeArchiveValue(targetData[col])
+        ) {
+          isMatching = false;
+          break;
+        }
+      }
+
+      if (isMatching) {
         archiveRow = i + 2;
         break;
       }
     }
+
 
     if (!archiveRow) {
       throw new Error('ไม่พบรายการในชีตประวัติการจอง');
