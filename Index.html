@@ -336,6 +336,7 @@
 }
 
 
+
 /* =====================================
    PREMIUM VEHICLE SELECTION CARDS
 ===================================== */
@@ -347,92 +348,150 @@
 .vehicle-cards {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
-  margin-top: 10px;
+  gap: 14px;
+  margin-top: 12px;
 }
 
 .vehicle-card {
+  position: relative;
   width: 100%;
   display: block;
-  padding: 16px;
+  padding: 18px;
   text-align: left;
   font-family: inherit;
   color: var(--navy);
-  background: linear-gradient(145deg, #FFFFFF 0%, #F9FCFF 100%);
-  border: 1px solid #E2EAF3;
-  border-radius: 16px;
-  box-shadow: 0 4px 14px rgba(28, 55, 90, 0.055);
+  background:
+    linear-gradient(135deg, #FFFFFF 0%, #F5F9FF 100%);
+  border: 1px solid #DFE8F3;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px rgba(28, 55, 90, 0.07);
   cursor: pointer;
-  transition: all .2s ease;
+  transition:
+    border-color .2s ease,
+    box-shadow .2s ease,
+    transform .2s ease,
+    background .2s ease;
 }
 
 .vehicle-card:hover {
-  border-color: #A9C9ED;
-  box-shadow: 0 6px 18px rgba(28, 55, 90, 0.09);
+  border-color: #9FC5EE;
+  box-shadow: 0 9px 24px rgba(28, 75, 125, 0.11);
+  transform: translateY(-2px);
+}
+
+.vehicle-card:focus-visible {
+  outline: 3px solid rgba(37, 137, 232, .25);
+  outline-offset: 3px;
 }
 
 .vehicle-card.selected {
   border: 2px solid var(--sky);
-  background: #F2F8FF;
-  box-shadow: 0 4px 15px rgba(37, 137, 232, 0.13);
+  background: linear-gradient(135deg, #F2F8FF 0%, #EAF4FF 100%);
+  box-shadow:
+    0 0 0 3px rgba(37, 137, 232, .09),
+    0 8px 22px rgba(37, 137, 232, .13);
+  transform: translateY(-1px);
 }
 
 .vehicle-card:disabled {
   opacity: .55;
   cursor: not-allowed;
+  transform: none;
 }
 
 .vehicle-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 12px;
+  margin-bottom: 15px;
 }
 
 .vehicle-card-plate {
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: .2px;
+  color: #173B63;
   overflow-wrap: anywhere;
 }
 
 .vehicle-card-status {
   flex-shrink: 0;
-  padding: 5px 10px;
+  padding: 6px 11px;
   color: #087A55;
-  background: #DDF7EC;
+  background: #E0F7ED;
   border: 1px solid #BCEBD8;
   border-radius: 30px;
   font-size: 11px;
   font-weight: 800;
+  white-space: nowrap;
+}
+
+.vehicle-card.selected .vehicle-card-status {
+  color: #075FAE;
+  background: #DCEEFF;
+  border-color: #A9D2F7;
 }
 
 .vehicle-card-info {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding-top: 11px;
-  border-top: 1px solid #E8EEF5;
-  color: #63758B;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #E3EBF4;
+  color: #536A83;
   font-size: 13px;
   line-height: 1.6;
 }
 
+.vehicle-card-info > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vehicle-card-info > div:last-child {
+  grid-column: 1 / -1;
+  padding-top: 9px;
+  border-top: 1px dashed #E0E8F1;
+  color: #315D85;
+  font-weight: 700;
+}
+
 .vehicle-card-empty {
-  padding: 16px;
+  padding: 20px 16px;
   text-align: center;
   color: #8A6470;
-  background: #FFF7F7;
+  background: #FFF8F8;
   border: 1px dashed #E9CACA;
-  border-radius: 12px;
+  border-radius: 15px;
   font-size: 13px;
 }
 
 @media (max-width: 480px) {
-  .vehicle-card {
-    padding: 14px;
-    border-radius: 14px;
+  .vehicle-cards {
+    gap: 11px;
   }
+
+  .vehicle-card {
+    padding: 15px;
+    border-radius: 16px;
+  }
+
+  .vehicle-card-plate {
+    font-size: 17px;
+  }
+
+  .vehicle-card-info {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    font-size: 12px;
+  }
+
+  .vehicle-card-info > div:last-child {
+    grid-column: auto;
+  }
+}
+
 
   .vehicle-card-plate {
     font-size: 15px;
@@ -935,6 +994,183 @@
   }
 }
 
+  /* ซ่อนกล่องรายละเอียดใต้การ์ดรถ */
+  #tripInfo {
+    display: none !important;
+  }
+
+    /* =====================================
+   COMPACT BOOKING TYPE CARDS
+===================================== */
+
+.booking-type-hidden {
+  display: none !important;
+}
+
+.booking-type-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+
+.booking-type-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 11px 10px;
+  font-family: inherit;
+  color: var(--navy);
+  background: #FFFFFF;
+  border: 1px solid #E2EAF3;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(28, 55, 90, 0.04);
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.booking-type-card.selected {
+  border: 2px solid var(--sky);
+  background: #F2F8FF;
+  padding: 10px 9px;
+}
+
+.booking-type-icon {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.booking-type-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.booking-type-check {
+  display: none;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  background: var(--sky);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.booking-type-card.selected .booking-type-check {
+  display: flex;
+}
+
+.booking-type-card:active {
+  transform: scale(.98);
+}
+
+  /* =====================================
+   MODERN NAME & PHONE INPUT
+===================================== */
+
+.modern-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  margin: 0 0 17px;
+  padding: 0 13px;
+  background: #FFFFFF;
+  border: 1px solid #CBD7E5;
+  border-radius: 10px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.modern-input-wrap:focus-within {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 3px rgba(37, 137, 232, .12);
+}
+
+.modern-input-icon {
+  flex-shrink: 0;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.modern-input-wrap input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 14px;
+}
+
+.modern-input-wrap input:focus {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
+  /* =====================================
+   MODERN DATE INPUT
+===================================== */
+
+.modern-date-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 17px;
+  padding: 0 13px;
+  background: #FFFFFF;
+  border: 1px solid #CBD7E5;
+  border-radius: 10px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.modern-date-wrap:focus-within {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 3px rgba(37, 137, 232, .12);
+}
+
+.modern-date-icon {
+  flex-shrink: 0;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.modern-date-wrap input[type="date"] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.modern-date-wrap input[type="date"]:focus {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
   </style>
 </head>
 
@@ -1175,20 +1411,65 @@
 
       <div class="section-title">1. ข้อมูลผู้จอง</div>
 
-      <label>ประเภทผู้จอง</label>
-      <select id="bookingType" required>
-        <option value="">-- เลือกประเภทผู้จอง --</option>
-        <option value="พนักงาน">พนักงาน</option>
-        <option value="บุคคลภายนอก">บุคคลภายนอก</option>
-      </select>
+     <label>ประเภทผู้จอง</label>
 
-      <label>ชื่อ-นามสกุล</label>
-      <input type="text" id="fullName"
-        placeholder="กรอกชื่อและนามสกุล" maxlength="150" required>
+<div class="booking-type-cards">
 
-      <label>เบอร์โทรศัพท์</label>
-      <input type="tel" id="phone"
-        placeholder="กรอกเบอร์โทรศัพท์" maxlength="30" required>
+  <button type="button"
+    class="booking-type-card"
+    data-value="พนักงาน">
+
+    <span class="booking-type-icon">💼</span>
+    <span class="booking-type-name">พนักงาน</span>
+    <span class="booking-type-check">✓</span>
+
+  </button>
+
+  <button type="button"
+    class="booking-type-card"
+    data-value="บุคคลภายนอก">
+
+    <span class="booking-type-icon">👤</span>
+    <span class="booking-type-name">บุคคลภายนอก</span>
+    <span class="booking-type-check">✓</span>
+
+  </button>
+
+</div>
+
+<select id="bookingType" class="booking-type-hidden">
+  <option value="">-- เลือกประเภทผู้จอง --</option>
+  <option value="พนักงาน">พนักงาน</option>
+  <option value="บุคคลภายนอก">บุคคลภายนอก</option>
+</select>
+
+     <!-- ชื่อ-นามสกุล -->
+<label>ชื่อ-นามสกุล</label>
+
+<div class="modern-input-wrap">
+  <span class="modern-input-icon">👤</span>
+  <input
+    type="text"
+    id="fullName"
+    placeholder="กรอกชื่อและนามสกุล"
+    maxlength="150"
+    required
+  >
+</div>
+
+<!-- เบอร์โทรศัพท์ -->
+<label>เบอร์โทรศัพท์</label>
+
+<div class="modern-input-wrap">
+  <span class="modern-input-icon">📞</span>
+  <input
+    type="tel"
+    id="phone"
+    placeholder="กรอกเบอร์โทรศัพท์"
+    maxlength="30"
+    required
+  >
+</div>
 
       <label>จำนวนผู้โดยสาร</label>
       <input type="number" id="passengerCount"
@@ -1197,8 +1478,16 @@
       <div class="section-title">2. ข้อมูลการเดินทาง</div>
 
       <label>วันที่เดินทาง</label>
-      <input type="date" id="travelDate" required>
 
+      <div class="modern-date-wrap">
+        <span class="modern-date-icon">📅</span>
+
+        <input
+          type="date"
+          id="travelDate"
+          required
+        >
+      </div>
       <label>รอบรถ</label>
 
       <div
@@ -1274,11 +1563,38 @@
     const message = document.getElementById('message');
     const submitButton = document.getElementById('submitButton');
 
-    let availableTrips = [];
+    // =====================================
+    // เลือกประเภทผู้จองด้วยการ์ด
+    // =====================================
 
-const passengerList = document.getElementById('passengerList');
-const passengerSummary = document.getElementById('passengerSummary');
-const passengerItems = document.getElementById('passengerItems');
+    const bookingTypeSelect = document.getElementById('bookingType');
+    const bookingTypeCards = document.querySelectorAll('.booking-type-card');
+
+    function updateBookingTypeCards() {
+      bookingTypeCards.forEach(function(card) {
+        const isSelected =
+          card.dataset.value === bookingTypeSelect.value;
+
+        card.classList.toggle('selected', isSelected);
+        card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      });
+    }
+
+    bookingTypeCards.forEach(function(card) {
+      card.addEventListener('click', function() {
+        bookingTypeSelect.value = card.dataset.value;
+        updateBookingTypeCards();
+      });
+    });
+
+    // อัปเดตสถานะเริ่มต้น
+    updateBookingTypeCards();
+
+        let availableTrips = [];
+
+    const passengerList = document.getElementById('passengerList');
+    const passengerSummary = document.getElementById('passengerSummary');
+    const passengerItems = document.getElementById('passengerItems');
 
 
 // =====================================
@@ -1454,14 +1770,22 @@ function renderVehicleCards(vehicles) {
         new Event('change')
       );
 
-      // แสดงการ์ดที่ถูกเลือก
+      // รีเซ็ตสถานะการ์ดทุกคัน
       vehicleCards.querySelectorAll('.vehicle-card').forEach(
         function(item) {
           item.classList.remove('selected');
+
+          const itemStatus = item.querySelector('.vehicle-card-status');
+
+          if (itemStatus) {
+            itemStatus.textContent = 'พร้อมให้เลือก';
+          }
         }
       );
 
+      // กำหนดสถานะรถที่เลือก
       card.classList.add('selected');
+      status.textContent = '✓ เลือกคันนี้แล้ว';
     });
 
     vehicleCards.appendChild(card);
@@ -1750,6 +2074,11 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
       e.preventDefault();
       clearMessage();
 
+            if (!bookingTypeSelect.value) {
+        showMessage('กรุณาเลือกประเภทผู้จอง', 'error');
+        return;
+      }
+
       const selectedIndex = tripSelect.value;
 
       if (selectedIndex === '' || !availableTrips[selectedIndex]) {
@@ -1814,6 +2143,7 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
 
             // ล้างเฉพาะข้อมูลผู้จอง แต่คงวันและรอบรถไว้
           document.getElementById('bookingType').value = '';
+          updateBookingTypeCards();
           document.getElementById('fullName').value = '';
           document.getElementById('phone').value = '';
           document.getElementById('passengerCount').value = '1';
