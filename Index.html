@@ -139,6 +139,88 @@
       color: #176b45;
     }
 
+
+/* กล่องแจ้งเตือนผลการจอง */
+.booking-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.55);
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.booking-modal.show {
+  display: flex;
+}
+
+.booking-modal-content {
+  width: 100%;
+  max-width: 380px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 25px 20px;
+  text-align: center;
+  box-shadow: 0 10px 35px rgba(0,0,0,0.2);
+  animation: bookingModalIn 0.25s ease;
+}
+
+.booking-success-icon {
+  width: 65px;
+  height: 65px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #e8f7ed;
+  color: #16834a;
+  font-size: 38px;
+  line-height: 65px;
+}
+
+.booking-modal-title {
+  color: #16834a;
+  font-size: 22px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.booking-modal-detail {
+  text-align: left;
+  background: #f6faf7;
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 18px;
+  font-size: 14px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.booking-modal-button {
+  width: 100%;
+  margin-top: 18px;
+  background: #176b45;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 13px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+@keyframes bookingModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
     /* ปุ่มเข้าสู่ระบบผู้ดูแลและคนขับ */
 .login-buttons {
   display: flex;
@@ -821,7 +903,7 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
                 '\nความจุรถ: ' + result.capacity;
             }
 
-            alert(detail);
+            showBookingModal(detail);
 
             // ล้างเฉพาะข้อมูลผู้จอง แต่คงวันและรอบรถไว้
           document.getElementById('bookingType').value = '';
@@ -1191,7 +1273,45 @@ loadWeeklyTripCalendar();
 loadBookingAnnouncement();
 
 
+// เปิดกล่องแจ้งผลการจอง
+function showBookingModal(detail) {
+  const modal = document.getElementById('bookingModal');
+  const detailBox = document.getElementById('bookingModalDetail');
+
+  detailBox.textContent = detail;
+  modal.classList.add('show');
+}
+
+// ปิดกล่องแจ้งผลการจอง
+function closeBookingModal() {
+  document.getElementById('bookingModal')
+    .classList.remove('show');
+}
+
   </script>
+
+
+<!-- กล่องแจ้งผลการจอง -->
+<div id="bookingModal" class="booking-modal">
+  <div class="booking-modal-content">
+    <div class="booking-success-icon">✓</div>
+
+    <div class="booking-modal-title">
+      จองรถสำเร็จ!
+    </div>
+
+    <div id="bookingModalDetail" class="booking-modal-detail"></div>
+
+    <button
+      type="button"
+      class="booking-modal-button"
+      onclick="closeBookingModal()"
+    >
+      ตกลง
+    </button>
+  </div>
+</div>
+
 
 </body>
 </html>
