@@ -335,6 +335,115 @@
   display: none !important;
 }
 
+
+/* =====================================
+   PREMIUM VEHICLE SELECTION CARDS
+===================================== */
+
+.vehicle-select-hidden {
+  display: none !important;
+}
+
+.vehicle-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.vehicle-card {
+  width: 100%;
+  display: block;
+  padding: 16px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--navy);
+  background: linear-gradient(145deg, #FFFFFF 0%, #F9FCFF 100%);
+  border: 1px solid #E2EAF3;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(28, 55, 90, 0.055);
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.vehicle-card:hover {
+  border-color: #A9C9ED;
+  box-shadow: 0 6px 18px rgba(28, 55, 90, 0.09);
+}
+
+.vehicle-card.selected {
+  border: 2px solid var(--sky);
+  background: #F2F8FF;
+  box-shadow: 0 4px 15px rgba(37, 137, 232, 0.13);
+}
+
+.vehicle-card:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.vehicle-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.vehicle-card-plate {
+  font-size: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.vehicle-card-status {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  color: #087A55;
+  background: #DDF7EC;
+  border: 1px solid #BCEBD8;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.vehicle-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 11px;
+  border-top: 1px solid #E8EEF5;
+  color: #63758B;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.vehicle-card-empty {
+  padding: 16px;
+  text-align: center;
+  color: #8A6470;
+  background: #FFF7F7;
+  border: 1px dashed #E9CACA;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .vehicle-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .vehicle-card-plate {
+    font-size: 15px;
+  }
+
+  .vehicle-card-info {
+    font-size: 12px;
+  }
+}
+
+
 /* =====================================
    จบ CSS การ์ดเลือกรอบรถ
 ===================================== */
@@ -700,12 +809,30 @@
 }
 
 /* ชื่อรอบรถ */
+.trip-card-top {
+  align-items: flex-start;
+}
+
 .trip-card-name {
+  flex: 1;
+  min-width: 0;
   font-size: 16px;
   font-weight: 800;
   letter-spacing: -.2px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
+/* สถานะรอบรถ */
+.trip-card-status {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 5px 11px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .1px;
+}
 /* สถานะรอบรถ */
 .trip-card-status {
   padding: 5px 11px;
@@ -742,10 +869,17 @@
 
 /* รายละเอียดเวลาและประเภทรอบ */
 .trip-card-details {
-  padding-left: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-top: 1px solid #E8EEF5;
+  border-radius: 10px;
+  background: #F7FAFE;
   color: #63758B;
   font-size: 13px;
-  line-height: 1.9;
+  line-height: 1.7;
 }
 
 /* การ์ดที่ยังไม่มีรถ */
@@ -1077,8 +1211,19 @@
         <option value="">-- กรุณาเลือกวันที่ก่อน --</option>
       </select>
       <label>เลือกรถที่ต้องการจอง</label>
-      <select id="vehicleSelect" required disabled>
-        <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
+
+        <div
+          id="vehicleCards"
+          class="vehicle-cards"
+          aria-live="polite">
+        </div>
+
+        <!-- เก็บ select เดิมไว้ให้ระบบจองทำงาน -->
+        <select
+          id="vehicleSelect"
+          class="vehicle-select-hidden"
+          disabled>
+          <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
         </select>
 
 
@@ -1124,6 +1269,7 @@
     const dateInput = document.getElementById('travelDate');
     const tripSelect = document.getElementById('trip');
     const vehicleSelect = document.getElementById('vehicleSelect');
+    const vehicleCards = document.getElementById('vehicleCards');
     const tripInfo = document.getElementById('tripInfo');
     const message = document.getElementById('message');
     const submitButton = document.getElementById('submitButton');
@@ -1244,6 +1390,85 @@ function renderTripCards() {
   });
 }
 
+
+// =====================================
+// สร้างการ์ดเลือกรถ
+// =====================================
+
+function renderVehicleCards(vehicles) {
+  vehicleCards.innerHTML = '';
+
+  if (!vehicles || vehicles.length === 0) {
+    vehicleCards.innerHTML =
+      '<div class="vehicle-card-empty">ยังไม่มีรถที่พร้อมให้เลือก</div>';
+    return;
+  }
+
+  vehicles.forEach(function(vehicle) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'vehicle-card';
+
+    const top = document.createElement('div');
+    top.className = 'vehicle-card-top';
+
+    const plate = document.createElement('div');
+    plate.className = 'vehicle-card-plate';
+    plate.textContent = '🚐 ' + (vehicle.plate || 'ไม่ระบุทะเบียน');
+
+    const status = document.createElement('span');
+    status.className = 'vehicle-card-status';
+    status.textContent = 'พร้อมให้เลือก';
+
+    top.appendChild(plate);
+    top.appendChild(status);
+
+    const info = document.createElement('div');
+    info.className = 'vehicle-card-info';
+
+    const driver = document.createElement('div');
+    driver.textContent =
+      '👤 คนขับ: ' + (vehicle.driverName || 'ยังไม่กำหนด');
+
+    const phone = document.createElement('div');
+    phone.textContent =
+      '📞 เบอร์โทร: ' + (vehicle.driverPhone || 'ยังไม่มีข้อมูล');
+
+    const capacity = document.createElement('div');
+    capacity.textContent =
+      '💺 จำนวนที่นั่งอ้างอิง: ' +
+      (vehicle.capacity || '-') + ' ที่นั่ง';
+
+    info.appendChild(driver);
+    info.appendChild(phone);
+    info.appendChild(capacity);
+
+    card.appendChild(top);
+    card.appendChild(info);
+
+    card.addEventListener('click', function() {
+      vehicleSelect.value = vehicle.vehicleId;
+
+      // เรียกการทำงานของระบบเลือกรถเดิม
+      vehicleSelect.dispatchEvent(
+        new Event('change')
+      );
+
+      // แสดงการ์ดที่ถูกเลือก
+      vehicleCards.querySelectorAll('.vehicle-card').forEach(
+        function(item) {
+          item.classList.remove('selected');
+        }
+      );
+
+      card.classList.add('selected');
+    });
+
+    vehicleCards.appendChild(card);
+  });
+}
+
+
 // =====================================
 // จบฟังก์ชันสร้างการ์ด
 // =====================================
@@ -1323,6 +1548,13 @@ function loadTripPassengers(travelDate, tripId) {
 
       tripCards.innerHTML = '';
 
+      // ล้างข้อมูลรถจากวันที่ก่อนหน้า
+      vehicleCards.innerHTML = '';
+      vehicleSelect.value = '';
+      vehicleSelect.innerHTML =
+        '<option value="">-- กรุณาเลือกวันที่ก่อน --</option>';
+      vehicleSelect.disabled = true;
+
       tripSelect.innerHTML =
         '<option value="">-- กำลังโหลดรอบรถ --</option>';
       tripSelect.disabled = true;
@@ -1394,19 +1626,38 @@ function loadTripPassengers(travelDate, tripId) {
     tripSelect.addEventListener('change', function() {
       const index = tripSelect.value;
 
-      if (index === '' || !availableTrips[index]) {
-        tripInfo.style.display = 'none';
-        return;
-      }
+      
+    if (index === '' || !availableTrips[index]) {
+      tripInfo.style.display = 'none';
+
+      // ล้างการ์ดรถจากรอบก่อน
+      vehicleCards.innerHTML = '';
+
+      // ล้างรถที่เลือกไว้
+      vehicleSelect.value = '';
+      vehicleSelect.innerHTML =
+        '<option value="">-- กรุณาเลือกรอบรถก่อน --</option>';
+      vehicleSelect.disabled = true;
+
+      return;
+    }
+
 
       
 const trip = availableTrips[index];
+
 
 // เตรียมรายการรถที่ได้รับมอบหมาย
 vehicleSelect.innerHTML =
   '<option value="">-- เลือกรถที่ต้องการ --</option>';
 
 const vehicles = trip.vehicleOptions || [];
+
+// สร้างการ์ดรถจากข้อมูลจริง
+renderVehicleCards(vehicles);
+
+// รีเซ็ตรถที่เลือกไว้ก่อนหน้า
+vehicleSelect.value = '';
 
 vehicles.forEach(function(vehicle) {
   const option = document.createElement('option');
@@ -1420,13 +1671,13 @@ vehicles.forEach(function(vehicle) {
   vehicleSelect.appendChild(option);
 });
 
-
 vehicleSelect.disabled = vehicles.length === 0;
 
 if (vehicles.length === 0) {
   vehicleSelect.innerHTML =
     '<option value="">-- ยังไม่มีรถที่พร้อมให้เลือก --</option>';
 }
+
 
 loadTripPassengers(dateInput.value, trip.id);
 
