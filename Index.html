@@ -230,6 +230,112 @@
     font-weight: 700;
   }
 
+
+/* =====================================
+   การ์ดเลือกรอบรถ
+===================================== */
+
+.trip-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 8px 0 18px;
+}
+
+.trip-card {
+  width: 100%;
+  min-height: auto;
+  margin: 0;
+  padding: 16px;
+  text-align: left;
+  color: var(--text);
+  background: #FFFFFF;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 3px 10px rgba(20, 43, 74, 0.04);
+}
+
+.trip-card:hover {
+  color: var(--text);
+  background: #F7FBFF;
+  border-color: var(--sky);
+}
+
+.trip-card.selected {
+  background: var(--sky-light);
+  border: 2px solid var(--sky);
+  box-shadow: 0 4px 14px rgba(37, 137, 232, 0.12);
+}
+
+.trip-card:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.trip-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.trip-card-name {
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.trip-card-status {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.trip-status-open {
+  color: #087A55;
+  background: #DDF7EC;
+}
+
+.trip-status-closed {
+  color: #A52A32;
+  background: #FDE8E8;
+}
+
+.trip-card-route {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.trip-card-details {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.trip-card-empty {
+  padding: 18px;
+  color: var(--muted);
+  background: #F7FAFE;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* =====================================
+   จบ CSS การ์ดเลือกรอบรถ
+===================================== */
+
+
   /* ข้อความแจ้งเตือน */
   .message {
     display: none;
@@ -813,6 +919,13 @@
       <input type="date" id="travelDate" required>
 
       <label>รอบรถ</label>
+
+      <div
+        id="tripCards"
+        class="trip-cards"
+        aria-live="polite">
+      </div>
+
       <select id="trip" required disabled>
         <option value="">-- กรุณาเลือกวันที่ก่อน --</option>
       </select>
@@ -873,6 +986,121 @@
 const passengerList = document.getElementById('passengerList');
 const passengerSummary = document.getElementById('passengerSummary');
 const passengerItems = document.getElementById('passengerItems');
+
+
+// =====================================
+// สร้างการ์ดแสดงรอบรถ
+// =====================================
+
+const tripCards = document.getElementById('tripCards');
+
+function renderTripCards() {
+  tripCards.innerHTML = '';
+
+  if (!availableTrips || availableTrips.length === 0) {
+    tripCards.innerHTML =
+      '<div class="trip-card-empty">ไม่มีรอบรถในวันที่เลือก</div>';
+    return;
+  }
+
+  availableTrips.forEach(function(trip, index) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'trip-card';
+    card.dataset.index = String(index);
+
+    const vehicles = trip.vehicleOptions || [];
+    const hasVehicle = vehicles.length > 0;
+
+    const statusText = hasVehicle
+      ? 'เปิดให้จอง'
+      : 'รอจัดรถ';
+
+    const statusClass = hasVehicle
+      ? 'trip-status-open'
+      : 'trip-status-closed';
+
+    const typeText = trip.type === 'special'
+      ? 'รอบพิเศษ'
+      : 'รอบประจำ';
+
+    const top = document.createElement('div');
+    top.className = 'trip-card-top';
+
+    const name = document.createElement('div');
+    name.className = 'trip-card-name';
+    name.textContent = trip.name || 'รอบรถ';
+
+    const status = document.createElement('span');
+    status.className = 'trip-card-status ' + statusClass;
+    status.textContent = statusText;
+
+    top.appendChild(name);
+    top.appendChild(status);
+
+    const route = document.createElement('div');
+    route.className = 'trip-card-route';
+    route.textContent =
+      (trip.start || '-') + ' → ' +
+      (trip.destination || '-');
+
+    const details = document.createElement('div');
+    details.className = 'trip-card-details';
+
+    const time = document.createElement('div');
+    time.textContent =
+      'เวลา: ' + (trip.departure || '--:--') +
+      ' น. ถึง ' + (trip.arrival || '--:--') + ' น.';
+
+    const type = document.createElement('div');
+    type.textContent = 'ประเภท: ' + typeText;
+
+    const vehicle = document.createElement('div');
+    vehicle.textContent =
+      hasVehicle
+        ? 'รถที่พร้อมให้เลือก: ' + vehicles.length + ' คัน'
+        : 'ยังไม่มีรถที่พร้อมให้เลือก';
+
+    details.appendChild(time);
+    details.appendChild(type);
+    details.appendChild(vehicle);
+
+    card.appendChild(top);
+    card.appendChild(route);
+    card.appendChild(details);
+
+    if (!hasVehicle) {
+      card.disabled = true;
+    }
+
+    card.addEventListener('click', function() {
+      if (!hasVehicle) return;
+
+      tripSelect.value = String(index);
+
+      // เรียกใช้ระบบเลือกรอบรถเดิม
+      tripSelect.dispatchEvent(
+        new Event('change')
+      );
+
+      // แสดงสถานะการ์ดที่ถูกเลือก
+      document.querySelectorAll('.trip-card').forEach(
+        function(item) {
+          item.classList.remove('selected');
+        }
+      );
+
+      card.classList.add('selected');
+    });
+
+    tripCards.appendChild(card);
+  });
+}
+
+// =====================================
+// จบฟังก์ชันสร้างการ์ด
+// =====================================
+
 
 // โหลดรายชื่อผู้จองในรอบที่เลือก
 function loadTripPassengers(travelDate, tripId) {
@@ -945,6 +1173,9 @@ function loadTripPassengers(travelDate, tripId) {
       const selectedDate = dateInput.value;
 
       availableTrips = [];
+
+      tripCards.innerHTML = '';
+      
       tripSelect.innerHTML =
         '<option value="">-- กำลังโหลดรอบรถ --</option>';
       tripSelect.disabled = true;
@@ -998,6 +1229,22 @@ function loadTripPassengers(travelDate, tripId) {
           });
 
           tripSelect.disabled = false;
+
+          availableTrips.forEach(function(trip, index) {
+            const option = document.createElement('option');
+
+            option.value = String(index);
+            option.textContent =
+              trip.name + ' (' + trip.start + ' → ' +
+              trip.destination + ')';
+
+            tripSelect.appendChild(option);
+          });
+
+      tripSelect.disabled = false;
+
+      // สร้างการ์ดจากข้อมูลรอบรถที่โหลดได้
+      renderTripCards();
 
         })
         .withFailureHandler(function(error) {

@@ -6795,7 +6795,7 @@ function saveBookingBanner(token, base64Data, mimeType, fileName) {
     return {
       success: true,
       message: 'บันทึก Banner เรียบร้อยแล้ว',
-      imageUrl: 'https://drive.google.com/uc?export=view&id=' + newFile.getId()
+      imageUrl: 'https://drive.google.com/thumbnail?id=' + newFile.getId() + '&sz=w1600'
     };
 
   } catch (error) {
@@ -6830,7 +6830,7 @@ function getBookingBanner() {
     return {
       success: true,
       banner: {
-        imageUrl: 'https://drive.google.com/uc?export=view&id=' + fileId,
+       imageUrl: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1600',
         fileName: file.getName()
       }
     };
