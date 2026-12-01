@@ -330,6 +330,10 @@
   text-align: center;
   font-size: 14px;
 }
+/* ซ่อนดรอปบ็อกซ์เดิม แต่ยังเก็บไว้ให้ระบบจองใช้งาน */
+.trip-select-hidden {
+  display: none !important;
+}
 
 /* =====================================
    จบ CSS การ์ดเลือกรอบรถ
@@ -653,6 +657,149 @@
   }
 }
 
+  /* =====================================
+   PREMIUM TRIP CARD DESIGN
+===================================== */
+
+/* การ์ดรอบรถ */
+.trip-card {
+  position: relative;
+  overflow: hidden;
+  padding: 18px;
+  border: 1px solid #E2EAF3;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #FFFFFF 0%, #F9FCFF 100%);
+  box-shadow: 0 4px 14px rgba(28, 55, 90, 0.055);
+  transition:
+    transform .2s ease,
+    box-shadow .2s ease,
+    border-color .2s ease,
+    background .2s ease;
+}
+
+/* เอฟเฟกต์เมื่อเอาเมาส์ชี้ */
+.trip-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #7DBBFA;
+  background: #F7FBFF;
+  box-shadow: 0 8px 20px rgba(37, 137, 232, 0.10);
+}
+
+/* เอฟเฟกต์ตอนแตะบนมือถือ */
+.trip-card:active:not(:disabled) {
+  transform: scale(.985);
+}
+
+/* การ์ดที่เลือกแล้ว */
+.trip-card.selected {
+  border: 2px solid #2589E8;
+  background: linear-gradient(145deg, #EFF8FF 0%, #FFFFFF 100%);
+  box-shadow:
+    0 5px 18px rgba(37, 137, 232, 0.14),
+    inset 4px 0 0 #2589E8;
+}
+
+/* ชื่อรอบรถ */
+.trip-card-name {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -.2px;
+}
+
+/* สถานะรอบรถ */
+.trip-card-status {
+  padding: 5px 11px;
+  border-radius: 30px;
+  font-size: 11px;
+  letter-spacing: .1px;
+}
+
+/* สถานะเปิดจอง */
+.trip-status-open {
+  color: #087A55;
+  background: #DDF7EC;
+  border: 1px solid #BCEBD8;
+}
+
+/* สถานะรอจัดรถ */
+.trip-status-closed {
+  color: #A52A32;
+  background: #FDE8E8;
+  border: 1px solid #F7CCCC;
+}
+
+/* เส้นทาง */
+.trip-card-route {
+  margin-bottom: 12px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: #F2F7FC;
+  color: #183B63;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+/* รายละเอียดเวลาและประเภทรอบ */
+.trip-card-details {
+  padding-left: 3px;
+  color: #63758B;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+/* การ์ดที่ยังไม่มีรถ */
+.trip-card:disabled {
+  opacity: .65;
+  background: #F7F8FA;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* แสดงกรอบเมื่อใช้คีย์บอร์ด */
+.trip-card:focus-visible {
+  outline: 3px solid rgba(37, 137, 232, .25);
+  outline-offset: 3px;
+}
+
+/* ข้อความเมื่อไม่มีรอบรถ */
+.trip-card-empty {
+  padding: 22px 16px;
+  border-radius: 15px;
+  background: #F7FAFE;
+  color: #718096;
+}
+
+/* ปรับสำหรับหน้าจอมือถือ */
+@media (max-width: 480px) {
+  .trip-cards {
+    gap: 11px;
+    margin-top: 10px;
+  }
+
+  .trip-card {
+    padding: 15px;
+    border-radius: 15px;
+  }
+
+  .trip-card-name {
+    font-size: 15px;
+  }
+
+  .trip-card-route {
+    font-size: 13px;
+    padding: 10px;
+  }
+
+  .trip-card-details {
+    font-size: 12px;
+  }
+
+  .trip-card-status {
+    font-size: 10px;
+    padding: 5px 9px;
+  }
+}
 
   </style>
 </head>
@@ -926,7 +1073,7 @@
         aria-live="polite">
       </div>
 
-      <select id="trip" required disabled>
+      <select id="trip" class="trip-select-hidden" disabled>
         <option value="">-- กรุณาเลือกวันที่ก่อน --</option>
       </select>
       <label>เลือกรถที่ต้องการจอง</label>
@@ -1041,7 +1188,7 @@ function renderTripCards() {
     const route = document.createElement('div');
     route.className = 'trip-card-route';
     route.textContent =
-      (trip.start || '-') + ' → ' +
+      '🚐 ' + (trip.start || '-') + ' → ' +
       (trip.destination || '-');
 
     const details = document.createElement('div');
@@ -1049,17 +1196,17 @@ function renderTripCards() {
 
     const time = document.createElement('div');
     time.textContent =
-      'เวลา: ' + (trip.departure || '--:--') +
+      '🕒 เวลา: ' + (trip.departure || '--:--') +
       ' น. ถึง ' + (trip.arrival || '--:--') + ' น.';
 
     const type = document.createElement('div');
-    type.textContent = 'ประเภท: ' + typeText;
+    type.textContent = '🏷️ ประเภท: ' + typeText;
 
     const vehicle = document.createElement('div');
     vehicle.textContent =
       hasVehicle
-        ? 'รถที่พร้อมให้เลือก: ' + vehicles.length + ' คัน'
-        : 'ยังไม่มีรถที่พร้อมให้เลือก';
+        ? '🚗 รถที่พร้อมให้เลือก: ' + vehicles.length + ' คัน'
+        : '⚠️ ยังไม่มีรถที่พร้อมให้เลือก';
 
     details.appendChild(time);
     details.appendChild(type);
@@ -1175,7 +1322,7 @@ function loadTripPassengers(travelDate, tripId) {
       availableTrips = [];
 
       tripCards.innerHTML = '';
-      
+
       tripSelect.innerHTML =
         '<option value="">-- กำลังโหลดรอบรถ --</option>';
       tripSelect.disabled = true;
@@ -1216,19 +1363,6 @@ function loadTripPassengers(travelDate, tripId) {
             );
             return;
           }
-
-          availableTrips.forEach(function(trip, index) {
-            const option = document.createElement('option');
-
-            option.value = String(index);
-            option.textContent =
-              trip.name + ' (' + trip.start + ' → ' +
-              trip.destination + ')';
-
-            tripSelect.appendChild(option);
-          });
-
-          tripSelect.disabled = false;
 
           availableTrips.forEach(function(trip, index) {
             const option = document.createElement('option');
