@@ -3,224 +3,236 @@
 <head>
   <base target="_top">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
+ 
   <style>
+    :root {
+      --navy: #142B4A;
+      --navy-deep: #0D2038;
+      --sky: #2589E8;
+      --sky-light: #EAF4FF;
+      --cloud: #F3F7FC;
+      --text: #26384D;
+      --muted: #718096;
+      --border: #DCE5EF;
+      --white: #FFFFFF;
+      --success: #16A67A;
+      --danger: #E45D65;
+      --shadow: 0 18px 50px rgba(20, 43, 74, 0.12);
+    }
+
     * {
       box-sizing: border-box;
     }
 
+    html {
+      min-height: 100%;
+    }
+
     body {
+      min-height: 100vh;
       margin: 0;
-      padding: 24px 16px;
+      padding: 24px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-family: Arial, sans-serif;
-      background: #f3f6f4;
-      color: #26352c;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(37, 137, 232, 0.13), transparent 32%),
+        radial-gradient(circle at 85% 85%, rgba(20, 43, 74, 0.10), transparent 35%),
+        var(--cloud);
     }
 
     .container {
-      max-width: 420px;
-      margin: 45px auto;
-      padding: 28px;
-      background: white;
-      border-radius: 14px;
-      box-shadow: 0 3px 16px rgba(0,0,0,.07);
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      margin: 20px auto;
+      padding: 38px 34px 30px;
+      overflow: hidden;
+      background: var(--white);
+      border: 1px solid rgba(220, 229, 239, 0.9);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .container::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 6px;
+      background: linear-gradient(90deg, var(--navy), var(--sky));
     }
 
     h2 {
+      margin: 0 0 10px;
+      color: var(--navy);
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1.4;
       text-align: center;
-      margin-bottom: 8px;
     }
 
     .subtitle {
+      margin: 0 0 30px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
       text-align: center;
-      color: #68756c;
-      font-size: 14px;
-      margin-bottom: 28px;
+      letter-spacing: 0.3px;
     }
 
     label {
       display: block;
-      margin: 17px 0 7px;
-      font-weight: bold;
+      margin: 19px 0 8px;
+      color: var(--navy);
       font-size: 14px;
+      font-weight: 700;
     }
 
     input {
+      display: block;
       width: 100%;
-      padding: 13px;
-      border: 1px solid #ccd5ce;
-      border-radius: 8px;
+      min-height: 50px;
+      padding: 13px 15px;
+      color: var(--text);
+      background: #FBFDFF;
+      border: 1px solid var(--border);
+      border-radius: 11px;
       font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    input:focus {
+      background: var(--white);
+      border-color: var(--sky);
+      box-shadow: 0 0 0 4px rgba(37, 137, 232, 0.12);
     }
 
     button {
+      display: block;
       width: 100%;
-      padding: 14px;
-      margin-top: 22px;
+      min-height: 51px;
+      margin-top: 26px;
+      padding: 14px 18px;
+      color: var(--white);
+      background: linear-gradient(135deg, var(--navy), var(--sky));
       border: 0;
-      border-radius: 8px;
-      background: #16834a;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
+      border-radius: 11px;
+      box-shadow: 0 7px 16px rgba(37, 137, 232, 0.20);
+      font-size: 15px;
+      font-weight: 700;
       cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(37, 137, 232, 0.26);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
     }
 
     button:disabled {
-      opacity: .6;
+      opacity: 0.65;
+      cursor: not-allowed;
+      box-shadow: none;
     }
 
     .back {
       display: block;
-      text-align: center;
-      margin-top: 20px;
-      color: #16834a;
-      text-decoration: none;
+      margin-top: 24px;
+      color: var(--sky);
       font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .back:hover {
+      color: var(--navy);
+      text-decoration: underline;
     }
 
     #message {
       display: none;
-      margin-top: 16px;
-      padding: 12px;
-      border-radius: 8px;
+      margin-top: 18px;
+      padding: 13px 15px;
+      border-radius: 10px;
       font-size: 14px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
     }
 
-    .error {
+    #message.error {
       display: block !important;
-      background: #fdeaea;
-      color: #a32121;
+      color: #A8323B;
+      background: #FFF0F1;
+      border: 1px solid #F6D1D4;
     }
-    .success {
-  display: block !important;
-  background: #e5f5eb;
-  color: #176b38;
-}
 
+    #message.success {
+      display: block !important;
+      color: #087A58;
+      background: #E9F8F2;
+      border: 1px solid #C7EBDD;
+    }
 
-/* =====================================
-   UI/UX ปรับปรุงหน้าเข้าสู่ระบบ Admin
-===================================== */
+    #dashboardLink {
+      display: none;
+      margin-top: 15px;
+      padding: 14px;
+      color: var(--white) !important;
+      background: var(--success) !important;
+      border-radius: 11px !important;
+      font-size: 14px;
+      text-align: center;
+      text-decoration: none;
+      transition: filter 0.2s, transform 0.2s;
+    }
 
-body {
-  background: #f1f5f9;
-  color: #263445;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+    #dashboardLink:hover {
+      filter: brightness(0.94);
+      transform: translateY(-1px);
+    }
 
-/* กล่องเข้าสู่ระบบ */
-.container {
-  width: 100%;
-  max-width: 430px;
-  margin: 20px auto;
-  padding: 32px;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.07);
-}
+    @media (max-width: 480px) {
+      body {
+        padding: 16px;
+      }
 
-/* หัวข้อ */
-h2 {
-  color: #17365d;
-  font-size: 23px;
-  font-weight: 800;
-  line-height: 1.5;
-}
+      .container {
+        max-width: 100%;
+        margin: 10px auto;
+        padding: 32px 23px 26px;
+        border-radius: 18px;
+      }
 
-/* คำอธิบาย */
-.subtitle {
-  color: #64748b;
-  line-height: 1.7;
-}
+      h2 {
+        font-size: 22px;
+      }
 
-/* ป้ายกำกับ */
-label {
-  color: #34495e;
-  font-weight: 700;
-}
+      .subtitle {
+        margin-bottom: 25px;
+      }
 
-/* ช่องกรอกข้อมูล */
-input {
-  min-height: 48px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  color: #263445;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
+      input {
+        min-height: 49px;
+        font-size: 16px;
+      }
 
-input:focus {
-  outline: none;
-  border-color: #2f80ed;
-  box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.10);
-}
-
-/* ปุ่มเข้าสู่ระบบ */
-button {
-  min-height: 49px;
-  border-radius: 10px;
-  background: #1769aa;
-  box-shadow: 0 3px 8px rgba(23, 105, 170, 0.16);
-  transition: filter 0.2s, box-shadow 0.2s;
-}
-
-button:hover:not(:disabled) {
-  filter: brightness(0.94);
-  box-shadow: 0 5px 12px rgba(23, 105, 170, 0.18);
-}
-
-button:disabled {
-  cursor: not-allowed;
-}
-
-/* ลิงก์กลับ */
-.back {
-  color: #1769aa;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.back:hover {
-  text-decoration: underline;
-}
-
-/* ข้อความแจ้งเตือน */
-#message {
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-  border-radius: 10px;
-}
-
-/* มือถือ */
-@media (max-width: 480px) {
-  body {
-    padding: 14px;
-  }
-
-  .container {
-    margin: 10px auto;
-    padding: 23px 19px;
-    border-radius: 13px;
-  }
-
-  h2 {
-    font-size: 21px;
-  }
-
-  .subtitle {
-    margin-bottom: 22px;
-  }
-
-  input {
-    font-size: 16px;
-  }
-}
-
-
+      button {
+        min-height: 50px;
+      }
+    }
   </style>
+
 </head>
 
 <body>

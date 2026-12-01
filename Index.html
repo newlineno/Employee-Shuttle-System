@@ -5,418 +5,545 @@
   <base target="_top">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 20px;
-      font-family: Arial, sans-serif;
-      background: #f3f6f9;
-      color: #263445;
-    }
-
-    .container {
-      max-width: 520px;
-      margin: 20px auto;
-      background: white;
-      padding: 25px;
-      border-radius: 16px;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.07);
-    }
-
-    .header {
-      text-align: center;
-      margin-bottom: 25px;
-    }
-
-    .header h2 {
-      margin-bottom: 8px;
-      color: #176b45;
-    }
-
-    .header p {
-      color: #718096;
-      font-size: 14px;
-    }
-
-    .section-title {
-      font-weight: bold;
-      margin: 22px 0 14px;
-      color: #176b45;
-      border-bottom: 1px solid #e5e9ef;
-      padding-bottom: 9px;
-    }
-
-    label {
-      display: block;
-      font-size: 14px;
-      font-weight: bold;
-      margin-bottom: 7px;
-    }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #d5dce5;
-      border-radius: 8px;
-      font-size: 15px;
-      margin-bottom: 16px;
-      background: white;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: #238653;
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 75px;
-    }
-
-    button {
-      width: 100%;
-      padding: 14px;
-      background: #176b45;
-      color: white;
-      border: none;
-      border-radius: 9px;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-
-    button:hover { background: #105637; }
-
-    button:disabled {
-      background: #9ca3af;
-      cursor: not-allowed;
-    }
-
-    .note {
-      font-size: 12px;
-      color: #7b8794;
-      text-align: center;
-      margin-top: 18px;
-    }
-
-    .trip-info {
-      display: none;
-      background: #eef8f1;
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 16px;
-      font-size: 14px;
-      line-height: 1.7;
-    }
-
-    .message {
-      display: none;
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 15px;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .error {
-      display: block;
-      background: #fff0f0;
-      color: #b42318;
-    }
-
-    .warning {
-      display: block;
-      background: #fff7e6;
-      color: #925d00;
-    }
-
-    .success {
-      display: block;
-      background: #eef8f1;
-      color: #176b45;
-    }
-
-
-/* กล่องแจ้งเตือนผลการจอง */
-.booking-modal {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: rgba(0, 0, 0, 0.55);
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-}
-
-.booking-modal.show {
-  display: flex;
-}
-
-.booking-modal-content {
-  width: 100%;
-  max-width: 380px;
-  background: #ffffff;
-  border-radius: 18px;
-  padding: 25px 20px;
-  text-align: center;
-  box-shadow: 0 10px 35px rgba(0,0,0,0.2);
-  animation: bookingModalIn 0.25s ease;
-}
-
-.booking-success-icon {
-  width: 65px;
-  height: 65px;
-  margin: 0 auto 14px;
-  border-radius: 50%;
-  background: #e8f7ed;
-  color: #16834a;
-  font-size: 38px;
-  line-height: 65px;
-}
-
-.booking-modal-title {
-  color: #16834a;
-  font-size: 22px;
-  font-weight: bold;
-  margin-bottom: 8px;
-}
-
-.booking-modal-detail {
-  text-align: left;
-  background: #f6faf7;
-  border-radius: 10px;
-  padding: 14px;
-  margin-top: 18px;
-  font-size: 14px;
-  line-height: 1.9;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.booking-modal-button {
-  width: 100%;
-  margin-top: 18px;
-  background: #176b45;
-  color: white;
-  border: none;
-  border-radius: 9px;
-  padding: 13px;
-  font-size: 16px;
-  font-weight: bold;
-}
-
-@keyframes bookingModalIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
+  
+<style>
+  :root {
+    --navy: #142B4A;
+    --navy-deep: #0D2038;
+    --sky: #2589E8;
+    --sky-light: #EAF4FF;
+    --cloud: #F3F7FC;
+    --white: #FFFFFF;
+    --text: #26384D;
+    --muted: #718096;
+    --border: #DFE7F0;
+    --green: #16A67A;
+    --amber: #F0A43A;
+    --red: #E45D65;
+    --radius: 14px;
+    --shadow: 0 8px 28px rgba(20, 43, 74, 0.08);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  * {
+    box-sizing: border-box;
   }
-}
 
-
-    /* ปุ่มเข้าสู่ระบบผู้ดูแลและคนขับ */
-.login-buttons {
-  display: flex;
-  gap: 10px;
-  margin: 18px 0 22px;
-}
-
-.login-buttons button {
-  flex: 1;
-  width: auto;
-  margin-top: 0;
-  padding: 12px 8px;
-  border-radius: 8px;
-  font-size: 14px;
-}
-
-.admin-login {
-  background: #2457a6;
-}
-
-.driver-login {
-  background: #16734a;
-}
-
-@media (max-width: 480px) {
-  .login-buttons {
-    flex-direction: column;
+  html {
+    scroll-behavior: smooth;
   }
-}
 
-
-.passenger-list {
-  display: none;
-  margin: 16px 0 20px;
-  padding: 15px;
-  background: #f7faf8;
-  border: 1px solid #dce9e1;
-  border-radius: 10px;
-}
-
-.passenger-heading {
-  font-weight: bold;
-  color: #176b45;
-  margin-bottom: 8px;
-}
-
-.passenger-summary {
-  font-size: 13px;
-  color: #526357;
-  margin-bottom: 12px;
-  line-height: 1.6;
-}
-
-.passenger-card {
-  background: #fff;
-  border: 1px solid #e2e8e4;
-  border-radius: 8px;
-  padding: 11px;
-  margin-top: 9px;
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.passenger-name {
-  font-weight: bold;
-  color: #263445;
-  font-size: 14px;
-}
-
-.passenger-type {
-  color: #718096;
-  font-size: 12px;
-}
-
-.passenger-total {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #dce9e1;
-  color: #176b45;
-  font-weight: bold;
-  font-size: 14px;
-}
-
-
-/* =====================================
-   UI/UX ปรับปรุงหน้าจองรถ
-   Modern Corporate Style
-===================================== */
-
-/* กล่องหลัก */
-.container {
-  border: 1px solid #e5eaf0;
-  box-shadow: 0 6px 24px rgba(23, 54, 93, 0.07);
-}
-
-/* หัวข้อระบบ */
-.header h2 {
-  font-size: 23px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-}
-
-.header p {
-  line-height: 1.6;
-}
-
-/* หัวข้อแต่ละส่วน */
-.section-title {
-  font-size: 16px;
-  line-height: 1.5;
-  padding-bottom: 11px;
-  border-bottom: 2px solid #e8edf3;
-}
-
-/* ช่องกรอกข้อมูล */
-input,
-select,
-textarea {
-  min-height: 46px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-/* เมื่อเลือกช่องกรอกข้อมูล */
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: #238653;
-  box-shadow: 0 0 0 3px rgba(35, 134, 83, 0.10);
-}
-
-/* ปุ่มทั่วไป */
-button {
-  min-height: 44px;
-  border-radius: 10px;
-  transition: background 0.2s, box-shadow 0.2s;
-}
-
-/* ปุ่มยืนยันการจอง */
-#submitButton {
-  min-height: 50px;
-  font-size: 16px;
-  box-shadow: 0 3px 8px rgba(23, 107, 69, 0.16);
-}
-
-/* กล่องข้อมูลรอบรถ */
-.trip-info {
-  border: 1px solid #d9eadf;
-  border-radius: 10px;
-  line-height: 1.8;
-}
-
-/* กล่องผู้ร่วมเดินทาง */
-.passenger-list {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
-}
-
-.passenger-card {
-  border-radius: 10px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
-}
-
-/* ปรับหน้าจอมือถือ */
-@media (max-width: 480px) {
   body {
-    padding: 10px;
+    margin: 0;
+    padding: 24px 14px;
+    font-family: Arial, sans-serif;
+    background: var(--cloud);
+    color: var(--text);
+    line-height: 1.6;
   }
 
   .container {
-    margin: 8px auto;
-    padding: 17px;
-    border-radius: 14px;
+    width: 100%;
+    max-width: 620px;
+    margin: 12px auto;
+    padding: 28px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
   }
 
   .header {
-    margin-bottom: 20px;
+    text-align: center;
+    margin-bottom: 25px;
+    padding: 24px 15px;
+    background: linear-gradient(135deg, var(--navy), #204D7D);
+    border-radius: 16px;
+    color: white;
   }
 
   .header h2 {
-    font-size: 21px;
+    margin: 0 0 7px;
+    color: white;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+
+  .header p {
+    margin: 0;
+    color: #D7E8FA;
+    font-size: 14px;
   }
 
   .section-title {
-    margin-top: 20px;
-    font-size: 15px;
+    margin: 26px 0 17px;
+    padding: 0 0 10px;
+    color: var(--navy);
+    border-bottom: 2px solid var(--sky-light);
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.5;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: 700;
   }
 
   input,
   select,
   textarea {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    margin: 0 0 17px;
+    padding: 11px 13px;
+    background: #FFFFFF;
+    border: 1px solid #CBD7E5;
+    border-radius: 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--sky);
+    box-shadow: 0 0 0 3px rgba(37, 137, 232, .12);
+  }
+
+  input:disabled,
+  select:disabled {
+    background: #F1F4F8;
+    color: #8794A5;
+    cursor: not-allowed;
+  }
+
+  textarea {
+    min-height: 85px;
+    resize: vertical;
+  }
+
+  button {
+    min-height: 45px;
+    padding: 12px 16px;
+    background: var(--sky);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, box-shadow .2s, transform .2s;
+  }
+
+  button:hover {
+    background: #1675CC;
+    box-shadow: 0 4px 12px rgba(37, 137, 232, .18);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  button:disabled {
+    background: #AAB5C2;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  #submitButton {
+    width: 100%;
+    min-height: 52px;
+    margin-top: 10px;
+    background: linear-gradient(135deg, var(--navy), var(--sky));
+    box-shadow: 0 5px 14px rgba(37, 137, 232, .2);
     font-size: 16px;
   }
 
+  #submitButton:hover {
+    background: linear-gradient(135deg, #0D2038, #1675CC);
+  }
+
+  .note {
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  /* ปุ่มเข้าสู่ระบบ */
+  .login-buttons {
+    display: flex;
+    gap: 12px;
+    margin: 18px 0 25px;
+  }
+
+  .login-buttons button {
+    flex: 1;
+    width: auto;
+    min-height: 46px;
+    margin: 0;
+    padding: 10px;
+    font-size: 14px;
+  }
+
+  .admin-login {
+    background: var(--navy);
+  }
+
+  .admin-login:hover {
+    background: var(--navy-deep);
+  }
+
+  .driver-login {
+    background: var(--green);
+  }
+
+  .driver-login:hover {
+    background: #118A65;
+  }
+
+  /* ข้อมูลรอบรถ */
+  .trip-info {
+    display: none;
+    margin: 0 0 17px;
+    padding: 15px;
+    background: var(--sky-light);
+    border: 1px solid #C9E2FA;
+    border-radius: 12px;
+    color: var(--navy);
+    font-size: 14px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+  }
+
+  .trip-info a {
+    color: var(--sky);
+    font-weight: 700;
+  }
+
+  /* ข้อความแจ้งเตือน */
+  .message {
+    display: none;
+    margin-bottom: 15px;
+    padding: 13px 15px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .error {
+    display: block;
+    background: #FFF0F0;
+    border: 1px solid #F5CACA;
+    color: #B42318;
+  }
+
+  .warning {
+    display: block;
+    background: #FFF7E8;
+    border: 1px solid #F4D9A8;
+    color: #925D00;
+  }
+
+  .success {
+    display: block;
+    background: #EAF8F2;
+    border: 1px solid #BDE8D5;
+    color: #117A58;
+  }
+
+  /* รายชื่อผู้ร่วมเดินทาง */
   .passenger-list {
-    padding: 12px;
+    display: none;
+    margin: 16px 0 20px;
+    padding: 16px;
+    background: #F7FAFE;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+  }
+
+  .passenger-heading {
+    margin-bottom: 8px;
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .passenger-summary {
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .passenger-card {
+    margin-top: 9px;
+    padding: 13px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+
+  .passenger-name {
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .passenger-type {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .passenger-total {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  /* ปฏิทินรอบรถ */
+  #weeklyTripCalendarSection {
+    margin-bottom: 22px;
+    padding: 16px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    box-shadow: 0 3px 12px rgba(20, 43, 74, .05);
+  }
+
+  #weeklyTripCalendarSection h3 {
+    color: var(--navy);
+  }
+
+  #weeklyCalendarPrev,
+  #weeklyCalendarNext {
+    min-height: 34px;
+    padding: 6px 9px;
+    background: var(--sky-light);
+    border: 1px solid #C9E2FA;
+    color: var(--navy);
+    border-radius: 8px;
+    font-size: 11px;
+    box-shadow: none;
+  }
+
+  #weeklyCalendarPrev:hover,
+  #weeklyCalendarNext:hover {
+    background: #D8EBFC;
+  }
+
+  #weeklyTripCalendarGrid {
+    overflow: hidden;
+    border-radius: 7px;
+  }
+
+  /* หน้าต่างแจ้งผลการจอง */
+  .booking-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(9, 25, 45, .65);
+    backdrop-filter: blur(3px);
+  }
+
+  .booking-modal.show {
+    display: flex;
+  }
+
+  .booking-modal-content {
+    width: 100%;
+    max-width: 400px;
+    padding: 27px 22px;
+    background: white;
+    border-radius: 19px;
+    text-align: center;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, .2);
+    animation: bookingModalIn .25s ease;
+  }
+
+  .booking-success-icon {
+    width: 66px;
+    height: 66px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: #E6F7F0;
+    color: var(--green);
+    font-size: 38px;
+    line-height: 66px;
+  }
+
+  .booking-modal-title {
+    margin-bottom: 8px;
+    color: var(--navy);
+    font-size: 21px;
+    font-weight: 800;
+  }
+
+  .booking-modal-detail {
+    margin-top: 18px;
+    padding: 15px;
+    background: #F3F7FC;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.9;
+    text-align: left;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .booking-modal-button {
+    width: 100%;
+    min-height: 47px;
+    margin-top: 18px;
+    background: var(--navy);
+    border-radius: 10px;
+    font-size: 15px;
+  }
+
+  .booking-modal-button:hover {
+    background: var(--navy-deep);
+  }
+
+  @keyframes bookingModalIn {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* รองรับมือถือ */
+  @media (max-width: 600px) {
+    body {
+      padding: 10px;
+    }
+
+    .container {
+      margin: 5px auto;
+      padding: 17px;
+      border-radius: 15px;
+    }
+
+    .header {
+      padding: 21px 12px;
+      margin-bottom: 20px;
+      border-radius: 13px;
+    }
+
+    .header h2 {
+      font-size: 21px;
+    }
+
+    .section-title {
+      margin-top: 22px;
+      font-size: 15px;
+    }
+
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+
+    .login-buttons {
+      gap: 8px;
+    }
+
+    .login-buttons button {
+      padding: 10px 6px;
+      font-size: 13px;
+    }
+
+    #weeklyTripCalendarSection {
+      padding: 11px;
+    }
+
+    .passenger-list {
+      padding: 12px;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .container {
+      padding: 13px;
+    }
+
+    .login-buttons {
+      flex-direction: column;
+    }
+
+    .header h2 {
+      font-size: 19px;
+    }
+  }
+
+
+/* =====================================
+   NEWCNC - DEVELOPER SIGNATURE
+===================================== */
+
+.developer-signature {
+  width: 100%;
+  max-width: 520px;
+  margin: 8px auto 12px;
+  padding: 5px 3px;
+  text-align: right;
+  color: #94A3B8;
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.developer-signature-name {
+  display: inline-block;
+  margin-left: 3px;
+  color: #2589E8;
+  font-family: "Segoe Script", "Brush Script MT", cursive;
+  font-size: 15px;
+  font-style: italic;
+  font-weight: bold;
+  letter-spacing: 0.3px;
+}
+
+.developer-signature-caption {
+  margin-top: 2px;
+  color: #94A3B8;
+  font-size: 9px;
+  letter-spacing: 0.3px;
+}
+
+@media (max-width: 480px) {
+  .developer-signature {
+    margin-top: 6px;
+    padding-right: 3px;
+  }
+
+  .developer-signature-name {
+    font-size: 14px;
   }
 }
 
@@ -1440,6 +1567,17 @@ function closeBookingModal() {
   </div>
 </div>
 
+    <!-- NEWCNC DEVELOPER SIGNATURE -->
+<footer class="developer-signature">
+  <div>
+    <span>Developed by</span>
+    <span class="developer-signature-name">NEWCNC</span>
+  </div>
+
+  <div class="developer-signature-caption">
+    Employee Shuttle System
+  </div>
+</footer>
 
 </body>
 </html>

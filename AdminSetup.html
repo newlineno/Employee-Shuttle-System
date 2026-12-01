@@ -3,207 +3,203 @@
 <head>
   <base target="_top">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --navy: #142B4A;
+      --navy-deep: #0D2038;
+      --sky: #2589E8;
+      --sky-light: #EAF4FF;
+      --cloud: #F3F7FC;
+      --text: #26384D;
+      --muted: #718096;
+      --border: #DCE5EF;
+      --white: #FFFFFF;
+      --success: #16A67A;
+      --danger: #E45D65;
+      --shadow: 0 18px 50px rgba(20, 43, 74, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+    }
 
     body {
+      min-height: 100vh;
       margin: 0;
-      padding: 24px 16px;
+      padding: 24px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-family: Arial, sans-serif;
-      background: #f3f6f4;
-      color: #26352c;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(37, 137, 232, 0.13), transparent 32%),
+        radial-gradient(circle at 85% 85%, rgba(20, 43, 74, 0.10), transparent 35%),
+        var(--cloud);
     }
 
     .container {
-      max-width: 430px;
-      margin: 30px auto;
-      padding: 26px;
-      background: white;
-      border-radius: 14px;
-      box-shadow: 0 3px 16px rgba(0,0,0,.07);
+      position: relative;
+      width: 100%;
+      max-width: 470px;
+      margin: 20px auto;
+      padding: 36px 34px 32px;
+      overflow: hidden;
+      background: var(--white);
+      border: 1px solid rgba(220, 229, 239, 0.9);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
     }
 
-    h2 { margin-top: 0; text-align: center; }
-    .sub { text-align: center; color: #68756c; font-size: 14px; }
+    .container::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 6px;
+      background: linear-gradient(90deg, var(--navy), var(--sky));
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      color: var(--navy);
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .sub {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+      text-align: center;
+    }
 
     label {
       display: block;
-      margin: 17px 0 7px;
-      font-weight: bold;
+      margin: 19px 0 8px;
+      color: var(--navy);
       font-size: 14px;
+      font-weight: 700;
     }
 
     input {
+      display: block;
       width: 100%;
-      padding: 12px;
-      border: 1px solid #ccd5ce;
-      border-radius: 8px;
+      min-height: 49px;
+      padding: 12px 15px;
+      color: var(--text);
+      background: #FBFDFF;
+      border: 1px solid var(--border);
+      border-radius: 11px;
       font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    input:focus {
+      background: var(--white);
+      border-color: var(--sky);
+      box-shadow: 0 0 0 4px rgba(37, 137, 232, 0.12);
+    }
+
+    input:invalid:not(:placeholder-shown) {
+      border-color: var(--danger);
     }
 
     button {
+      display: block;
       width: 100%;
-      padding: 14px;
-      margin-top: 22px;
+      min-height: 52px;
+      margin-top: 27px;
+      padding: 14px 18px;
+      color: var(--white);
+      background: linear-gradient(135deg, var(--navy), var(--sky));
       border: 0;
-      border-radius: 8px;
-      background: #16834a;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
+      border-radius: 11px;
+      box-shadow: 0 7px 16px rgba(37, 137, 232, 0.20);
+      font-size: 15px;
+      font-weight: 700;
       cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
     }
 
-    button:disabled { opacity: .6; }
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(37, 137, 232, 0.26);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
 
     #message {
-      margin-top: 16px;
-      padding: 12px;
-      border-radius: 8px;
       display: none;
+      margin-top: 19px;
+      padding: 14px 15px;
+      border-radius: 10px;
       font-size: 14px;
+      line-height: 1.7;
       overflow-wrap: anywhere;
     }
 
-    .success { background: #e5f5eb; color: #176b38; }
-    .error { background: #fdeaea; color: #a32121; }
+    #message.success {
+      color: #087A58;
+      background: #E9F8F2;
+      border: 1px solid #C7EBDD;
+    }
 
+    #message.error {
+      color: #A8323B;
+      background: #FFF0F1;
+      border: 1px solid #F6D1D4;
+    }
 
-/* =====================================
-   UI/UX ปรับปรุงหน้าตั้งค่าผู้ดูแลระบบ
-===================================== */
+    @media (max-width: 480px) {
+      body {
+        padding: 16px;
+      }
 
-body {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px 15px;
-  background: #f1f5f9;
-  color: #263445;
-}
+      .container {
+        max-width: 100%;
+        margin: 10px auto;
+        padding: 32px 22px 27px;
+        border-radius: 18px;
+      }
 
-/* กล่องตั้งค่าบัญชี */
-.container {
-  width: 100%;
-  max-width: 460px;
-  margin: 20px auto;
-  padding: 32px;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.07);
-}
+      h2 {
+        font-size: 22px;
+      }
 
-/* หัวข้อ */
-h2 {
-  color: #17365d;
-  font-size: 23px;
-  font-weight: 800;
-  line-height: 1.5;
-  margin-bottom: 10px;
-}
+      .sub {
+        margin-bottom: 23px;
+      }
 
-/* คำอธิบาย */
-.sub {
-  color: #64748b;
-  font-size: 14px;
-  line-height: 1.7;
-  margin-bottom: 24px;
-}
+      input {
+        min-height: 49px;
+        font-size: 16px;
+      }
 
-/* ป้ายกำกับ */
-label {
-  color: #34495e;
-  font-weight: 700;
-  font-size: 14px;
-  margin-top: 18px;
-  margin-bottom: 8px;
-}
-
-/* ช่องกรอกข้อมูล */
-input {
-  width: 100%;
-  min-height: 48px;
-  padding: 12px 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  background: #fff;
-  color: #263445;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-input:focus {
-  outline: none;
-  border-color: #2f80ed;
-  box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.10);
-}
-
-/* ปุ่มสร้างบัญชี */
-button {
-  min-height: 50px;
-  margin-top: 26px;
-  border-radius: 10px;
-  background: #1769aa;
-  box-shadow: 0 3px 8px rgba(23, 105, 170, 0.16);
-  transition: filter 0.2s, box-shadow 0.2s;
-}
-
-button:hover:not(:disabled) {
-  filter: brightness(0.94);
-  box-shadow: 0 5px 12px rgba(23, 105, 170, 0.18);
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-/* กล่องข้อความแจ้งเตือน */
-#message {
-  line-height: 1.7;
-  border-radius: 10px;
-  overflow-wrap: anywhere;
-}
-
-.success {
-  background: #e8f5ed;
-  color: #176b38;
-  border: 1px solid #c5e7d0;
-}
-
-.error {
-  background: #fef0f0;
-  color: #a32121;
-  border: 1px solid #f5cccc;
-}
-
-/* รองรับมือถือ */
-@media (max-width: 480px) {
-  body {
-    padding: 14px;
-  }
-
-  .container {
-    margin: 10px auto;
-    padding: 24px 19px;
-    border-radius: 13px;
-  }
-
-  h2 {
-    font-size: 21px;
-  }
-
-  input {
-    font-size: 16px;
-  }
-
-  button {
-    min-height: 49px;
-  }
-}
-
-
+      button {
+        min-height: 50px;
+      }
+    }
   </style>
+
 </head>
 
 <body>
