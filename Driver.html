@@ -261,6 +261,41 @@
   color: #c0392b;
 }
 
+
+/* ปรับขนาดปุ่มเผยแพร่ประกาศ */
+#driverAnnouncementSection .primary {
+  width: auto;
+  padding: 8px 13px;
+  font-size: 13px;
+}
+
+/* ปรับแบบฟอร์มเพิ่มรอบรถใหม่ */
+#driverScheduleForm label {
+  display: block;
+  font-weight: bold;
+  margin-top: 5px;
+  margin-bottom: 4px;
+}
+
+#driverScheduleForm input,
+#driverScheduleForm select,
+#driverScheduleForm textarea {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  margin: 5px 0 12px;
+  border: 1px solid #ccd3df;
+  border-radius: 8px;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+
+/* ให้ช่องเลือกมีขนาดอ่านง่ายและสม่ำเสมอ */
+#driverScheduleForm select {
+  min-height: 43px;
+}
+
+
 @media (max-width: 600px) {
   .assignment-form {
     grid-template-columns: 1fr;
@@ -282,6 +317,34 @@
         font-size: 20px;
       }
     }
+
+    /* ปรับหัวข้อหลักและหัวข้อย่อยในหน้าคนขับ */
+#dashboardSection .panel > h2 {
+  font-size: 21px;
+  font-weight: 700;
+  color: #17365d;
+  border-left: 3px solid #1769aa;
+  padding-left: 9px;
+  margin-bottom: 16px;
+}
+
+#dashboardSection .assignment-section > h3 {
+  font-size: 19px;
+  font-weight: 700;
+  color: #17365d;
+  border-left: 3px solid #7b9bbd;
+  padding-left: 9px;
+  margin-bottom: 12px;
+}
+
+#driverScheduleFormTitle {
+  font-size: 21px;
+  font-weight: 700;
+  color: #17365d;
+  border-left: 3px solid #1769aa;
+  padding-left: 9px;
+  margin-bottom: 14px;
+}
   </style>
 </head>
 
@@ -520,38 +583,55 @@
       <input type="date" id="driverScheduleTravelDate">
     </div>
 
-    <label>ชื่อรอบรถ</label>
-    <input type="text" id="driverScheduleName"
-      maxlength="100" required placeholder="ชื่อรอบรถ">
+    
+<div style="margin-bottom:12px;">
+  <label>ชื่อรอบรถ</label>
+  <input type="text" id="driverScheduleName"
+    maxlength="100" required placeholder="ชื่อรอบรถ">
+</div>
 
-    <label>ทิศทาง</label>
-    <select id="driverScheduleDirection" required>
-      <option value="ขาไป">ขาไป</option>
-      <option value="ขากลับ">ขากลับ</option>
-    </select>
+<div style="margin-bottom:12px;">
+  <label>ทิศทาง</label>
+  <select id="driverScheduleDirection" required>
+    <option value="ขาไป">ขาไป</option>
+    <option value="ขากลับ">ขากลับ</option>
+  </select>
+</div>
 
-    <label>จุดเริ่มต้น</label>
-    <input type="text" id="driverScheduleStart" required>
+<div style="margin-bottom:12px;">
+  <label>จุดเริ่มต้น</label>
+  <input type="text" id="driverScheduleStart" required>
+</div>
 
-    <label>จุดหมาย</label>
-    <input type="text" id="driverScheduleDestination" required>
+<div style="margin-bottom:12px;">
+  <label>จุดหมาย</label>
+  <input type="text" id="driverScheduleDestination" required>
+</div>
 
-    <label>เวลาออกเดินทาง</label>
-    <input type="time" id="driverScheduleDeparture" required>
+<div style="margin-bottom:12px;">
+  <label>เวลาออกเดินทาง</label>
+  <input type="time" id="driverScheduleDeparture" required>
+</div>
 
-    <label>เวลาถึง</label>
-    <input type="time" id="driverScheduleArrival" required>
+<div style="margin-bottom:12px;">
+  <label>เวลาถึง</label>
+  <input type="time" id="driverScheduleArrival" required>
+</div>
 
-    <label>สถานะรอบ</label>
-    <select id="driverScheduleStatus">
-      <option value="เปิดใช้งาน">เปิดใช้งาน</option>
-      <option value="ปิดใช้งาน">ปิดใช้งาน</option>
-    </select>
+<div style="margin-bottom:12px;">
+  <label>สถานะรอบ</label>
+  <select id="driverScheduleStatus">
+    <option value="เปิดใช้งาน">เปิดใช้งาน</option>
+    <option value="ปิดใช้งาน">ปิดใช้งาน</option>
+  </select>
+</div>
 
-    <label>หมายเหตุ</label>
-    <textarea id="driverScheduleNote"
-      maxlength="500"
-      style="width:100%;min-height:80px;padding:10px;"></textarea>
+<div style="margin-bottom:12px;">
+  <label>หมายเหตุ</label>
+  <textarea id="driverScheduleNote"
+    maxlength="500"
+    style="width:100%;min-height:80px;padding:10px;"></textarea>
+</div>
 
     <br><br>
 
@@ -1317,12 +1397,14 @@ function renderDriverTripSchedules(trips) {
   trips.forEach(function(trip) {
 
     const card = document.createElement("div");
-    card.className = "assignment-card";
-    card.style.marginBottom = "12px";
-    card.style.padding = "15px";
+      card.className = "assignment-card";
+      card.style.marginBottom = "7px";
+      card.style.padding = "9px 11px";
 
     const title = document.createElement("h3");
     title.textContent = trip.name || "รอบรถ";
+    title.style.fontSize = "15px";
+    title.style.margin = "0 0 5px";
     
     const type = document.createElement("p");
     type.textContent =
@@ -1345,6 +1427,11 @@ function renderDriverTripSchedules(trips) {
 
     const status = document.createElement("p");
     status.textContent = "สถานะ: " + (trip.status || "-");
+    [type, date, route, time, status].forEach(function(item) {
+    item.style.fontSize = "14px";
+    item.style.margin = "3px 0";
+    item.style.lineHeight = "1.4";
+    });
 
     const editButton = document.createElement("button");
     editButton.type = "button";
@@ -1793,4 +1880,3 @@ function resetAssignmentForm() {
 
 </body>
 </html>
-ห

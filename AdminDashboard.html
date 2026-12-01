@@ -44,6 +44,35 @@
       margin-bottom: 20px;
     }
 
+
+    /* =====================================
+        รูปแบบหัวข้อหน้าแอดมิน
+      ===================================== */
+
+      /* หัวข้อหลักของแต่ละส่วน */
+      .welcome > h2 {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.4;
+        color: #17365d;
+        margin: 0 0 16px;
+        padding: 0 0 10px 12px;
+        border-left: 4px solid #2f80ed;
+        border-bottom: 1px solid #e5eaf0;
+      }
+
+      /* หัวข้อย่อยภายในแต่ละส่วน */
+      .welcome h3 {
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.4;
+        color: #34495e;
+        margin: 20px 0 12px;
+        padding-left: 10px;
+        border-left: 3px solid #9bb6d3;
+      }
+
+
     .menu {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -130,19 +159,41 @@
   </div>
 </section>
 
-    <section class="welcome" id="warningSection">
-  <h2>การแจ้งเตือนการมอบหมายรถ</h2>
+    
+<section class="welcome" id="warningSection"
+  style="padding:14px 16px;margin-bottom:14px;">
 
-  <p id="warningSummary">
+  <h2 style="font-size:18px;margin:0 0 8px;">
+    🚐 การแจ้งเตือนการมอบหมายรถ
+  </h2>
+
+  <p id="warningSummary"
+    style="font-size:13px;margin:0 0 10px;color:#666;">
     กำลังตรวจสอบข้อมูลรอบเดินรถ...
   </p>
 
   <div id="warningList"></div>
 
-  <button onclick="loadAssignmentWarnings()">
-    รีเฟรชการแจ้งเตือน
-  </button>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+
+    <button
+      type="button"
+      id="warningToggleButton"
+      onclick="toggleAssignmentWarnings()"
+      style="display:none;padding:8px 14px;">
+      ดูทั้งหมด
+    </button>
+
+    <button
+      type="button"
+      onclick="loadAssignmentWarnings()"
+      style="padding:8px 14px;">
+      ↻ รีเฟรช
+    </button>
+
+  </div>
 </section>
+
 <section class="welcome" id="capacityAlertSection">
   <h2>การแจ้งเตือนผู้โดยสารเกินความจุรถ</h2>
 
@@ -705,11 +756,6 @@
         </button>
       </div>
 
-      <div class="menu-item">
-        <h3>รอบเดินรถ</h3>
-        <p>จัดการวัน เวลา และเส้นทางเดินรถ</p>
-        <button disabled>เร็ว ๆ นี้</button>
-      </div>
 
 <div class="menu-item">
   <h3>หน้าคนขับ</h3>
@@ -1531,15 +1577,24 @@ document.getElementById('adminAssignmentDate')
     })
     .checkAdminSession(token);
 }
+let assignmentWarningsExpanded = false;
+let assignmentWarningsData = [];
+
 function loadAssignmentWarnings() {
   const summary = document.getElementById('warningSummary');
   const list = document.getElementById('warningList');
+  const toggleButton = document.getElementById('warningToggleButton');
+
+  assignmentWarningsExpanded = false;
+  assignmentWarningsData = [];
 
   summary.textContent = 'กำลังตรวจสอบข้อมูล...';
   list.innerHTML = '';
+  toggleButton.style.display = 'none';
 
   google.script.run
     .withSuccessHandler(function(result) {
+
       if (!result || !result.success) {
         summary.textContent =
           result ? result.message : 'ไม่สามารถตรวจสอบข้อมูลได้';
@@ -1552,39 +1607,80 @@ function loadAssignmentWarnings() {
         return;
       }
 
+      assignmentWarningsData = result.warnings || [];
+
       summary.textContent =
         'พบรอบที่ต้องตรวจสอบ ' + result.count + ' รายการ';
 
-      result.warnings.forEach(function(item) {
-        const card = document.createElement('div');
+      renderAssignmentWarnings();
 
-        card.style.padding = '12px';
-        card.style.marginTop = '10px';
-        card.style.border = '1px solid #f0c36d';
-        card.style.borderRadius = '6px';
-        card.style.background = '#fff8e1';
-
-        const title = document.createElement('strong');
-        title.textContent = item.tripName;
-
-        const date = document.createElement('p');
-        date.textContent = 'วันที่เดินทาง: ' + item.date;
-
-        const message = document.createElement('p');
-        message.textContent = 'คำเตือน: ' + item.message;
-
-        card.appendChild(title);
-        card.appendChild(date);
-        card.appendChild(message);
-
-        list.appendChild(card);
-      });
     })
     .withFailureHandler(function(error) {
       summary.textContent =
         'เกิดข้อผิดพลาด: ' + error.message;
     })
     .getUnassignedTripWarnings(token);
+}
+
+
+function renderAssignmentWarnings() {
+  const list = document.getElementById('warningList');
+  const toggleButton = document.getElementById('warningToggleButton');
+
+  list.innerHTML = '';
+
+  const total = assignmentWarningsData.length;
+  const displayItems = assignmentWarningsExpanded
+    ? assignmentWarningsData
+    : assignmentWarningsData.slice(0, 3);
+
+  displayItems.forEach(function(item) {
+
+    const card = document.createElement('div');
+
+    card.style.padding = '8px 10px';
+    card.style.marginTop = '6px';
+    card.style.border = '1px solid #f0c36d';
+    card.style.borderRadius = '6px';
+    card.style.background = '#fff8e1';
+
+    const title = document.createElement('strong');
+    title.textContent = item.tripName;
+    title.style.fontSize = '14px';
+
+    const date = document.createElement('p');
+    date.textContent = 'วันที่เดินทาง: ' + item.date;
+    date.style.fontSize = '13px';
+    date.style.margin = '3px 0';
+
+    const message = document.createElement('p');
+    message.textContent = 'คำเตือน: ' + item.message;
+    message.style.fontSize = '13px';
+    message.style.margin = '3px 0';
+
+    card.appendChild(title);
+    card.appendChild(date);
+    card.appendChild(message);
+
+    list.appendChild(card);
+  });
+
+  if (total > 3) {
+    toggleButton.style.display = 'inline-block';
+
+    toggleButton.textContent = assignmentWarningsExpanded
+      ? 'ย่อรายการ'
+      : 'ดูทั้งหมด (' + total + ')';
+
+  } else {
+    toggleButton.style.display = 'none';
+  }
+}
+
+
+function toggleAssignmentWarnings() {
+  assignmentWarningsExpanded = !assignmentWarningsExpanded;
+  renderAssignmentWarnings();
 }
     function loadCapacityAlerts() {
   const summary = document.getElementById('capacityAlertSummary');
@@ -1697,8 +1793,8 @@ function loadDriverManagementData() {
 
         const card = document.createElement('div');
 
-        card.style.padding = '14px';
-        card.style.marginTop = '10px';
+        card.style.padding = '9px 12px';
+        card.style.marginTop = '6px';
         card.style.border = '1px solid #ddd';
         card.style.borderRadius = '8px';
         card.style.background = '#fafafa';
@@ -1732,6 +1828,13 @@ function loadDriverManagementData() {
         status.textContent =
           'สถานะ: ' + account.status;
 
+        name.style.fontSize = '14px';
+
+        [username, vehicle, phone, status].forEach(function(item) {
+        item.style.fontSize = '13px';
+        item.style.margin = '3px 0';
+        });
+
         card.appendChild(name);
         card.appendChild(username);
         card.appendChild(vehicle);
@@ -1744,6 +1847,8 @@ function loadDriverManagementData() {
         editPhoneButton.type = 'button';
         editPhoneButton.textContent = 'แก้ไขเบอร์โทรศัพท์';
         editPhoneButton.style.marginTop = '8px';
+        editPhoneButton.style.padding = '6px 10px';
+        editPhoneButton.style.fontSize = '12px';
 
         editPhoneButton.addEventListener('click', function() {
 
@@ -1805,7 +1910,8 @@ function loadDriverManagementData() {
         deleteDriverButton.style.background = '#dc3545';
         deleteDriverButton.style.color = '#ffffff';
         deleteDriverButton.style.border = 'none';
-        deleteDriverButton.style.padding = '8px 14px';
+        deleteDriverButton.style.padding = '6px 10px';
+        deleteDriverButton.style.fontSize = '12px';
         deleteDriverButton.style.borderRadius = '5px';
         deleteDriverButton.style.cursor = 'pointer';
 
@@ -2166,8 +2272,8 @@ function loadTripScheduleManagementData() {
 
         const card = document.createElement('div');
 
-        card.style.padding = '14px';
-        card.style.marginTop = '10px';
+        card.style.padding = '9px 12px';
+        card.style.marginTop = '6px';
         card.style.border = '1px solid #ddd';
         card.style.borderRadius = '8px';
         card.style.background = '#fafafa';
@@ -2209,6 +2315,16 @@ function loadTripScheduleManagementData() {
           editTripSchedule(trip);
         });
 
+        title.style.fontSize = '14px';
+
+        [type, date, route, time, driver, status].forEach(function(item) {
+        item.style.fontSize = '13px';
+        item.style.margin = '3px 0';
+        });
+
+        editButton.style.padding = '6px 10px';
+        editButton.style.fontSize = '12px';
+
         card.appendChild(title);
         card.appendChild(type);
         card.appendChild(date);
@@ -2227,7 +2343,8 @@ function loadTripScheduleManagementData() {
         deleteButton.style.background = '#dc3545';
         deleteButton.style.color = '#fff';
         deleteButton.style.border = 'none';
-        deleteButton.style.padding = '8px 14px';
+        deleteButton.style.padding = '6px 10px';
+        deleteButton.style.fontSize = '12px';
         deleteButton.style.borderRadius = '6px';
         deleteButton.style.cursor = 'pointer';
 
