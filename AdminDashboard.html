@@ -444,6 +444,124 @@
   </div>
 </section>
 
+
+<!-- ===================================== -->
+<!-- จัดการ BANNER -->
+<!-- ===================================== -->
+
+<section class="welcome" id="bannerManagementSection">
+
+  <h2>🖼️ จัดการ Banner</h2>
+
+  <p>
+    จัดการภาพแบนเนอร์ที่ต้องการแสดงด้านบนของหน้าจองรถ
+  </p>
+
+  <div style="
+    padding:18px;
+    background:#F3F7FC;
+    border:1px dashed #B8CDE3;
+    border-radius:12px;
+    text-align:center;
+  ">
+
+    <div style="font-size:32px;margin-bottom:8px;">
+      🖼️
+    </div>
+
+    <strong style="color:#142B4A;">
+      ระบบ Banner
+    </strong>
+
+    <p style="margin:6px 0 14px;">
+      ยังไม่มี Banner ที่กำลังแสดง
+    </p>
+
+    <button
+      type="button"
+      id="openBannerManagerButton"
+      onclick="toggleBannerSetup()"
+      style="
+        background:#2589E8;
+        min-height:46px;
+        padding:12px 24px;
+      "
+    >
+      ＋ เพิ่ม Banner
+    </button>
+
+    
+<div
+  id="bannerSetupInfo"
+  hidden
+  style="
+    margin-top:15px;
+    padding:14px;
+    background:#FFFFFF;
+    border:1px solid #E1E9F2;
+    border-radius:10px;
+    text-align:left;
+  "
+>
+      <div style="margin-bottom:14px;">
+        <strong>เพิ่มหรือเปลี่ยนภาพ Banner</strong>
+        <p style="margin:6px 0;color:#64748B;">
+          เลือกภาพ JPG, PNG หรือ WebP ขนาดไม่เกิน 4 MB
+        </p>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label for="bannerImageInput"
+          style="display:block;font-weight:600;margin-bottom:7px;">
+          เลือกรูปภาพ
+        </label>
+
+        <input
+          type="file"
+          id="bannerImageInput"
+          accept="image/jpeg,image/png,image/webp"
+          style="width:100%;padding:10px;border:1px solid #D7E1EC;border-radius:8px;background:#fff;"
+        >
+      </div>
+
+      <div id="bannerPreviewContainer" hidden style="margin-bottom:14px;">
+        <p style="font-weight:600;margin-bottom:7px;">ตัวอย่างภาพ</p>
+        <img
+          id="bannerPreviewImage"
+          alt="ตัวอย่าง Banner"
+          style="width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:#EAF0F7;"
+        >
+      </div>
+
+      <div id="bannerActionMessage"
+        style="margin-bottom:12px;font-size:14px;">
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button
+          type="button"
+          id="saveBannerButton"
+          onclick="uploadBookingBanner()"
+          style="background:#2589E8;padding:11px 18px;min-height:44px;"
+        >
+          บันทึก Banner
+        </button>
+
+        <button
+          type="button"
+          id="deleteBannerButton"
+          onclick="removeBookingBanner()"
+          style="background:#DC5252;padding:11px 18px;min-height:44px;"
+        >
+          ลบ Banner
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</section>
+
     
 <section class="welcome" id="warningSection"
   style="padding:14px 16px;margin-bottom:14px;">
@@ -1055,6 +1173,245 @@
 
   <script>
     const token = sessionStorage.getItem('adminToken');
+
+
+
+    // ==========================================
+// จัดการปุ่ม Banner
+// ==========================================
+
+function toggleBannerSetup() {
+
+  const info = document.getElementById('bannerSetupInfo');
+  const button = document.getElementById('openBannerManagerButton');
+
+  if (!info || !button) return;
+
+  info.hidden = !info.hidden;
+
+  if (info.hidden) {
+    button.textContent = '＋ เพิ่ม Banner';
+    button.setAttribute('aria-expanded', 'false');
+  } else {
+    button.textContent = 'ซ่อนรายละเอียด';
+    button.setAttribute('aria-expanded', 'true');
+  }
+
+}
+
+
+// ==========================================
+// BANNER - PREVIEW IMAGE
+// ==========================================
+
+const bannerInput = document.getElementById('bannerImageInput');
+
+if (bannerInput) {
+  bannerInput.addEventListener('change', function () {
+
+    const file = this.files && this.files[0];
+
+    const message = document.getElementById('bannerActionMessage');
+    const preview = document.getElementById('bannerPreviewImage');
+    const previewContainer = document.getElementById('bannerPreviewContainer');
+
+    message.textContent = '';
+
+    if (!file) {
+      previewContainer.hidden = true;
+      return;
+    }
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      message.textContent = 'กรุณาเลือกไฟล์ JPG, PNG หรือ WebP เท่านั้น';
+      message.style.color = '#DC5252';
+      this.value = '';
+      previewContainer.hidden = true;
+      return;
+    }
+
+    if (file.size > 4 * 1024 * 1024) {
+      message.textContent = 'รูปภาพต้องมีขนาดไม่เกิน 4 MB';
+      message.style.color = '#DC5252';
+      this.value = '';
+      previewContainer.hidden = true;
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function (event) {
+      preview.src = event.target.result;
+      previewContainer.hidden = false;
+    };
+
+    reader.onerror = function () {
+      message.textContent = 'ไม่สามารถอ่านไฟล์รูปภาพได้';
+      message.style.color = '#DC5252';
+    };
+
+    reader.readAsDataURL(file);
+
+  });
+}
+
+
+// ==========================================
+// BANNER - UPLOAD IMAGE
+// ==========================================
+
+function uploadBookingBanner() {
+
+  const input = document.getElementById('bannerImageInput');
+  const message = document.getElementById('bannerActionMessage');
+  const button = document.getElementById('saveBannerButton');
+
+  const file = input.files && input.files[0];
+
+  if (!file) {
+    message.textContent = 'กรุณาเลือกรูปภาพก่อนบันทึก';
+    message.style.color = '#DC5252';
+    return;
+  }
+
+  if (file.size > 4 * 1024 * 1024) {
+    message.textContent = 'รูปภาพต้องมีขนาดไม่เกิน 4 MB';
+    message.style.color = '#DC5252';
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'กำลังบันทึก...';
+
+  message.textContent = 'กำลังอัปโหลดรูปภาพ กรุณารอสักครู่';
+  message.style.color = '#2589E8';
+
+  const reader = new FileReader();
+
+  reader.onload = function (event) {
+
+    google.script.run
+      .withSuccessHandler(function (result) {
+
+        button.disabled = false;
+        button.textContent = 'บันทึก Banner';
+
+        if (result && result.success) {
+
+          message.textContent = 'บันทึก Banner เรียบร้อยแล้ว';
+          message.style.color = '#16803C';
+
+          input.value = '';
+
+        } else {
+
+          message.textContent =
+            result && result.message
+              ? result.message
+              : 'ไม่สามารถบันทึก Banner ได้';
+
+          message.style.color = '#DC5252';
+
+        }
+
+      })
+      .withFailureHandler(function (error) {
+
+        button.disabled = false;
+        button.textContent = 'บันทึก Banner';
+
+        message.textContent =
+          'เกิดข้อผิดพลาด: ' + error.message;
+
+        message.style.color = '#DC5252';
+
+      })
+      .saveBookingBanner(
+        token,
+        event.target.result,
+        file.type,
+        file.name
+      );
+
+  };
+
+  reader.onerror = function () {
+
+    button.disabled = false;
+    button.textContent = 'บันทึก Banner';
+
+    message.textContent = 'ไม่สามารถอ่านไฟล์รูปภาพได้';
+    message.style.color = '#DC5252';
+
+  };
+
+  reader.readAsDataURL(file);
+
+}
+
+
+// ==========================================
+// BANNER - DELETE IMAGE
+// ==========================================
+
+function removeBookingBanner() {
+
+  const message = document.getElementById('bannerActionMessage');
+  const button = document.getElementById('deleteBannerButton');
+
+  if (!confirm('ยืนยันลบ Banner ที่กำลังแสดงใช่หรือไม่?')) {
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'กำลังลบ...';
+
+  google.script.run
+    .withSuccessHandler(function (result) {
+
+      button.disabled = false;
+      button.textContent = 'ลบ Banner';
+
+      if (result && result.success) {
+
+        message.textContent = 'ลบ Banner เรียบร้อยแล้ว';
+        message.style.color = '#16803C';
+
+        document.getElementById('bannerImageInput').value = '';
+        document.getElementById('bannerPreviewImage').src = '';
+        document.getElementById('bannerPreviewContainer').hidden = true;
+
+      } else {
+
+        message.textContent =
+          result && result.message
+            ? result.message
+            : 'ไม่สามารถลบ Banner ได้';
+
+        message.style.color = '#DC5252';
+
+      }
+
+    })
+    .withFailureHandler(function (error) {
+
+      button.disabled = false;
+      button.textContent = 'ลบ Banner';
+
+      message.textContent = 'เกิดข้อผิดพลาด: ' + error.message;
+      message.style.color = '#DC5252';
+
+    })
+    .deleteBookingBanner(token);
+
+}
+
 
     // ==========================================
 // จัดการประกาศข่าวสาร - หน้าแอดมิน

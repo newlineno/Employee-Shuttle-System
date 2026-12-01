@@ -6698,3 +6698,205 @@ function testWeeklyTripCalendar() {
   Logger.log(JSON.stringify(result, null, 2));
 }
 
+    // ==========================================
+// EMPLOYEE SHUTTLE - BANNER MANAGEMENT
+// ==========================================
+
+function saveBookingBanner(token, base64Data, mimeType, fileName) {
+
+  const admin = checkAdminSession(token);
+
+  if (!admin || !admin.success) {
+    return {
+      success: false,
+      message: 'ไม่มีสิทธิ์จัดการ Banner'
+    };
+  }
+
+  try {
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
+
+    if (!allowedTypes.includes(mimeType)) {
+      throw new Error('รองรับเฉพาะ JPG, PNG และ WebP');
+    }
+
+    const encoded = String(base64Data || '')
+      .replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+
+    if (!encoded) {
+      throw new Error('ไม่พบข้อมูลรูปภาพ');
+    }
+
+    const bytes = Utilities.base64Decode(encoded);
+
+    if (bytes.length > 4 * 1024 * 1024) {
+      throw new Error('รูปภาพต้องมีขนาดไม่เกิน 4 MB');
+    }
+
+    if (bytes.length === 0) {
+      throw new Error('ไฟล์รูปภาพว่างเปล่า');
+    }
+
+    const properties = PropertiesService.getScriptProperties();
+
+    let folderId = properties.getProperty('BANNER_FOLDER_ID');
+    let folder;
+
+    if (folderId) {
+      try {
+        folder = DriveApp.getFolderById(folderId);
+      } catch (error) {
+        folder = null;
+      }
+    }
+
+    if (!folder) {
+      folder = DriveApp.createFolder('Employee Shuttle Banner');
+      properties.setProperty('BANNER_FOLDER_ID', folder.getId());
+    }
+
+    const safeName = String(fileName || 'banner')
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .substring(0, 100);
+
+    const blob = Utilities.newBlob(
+      bytes,
+      mimeType,
+      safeName
+    );
+
+    const newFile = folder.createFile(blob);
+
+    newFile.setSharing(
+      DriveApp.Access.ANYONE_WITH_LINK,
+      DriveApp.Permission.VIEW
+    );
+
+    const oldFileId = properties.getProperty('ACTIVE_BANNER_ID');
+
+    properties.setProperty(
+      'ACTIVE_BANNER_ID',
+      newFile.getId()
+    );
+
+    if (oldFileId && oldFileId !== newFile.getId()) {
+      try {
+        DriveApp.getFileById(oldFileId).setTrashed(true);
+      } catch (error) {
+        // ไม่ให้การลบภาพเก่าทำให้การบันทึกภาพใหม่ล้มเหลว
+      }
+    }
+
+    return {
+      success: true,
+      message: 'บันทึก Banner เรียบร้อยแล้ว',
+      imageUrl: 'https://drive.google.com/uc?export=view&id=' + newFile.getId()
+    };
+
+  } catch (error) {
+
+    return {
+      success: false,
+      message: error.message
+    };
+
+  }
+
+}
+
+
+// อ่าน Banner ที่กำลังแสดง
+function getBookingBanner() {
+
+  try {
+
+    const properties = PropertiesService.getScriptProperties();
+    const fileId = properties.getProperty('ACTIVE_BANNER_ID');
+
+    if (!fileId) {
+      return {
+        success: true,
+        banner: null
+      };
+    }
+
+    const file = DriveApp.getFileById(fileId);
+
+    return {
+      success: true,
+      banner: {
+        imageUrl: 'https://drive.google.com/uc?export=view&id=' + fileId,
+        fileName: file.getName()
+      }
+    };
+
+  } catch (error) {
+
+    return {
+      success: false,
+      banner: null,
+      message: error.message
+    };
+
+  }
+
+}
+
+
+function testGetBookingBanner() {
+  const result = getBookingBanner();
+  Logger.log(JSON.stringify(result, null, 2));
+}
+
+
+// ลบ Banner ที่กำลังแสดง
+function deleteBookingBanner(token) {
+
+  const admin = checkAdminSession(token);
+
+  if (!admin || !admin.success) {
+    return {
+      success: false,
+      message: 'ไม่มีสิทธิ์จัดการ Banner'
+    };
+  }
+
+  try {
+
+    const properties = PropertiesService.getScriptProperties();
+    const fileId = properties.getProperty('ACTIVE_BANNER_ID');
+
+    if (fileId) {
+      try {
+        DriveApp.getFileById(fileId).setTrashed(true);
+      } catch (error) {
+        // ดำเนินการล้างค่าระบบต่อ
+      }
+    }
+
+    properties.deleteProperty('ACTIVE_BANNER_ID');
+
+    return {
+      success: true,
+      message: 'ลบ Banner เรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
+
+
+function testBannerDrivePermission() {
+  const folderName = DriveApp.getRootFolder().getName();
+  Logger.log('Drive permission OK: ' + folderName);
+}

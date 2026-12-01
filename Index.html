@@ -560,6 +560,37 @@
 </div>
 
 
+<!-- ==========================================
+     EMPLOYEE SHUTTLE - BOOKING BANNER
+========================================== -->
+
+<section
+  id="bookingBannerSection"
+  style="
+    display:none;
+    width:100%;
+    margin-bottom:20px;
+    overflow:hidden;
+    border-radius:12px;
+    background:#F1F5F9;
+  "
+>
+  <img
+    id="bookingBannerImage"
+    src=""
+    alt="ประกาศ Banner"
+    style="
+      display:block;
+      width:100%;
+      height:auto;
+      max-height:350px;
+      object-fit:cover;
+      border-radius:12px;
+    "
+  >
+</section>
+
+
 <!-- ส่วนแสดงประกาศข่าวสาร -->
 <section
   id="bookingAnnouncementSection"
@@ -1216,9 +1247,62 @@ function escapeHtml(value) {
   });
 }
 
-
-
 // โหลดประกาศข่าวสารสำหรับผู้จอง
+
+
+// ==========================================
+// EMPLOYEE SHUTTLE - LOAD BOOKING BANNER
+// ==========================================
+
+function loadBookingBanner() {
+
+  const section = document.getElementById(
+    'bookingBannerSection'
+  );
+
+  const image = document.getElementById(
+    'bookingBannerImage'
+  );
+
+  if (!section || !image) return;
+
+  // ซ่อน Banner ไว้ก่อนระหว่างโหลดข้อมูล
+  section.style.display = 'none';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (
+        !result ||
+        !result.success ||
+        !result.banner ||
+        !result.banner.imageUrl
+      ) {
+        section.style.display = 'none';
+        return;
+      }
+
+      image.onload = function() {
+        section.style.display = 'block';
+      };
+
+      image.onerror = function() {
+        section.style.display = 'none';
+      };
+
+      image.src = result.banner.imageUrl;
+
+    })
+    .withFailureHandler(function(error) {
+
+      console.error('โหลด Banner ไม่สำเร็จ:', error);
+
+      section.style.display = 'none';
+
+    })
+    .getBookingBanner();
+
+}
 
 
 function loadBookingAnnouncement() {
@@ -1523,6 +1607,8 @@ loadWeeklyTripCalendar();
 // END WEEKLY TRIP CALENDAR
 // ==========================================
 
+// โหลด Banner ทันทีเมื่อเปิดหน้าจอง
+loadBookingBanner();
 
 // โหลดประกาศทันทีเมื่อเปิดหน้าจอง
 loadBookingAnnouncement();
