@@ -97,6 +97,129 @@
   background: #e5f5eb;
   color: #176b38;
 }
+
+
+/* =====================================
+   UI/UX ปรับปรุงหน้าเข้าสู่ระบบ Admin
+===================================== */
+
+body {
+  background: #f1f5f9;
+  color: #263445;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* กล่องเข้าสู่ระบบ */
+.container {
+  width: 100%;
+  max-width: 430px;
+  margin: 20px auto;
+  padding: 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.07);
+}
+
+/* หัวข้อ */
+h2 {
+  color: #17365d;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+/* คำอธิบาย */
+.subtitle {
+  color: #64748b;
+  line-height: 1.7;
+}
+
+/* ป้ายกำกับ */
+label {
+  color: #34495e;
+  font-weight: 700;
+}
+
+/* ช่องกรอกข้อมูล */
+input {
+  min-height: 48px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  color: #263445;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input:focus {
+  outline: none;
+  border-color: #2f80ed;
+  box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.10);
+}
+
+/* ปุ่มเข้าสู่ระบบ */
+button {
+  min-height: 49px;
+  border-radius: 10px;
+  background: #1769aa;
+  box-shadow: 0 3px 8px rgba(23, 105, 170, 0.16);
+  transition: filter 0.2s, box-shadow 0.2s;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(0.94);
+  box-shadow: 0 5px 12px rgba(23, 105, 170, 0.18);
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* ลิงก์กลับ */
+.back {
+  color: #1769aa;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+/* ข้อความแจ้งเตือน */
+#message {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+}
+
+/* มือถือ */
+@media (max-width: 480px) {
+  body {
+    padding: 14px;
+  }
+
+  .container {
+    margin: 10px auto;
+    padding: 23px 19px;
+    border-radius: 13px;
+  }
+
+  h2 {
+    font-size: 21px;
+  }
+
+  .subtitle {
+    margin-bottom: 22px;
+  }
+
+  input {
+    font-size: 16px;
+  }
+}
+
+
   </style>
 </head>
 

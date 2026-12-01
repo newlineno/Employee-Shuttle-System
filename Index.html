@@ -304,6 +304,123 @@
   font-size: 14px;
 }
 
+
+/* =====================================
+   UI/UX ปรับปรุงหน้าจองรถ
+   Modern Corporate Style
+===================================== */
+
+/* กล่องหลัก */
+.container {
+  border: 1px solid #e5eaf0;
+  box-shadow: 0 6px 24px rgba(23, 54, 93, 0.07);
+}
+
+/* หัวข้อระบบ */
+.header h2 {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.header p {
+  line-height: 1.6;
+}
+
+/* หัวข้อแต่ละส่วน */
+.section-title {
+  font-size: 16px;
+  line-height: 1.5;
+  padding-bottom: 11px;
+  border-bottom: 2px solid #e8edf3;
+}
+
+/* ช่องกรอกข้อมูล */
+input,
+select,
+textarea {
+  min-height: 46px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* เมื่อเลือกช่องกรอกข้อมูล */
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #238653;
+  box-shadow: 0 0 0 3px rgba(35, 134, 83, 0.10);
+}
+
+/* ปุ่มทั่วไป */
+button {
+  min-height: 44px;
+  border-radius: 10px;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+/* ปุ่มยืนยันการจอง */
+#submitButton {
+  min-height: 50px;
+  font-size: 16px;
+  box-shadow: 0 3px 8px rgba(23, 107, 69, 0.16);
+}
+
+/* กล่องข้อมูลรอบรถ */
+.trip-info {
+  border: 1px solid #d9eadf;
+  border-radius: 10px;
+  line-height: 1.8;
+}
+
+/* กล่องผู้ร่วมเดินทาง */
+.passenger-list {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.passenger-card {
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+}
+
+/* ปรับหน้าจอมือถือ */
+@media (max-width: 480px) {
+  body {
+    padding: 10px;
+  }
+
+  .container {
+    margin: 8px auto;
+    padding: 17px;
+    border-radius: 14px;
+  }
+
+  .header {
+    margin-bottom: 20px;
+  }
+
+  .header h2 {
+    font-size: 21px;
+  }
+
+  .section-title {
+    margin-top: 20px;
+    font-size: 15px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .passenger-list {
+    padding: 12px;
+  }
+}
+
+
   </style>
 </head>
 

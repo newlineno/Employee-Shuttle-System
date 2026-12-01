@@ -108,6 +108,179 @@
     .logout {
       background: #c62828;
     }
+
+
+/* =====================================
+   UI/UX ปรับปรุงหน้า Admin Dashboard
+   Modern Corporate Style
+===================================== */
+
+/* พื้นหลังและระยะห่าง */
+body {
+  background: #f1f5f9;
+  color: #263445;
+  line-height: 1.6;
+}
+
+/* แถบหัวระบบ */
+.header {
+  padding: 18px 24px;
+  box-shadow: 0 2px 10px rgba(23, 54, 93, 0.12);
+}
+
+.header h2 {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+/* พื้นที่เนื้อหา */
+.container {
+  max-width: 1160px;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+/* การ์ดแต่ละส่วน */
+.welcome {
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+  margin-bottom: 20px;
+}
+
+/* คำอธิบายใต้หัวข้อ */
+.welcome > p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* ช่องกรอกข้อมูล */
+.welcome input:not([type="hidden"]),
+.welcome select,
+.welcome textarea {
+  max-width: 100%;
+  min-height: 43px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  color: #263445;
+  background: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* เมื่อเลือกช่องกรอก */
+.welcome input:focus,
+.welcome select:focus,
+.welcome textarea:focus {
+  outline: none;
+  border-color: #2f80ed;
+  box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.10);
+}
+
+/* ป้ายกำกับ */
+.welcome label {
+  display: inline-block;
+  margin-bottom: 5px;
+  color: #34495e;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ปุ่มทุกประเภท */
+.welcome button,
+.header button {
+  min-height: 40px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: filter 0.2s, box-shadow 0.2s;
+}
+
+.welcome button:hover,
+.header button:hover {
+  filter: brightness(0.94);
+}
+
+/* การ์ดเมนู */
+.menu {
+  gap: 18px;
+}
+
+.menu-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.menu-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+/* กล่องรายการและข้อความที่โหลดมา */
+.welcome [id$="List"],
+.welcome [id$="Announcement"] {
+  overflow-wrap: anywhere;
+}
+
+/* ปรับหน้าจอมือถือ */
+@media (max-width: 600px) {
+  .header {
+    padding: 15px;
+    align-items: flex-start;
+  }
+
+  .header h2 {
+    font-size: 18px;
+  }
+
+  .container {
+    margin: 14px auto;
+    padding: 0 10px;
+  }
+
+  .welcome {
+    padding: 16px;
+    border-radius: 11px;
+    margin-bottom: 14px;
+  }
+
+  .welcome > h2 {
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  .welcome h3 {
+    font-size: 15px;
+  }
+
+  .welcome input:not([type="hidden"]),
+  .welcome select,
+  .welcome textarea {
+    font-size: 16px;
+  }
+
+  .welcome button {
+    max-width: 100%;
+  }
+
+  .menu {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .menu-item {
+    padding: 18px;
+  }
+}
+
+
   </style>
 </head>
 

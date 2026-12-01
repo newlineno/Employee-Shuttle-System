@@ -173,178 +173,436 @@
       display: none;
     }
     
-/* ==================================
-   ระบบมอบหมายรถ
-================================== */
+    /* ==================================
+      ระบบมอบหมายรถ
+    ================================== */
 
-.assignment-section {
-  border: 1px solid #dce5ef;
-  border-radius: 10px;
-  padding: 18px;
-  margin-top: 15px;
-}
+    .assignment-section {
+      border: 1px solid #dce5ef;
+      border-radius: 10px;
+      padding: 18px;
+      margin-top: 15px;
+    }
 
-.assignment-form {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
+    .assignment-form {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
 
-.assignment-form label {
-  display: block;
-  font-weight: bold;
-  margin-bottom: 5px;
-}
+    .assignment-form label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
 
-.assignment-form input,
-.assignment-form select,
-.assignment-form textarea {
-  width: 100%;
-  padding: 11px;
-  border: 1px solid #ccd3df;
-  border-radius: 8px;
-  font-size: 15px;
-  margin-top: 5px;
-}
+    .assignment-form input,
+    .assignment-form select,
+    .assignment-form textarea {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #ccd3df;
+      border-radius: 8px;
+      font-size: 15px;
+      margin-top: 5px;
+    }
 
-.assignment-form textarea {
-  min-height: 75px;
-  resize: vertical;
-}
+    .assignment-form textarea {
+      min-height: 75px;
+      resize: vertical;
+    }
 
-.full-width {
-  grid-column: 1 / -1;
-}
+    .full-width {
+      grid-column: 1 / -1;
+    }
 
-.assignment-btn {
-  background: #1769aa;
-  color: white;
-  margin: 5px 4px 5px 0;
-}
+    .assignment-btn {
+      background: #1769aa;
+      color: white;
+      margin: 5px 4px 5px 0;
+    }
 
-.edit-btn {
-  background: #f0ad4e;
-  color: #222;
-}
+    .edit-btn {
+      background: #f0ad4e;
+      color: #222;
+    }
 
-.cancel-btn {
-  background: #d9534f;
-  color: white;
-}
+    .cancel-btn {
+      background: #d9534f;
+      color: white;
+    }
 
-.assignment-card {
-  border: 1px solid #dce5ef;
-  border-radius: 10px;
-  padding: 15px;
-  margin: 12px 0;
-  background: #fff;
-}
+    .assignment-card {
+      border: 1px solid #dce5ef;
+      border-radius: 10px;
+      padding: 15px;
+      margin: 12px 0;
+      background: #fff;
+    }
 
-.assignment-card h3 {
-  color: #17365d;
-  margin: 0 0 10px;
-}
+    .assignment-card h3 {
+      color: #17365d;
+      margin: 0 0 10px;
+    }
 
-.assignment-status {
-  display: inline-block;
-  padding: 5px 10px;
-  border-radius: 15px;
-  background: #d9ead3;
-  color: #274e13;
-  font-size: 13px;
-  margin-top: 8px;
-}
+    .assignment-status {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 15px;
+      background: #d9ead3;
+      color: #274e13;
+      font-size: 13px;
+      margin-top: 8px;
+    }
 
-.assignment-message {
-  margin-top: 12px;
-  font-size: 14px;
-  color: #c0392b;
-}
-
-
-/* ปรับขนาดปุ่มเผยแพร่ประกาศ */
-#driverAnnouncementSection .primary {
-  width: auto;
-  padding: 8px 13px;
-  font-size: 13px;
-}
-
-/* ปรับแบบฟอร์มเพิ่มรอบรถใหม่ */
-#driverScheduleForm label {
-  display: block;
-  font-weight: bold;
-  margin-top: 5px;
-  margin-bottom: 4px;
-}
-
-#driverScheduleForm input,
-#driverScheduleForm select,
-#driverScheduleForm textarea {
-  display: block;
-  width: 100%;
-  padding: 11px;
-  margin: 5px 0 12px;
-  border: 1px solid #ccd3df;
-  border-radius: 8px;
-  font-size: 15px;
-  box-sizing: border-box;
-}
-
-/* ให้ช่องเลือกมีขนาดอ่านง่ายและสม่ำเสมอ */
-#driverScheduleForm select {
-  min-height: 43px;
-}
+    .assignment-message {
+      margin-top: 12px;
+      font-size: 14px;
+      color: #c0392b;
+    }
 
 
-@media (max-width: 600px) {
-  .assignment-form {
-    grid-template-columns: 1fr;
-  }
+    /* ปรับขนาดปุ่มเผยแพร่ประกาศ */
+    #driverAnnouncementSection .primary {
+      width: auto;
+      padding: 8px 13px;
+      font-size: 13px;
+    }
 
-  .full-width {
-    grid-column: auto;
-  }
-}
+    /* ปรับแบบฟอร์มเพิ่มรอบรถใหม่ */
+    #driverScheduleForm label {
+      display: block;
+      font-weight: bold;
+      margin-top: 5px;
+      margin-bottom: 4px;
+    }
 
+    #driverScheduleForm input,
+    #driverScheduleForm select,
+    #driverScheduleForm textarea {
+      display: block;
+      width: 100%;
+      padding: 11px;
+      margin: 5px 0 12px;
+      border: 1px solid #ccd3df;
+      border-radius: 8px;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+
+    /* ให้ช่องเลือกมีขนาดอ่านง่ายและสม่ำเสมอ */
+    #driverScheduleForm select {
+      min-height: 43px;
+    }
 
 
     @media (max-width: 600px) {
-      .info-grid {
+      .assignment-form {
         grid-template-columns: 1fr;
       }
 
-      .header h1 {
-        font-size: 20px;
+      .full-width {
+        grid-column: auto;
       }
     }
 
-    /* ปรับหัวข้อหลักและหัวข้อย่อยในหน้าคนขับ */
-#dashboardSection .panel > h2 {
-  font-size: 21px;
-  font-weight: 700;
-  color: #17365d;
-  border-left: 3px solid #1769aa;
-  padding-left: 9px;
-  margin-bottom: 16px;
-}
 
-#dashboardSection .assignment-section > h3 {
-  font-size: 19px;
-  font-weight: 700;
-  color: #17365d;
-  border-left: 3px solid #7b9bbd;
-  padding-left: 9px;
-  margin-bottom: 12px;
-}
 
-#driverScheduleFormTitle {
-  font-size: 21px;
-  font-weight: 700;
-  color: #17365d;
-  border-left: 3px solid #1769aa;
-  padding-left: 9px;
-  margin-bottom: 14px;
-}
+        @media (max-width: 600px) {
+          .info-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .header h1 {
+            font-size: 20px;
+          }
+        }
+
+        /* ปรับหัวข้อหลักและหัวข้อย่อยในหน้าคนขับ */
+    #dashboardSection .panel > h2 {
+      font-size: 21px;
+      font-weight: 700;
+      color: #17365d;
+      border-left: 3px solid #1769aa;
+      padding-left: 9px;
+      margin-bottom: 16px;
+    }
+
+    #dashboardSection .assignment-section > h3 {
+      font-size: 19px;
+      font-weight: 700;
+      color: #17365d;
+      border-left: 3px solid #7b9bbd;
+      padding-left: 9px;
+      margin-bottom: 12px;
+    }
+
+    #driverScheduleFormTitle {
+      font-size: 21px;
+      font-weight: 700;
+      color: #17365d;
+      border-left: 3px solid #1769aa;
+      padding-left: 9px;
+      margin-bottom: 14px;
+    }
+
+
+    /* =====================================
+      UI/UX ปรับปรุงหน้าคนขับรถ
+      Modern Corporate Style
+    ===================================== */
+
+    /* พื้นหลังและตัวอักษร */
+    body {
+      background: #f1f5f9;
+      color: #263445;
+      line-height: 1.6;
+    }
+
+    /* แถบหัวระบบ */
+    .header {
+      padding: 20px 24px;
+      box-shadow: 0 2px 10px rgba(23, 54, 93, 0.12);
+    }
+
+    .header h1 {
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    /* พื้นที่เนื้อหา */
+    .container {
+      max-width: 1160px;
+    }
+
+    /* กล่องเนื้อหา */
+    .panel {
+      border: 1px solid #e2e8f0;
+      border-radius: 13px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    /* กล่องเข้าสู่ระบบ */
+    .login-box {
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 6px 24px rgba(23, 54, 93, 0.07);
+    }
+
+    /* ช่องกรอกข้อมูล */
+    .panel input,
+    .panel select,
+    .panel textarea {
+      max-width: 100%;
+      min-height: 43px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      color: #263445;
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .panel input:focus,
+    .panel select:focus,
+    .panel textarea:focus {
+      outline: none;
+      border-color: #2f80ed;
+      box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.10);
+    }
+
+    /* ปุ่ม */
+    button {
+      min-height: 42px;
+      border-radius: 9px;
+      font-weight: 600;
+      transition: filter 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      filter: brightness(0.95);
+    }
+
+    /* ปุ่มหลัก */
+    .primary,
+    .assignment-btn {
+      box-shadow: 0 2px 6px rgba(23, 105, 170, 0.12);
+    }
+
+    /* กล่องข้อมูลเที่ยวรถ */
+    .trip-card {
+      border: 1px solid #dce5ef;
+      border-radius: 13px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .trip-head {
+      background: #edf3f9;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .trip-head h3 {
+      line-height: 1.5;
+    }
+
+    /* ข้อมูลภายในเที่ยวรถ */
+    .trip-body {
+      padding: 18px;
+    }
+
+    .info-grid {
+      gap: 13px;
+    }
+
+    .info {
+      border: 1px solid #edf0f4;
+      border-radius: 9px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* เส้นทาง */
+    .route {
+      border: 1px solid #e2eaf3;
+      border-radius: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    /* รายชื่อผู้โดยสาร */
+    .passenger {
+      padding: 16px 4px;
+      line-height: 1.7;
+    }
+
+    .passenger strong {
+      color: #17365d;
+    }
+
+    /* จำนวนผู้โดยสาร */
+    .count {
+      font-weight: 700;
+    }
+
+    /* กล่องมอบหมายรถ */
+    .assignment-section {
+      border: 1px solid #dce5ef;
+      border-radius: 12px;
+      background: #fbfcfe;
+      padding: 20px;
+    }
+
+    .assignment-form {
+      gap: 15px;
+    }
+
+    .assignment-card {
+      border: 1px solid #dce5ef;
+      border-radius: 11px;
+      box-shadow: 0 2px 7px rgba(15, 23, 42, 0.035);
+      overflow-wrap: anywhere;
+    }
+
+    .assignment-status {
+      font-weight: 700;
+    }
+
+    /* แบบฟอร์มจัดการรอบรถ */
+    #driverScheduleForm {
+      padding: 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      background: #fbfcfe;
+    }
+
+    #driverScheduleForm input,
+    #driverScheduleForm select,
+    #driverScheduleForm textarea {
+      background: #fff;
+    }
+
+    /* ข้อความแจ้งเตือน */
+    .message,
+    .assignment-message {
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* ปรับหน้าจอมือถือ */
+    @media (max-width: 600px) {
+      .header {
+        padding: 16px;
+      }
+
+      .header h1 {
+        font-size: 19px;
+        line-height: 1.5;
+      }
+
+      .container {
+        margin: 14px auto;
+        padding: 0 10px;
+      }
+
+      .panel {
+        padding: 16px;
+        margin-bottom: 14px;
+        border-radius: 11px;
+      }
+
+      #dashboardSection .panel > h2,
+      #driverScheduleFormTitle {
+        font-size: 18px;
+        line-height: 1.5;
+      }
+
+      #dashboardSection .assignment-section > h3 {
+        font-size: 16px;
+      }
+
+      .trip-card {
+        margin: 12px 0;
+      }
+
+      .trip-head,
+      .trip-body {
+        padding: 13px;
+      }
+
+      .info-grid {
+        grid-template-columns: 1fr;
+        gap: 9px;
+      }
+
+      .assignment-section {
+        padding: 13px;
+      }
+
+      .assignment-form {
+        grid-template-columns: 1fr;
+      }
+
+      .assignment-card {
+        padding: 13px;
+      }
+
+      .assignment-btn,
+      .edit-btn,
+      .cancel-btn,
+      .refresh,
+      .logout {
+        margin: 4px 3px 4px 0;
+      }
+
+      #driverScheduleForm {
+        padding: 12px;
+      }
+
+      #driverScheduleForm input,
+      #driverScheduleForm select,
+      #driverScheduleForm textarea {
+        font-size: 16px;
+      }
+    }
+
+
   </style>
 </head>
 
