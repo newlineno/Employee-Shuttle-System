@@ -1214,6 +1214,200 @@
       }
     }
 
+    /* =========================================
+      ROUTE AREA MODAL
+    ========================================= */
+
+    #adminRouteAreaModal[hidden] {
+      display: none !important;
+    }
+
+    .route-area-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .route-area-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(13, 32, 56, .62);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    .route-area-modal-panel {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .24);
+      animation: routeModalEnter .22s ease-out;
+    }
+
+    @keyframes routeModalEnter {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .route-area-modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .route-area-modal-label {
+      display: inline-block;
+      margin-bottom: 8px;
+      color: #2589E8;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+    }
+
+    .route-area-modal-header h3 {
+      margin: 0;
+      color: #1D3553;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .route-area-modal-header p {
+      margin: 7px 0 0;
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .route-area-modal-close {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 10px;
+      background: #F1F5F9;
+      color: #64748B;
+      font-size: 24px;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .route-area-modal-close:hover {
+      background: #E2E8F0;
+      color: #1E293B;
+    }
+
+    .route-area-modal-body label {
+      display: block;
+      margin-bottom: 9px;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .route-area-modal-body input {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      outline: none;
+      background: #F8FAFC;
+      color: #1E293B;
+      font-size: 15px;
+      transition: .2s;
+    }
+
+    .route-area-modal-body input:focus {
+      border-color: #2589E8;
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(37, 137, 232, .12);
+    }
+
+    .route-area-modal-error {
+      min-height: 18px;
+      margin: 8px 0 0;
+      color: #DC2626;
+      font-size: 12px;
+    }
+
+    .route-area-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .route-area-modal-actions button {
+      min-height: 42px;
+      padding: 0 18px;
+      border: none;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .route-area-modal-cancel {
+      background: #F1F5F9;
+      color: #475569;
+    }
+
+    .route-area-modal-cancel:hover {
+      background: #E2E8F0;
+    }
+
+    .route-area-modal-save {
+      background: linear-gradient(135deg, #2589E8, #1768C5);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 137, 232, .22);
+    }
+
+    .route-area-modal-save:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(37, 137, 232, .30);
+    }
+
+    @media (max-width: 600px) {
+      .route-area-modal {
+        padding: 14px;
+      }
+
+      .route-area-modal-panel {
+        padding: 22px 18px;
+        border-radius: 17px;
+      }
+
+      .route-area-modal-header h3 {
+        font-size: 20px;
+      }
+
+      .route-area-modal-actions {
+        flex-direction: column-reverse;
+      }
+
+      .route-area-modal-actions button {
+        width: 100%;
+        min-height: 46px;
+      }
+    }
+
 
   </style>
 
@@ -2052,6 +2246,84 @@
     </div>
 
   </div>
+
+
+  <!-- หน้าต่างเพิ่ม / แก้ไขพื้นที่ -->
+  <div id="adminRouteAreaModal" class="route-area-modal" hidden>
+
+    <div
+      class="route-area-modal-backdrop"
+      onclick="closeAdminRouteAreaModal()"
+    ></div>
+
+    <div
+      class="route-area-modal-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="adminRouteAreaModalTitle"
+    >
+
+      <div class="route-area-modal-header">
+        <div>
+          <span class="route-area-modal-label">ROUTE MANAGEMENT</span>
+          <h3 id="adminRouteAreaModalTitle">เพิ่มพื้นที่</h3>
+          <p id="adminRouteAreaModalDescription">
+            กรอกชื่อพื้นที่ที่ต้องการเพิ่มในเส้นทาง
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="route-area-modal-close"
+          onclick="closeAdminRouteAreaModal()"
+          aria-label="ปิดหน้าต่าง"
+        >×</button>
+      </div>
+
+      <div class="route-area-modal-body">
+
+        <label for="adminRouteAreaNameInput">
+          ชื่อพื้นที่
+        </label>
+
+        <input
+          type="text"
+          id="adminRouteAreaNameInput"
+          maxlength="100"
+          placeholder="ตัวอย่าง ลำปาง"
+          autocomplete="off"
+        >
+
+        <p
+          id="adminRouteAreaModalError"
+          class="route-area-modal-error"
+        ></p>
+
+      </div>
+
+      <div class="route-area-modal-actions">
+
+        <button
+          type="button"
+          class="route-area-modal-cancel"
+          onclick="closeAdminRouteAreaModal()"
+        >
+          ยกเลิก
+        </button>
+
+        <button
+          type="button"
+          class="route-area-modal-save"
+          onclick="saveAdminRouteAreaModal()"
+        >
+          บันทึกพื้นที่
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+
 
   <!-- ปุ่มควบคุม -->
   <div class="route-manager-save">
@@ -4248,21 +4520,121 @@ document.getElementById('tripScheduleForm')
 
   });
 
-    /* ==========================================
-      ADMIN ROUTE SETTINGS
-      ROUTE MANAGER — LIST EDITOR
-    ========================================== */
+      /* ==========================================
+        ADMIN ROUTE SETTINGS
+        ROUTE MANAGER — LIST EDITOR
+      ========================================== */
 
-    let adminOutboundRouteAreas = [];
-    let adminInboundRouteAreas = [];
+      let adminOutboundRouteAreas = [];
+      let adminInboundRouteAreas = [];
 
+      let adminRouteAreaModalDirection = null;
+      let adminRouteAreaModalIndex = -1;
 
-    // ดึงรายการตามทิศทาง
-    function getAdminRouteAreaList(direction) {
-      return direction === 'outbound'
-        ? adminOutboundRouteAreas
-        : adminInboundRouteAreas;
+      // ดึงรายการตามทิศทาง
+      function getAdminRouteAreaList(direction) {
+        return direction === 'outbound'
+          ? adminOutboundRouteAreas
+          : adminInboundRouteAreas;
+      }
+
+      
+  function openAdminRouteAreaModal(direction, index) {
+    const areas = getAdminRouteAreaList(direction);
+    const isEdit = index >= 0;
+
+    adminRouteAreaModalDirection = direction;
+    adminRouteAreaModalIndex = index;
+
+    const modal = document.getElementById('adminRouteAreaModal');
+    const title = document.getElementById('adminRouteAreaModalTitle');
+    const description = document.getElementById('adminRouteAreaModalDescription');
+    const input = document.getElementById('adminRouteAreaNameInput');
+    const error = document.getElementById('adminRouteAreaModalError');
+    const saveButton = modal.querySelector('.route-area-modal-save');
+
+    title.textContent = isEdit ? 'แก้ไขพื้นที่' : 'เพิ่มพื้นที่';
+    description.textContent = isEdit
+      ? 'แก้ไขชื่อพื้นที่ในเส้นทาง'
+      : 'กรอกชื่อพื้นที่ที่ต้องการเพิ่มในเส้นทาง';
+
+    input.value = isEdit ? areas[index] : '';
+    error.textContent = '';
+    saveButton.textContent = isEdit ? 'บันทึกการแก้ไข' : 'บันทึกพื้นที่';
+
+    modal.hidden = false;
+
+    input.onkeydown = function(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        saveAdminRouteAreaModal();
+      }
+
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeAdminRouteAreaModal();
+      }
+    };
+
+    setTimeout(function() {
+      input.focus();
+      input.select();
+    }, 50);
+  }
+
+  function closeAdminRouteAreaModal() {
+    const modal = document.getElementById('adminRouteAreaModal');
+
+    modal.hidden = true;
+
+    document.getElementById('adminRouteAreaNameInput').value = '';
+    document.getElementById('adminRouteAreaModalError').textContent = '';
+
+    adminRouteAreaModalDirection = null;
+    adminRouteAreaModalIndex = -1;
+  }
+
+  function saveAdminRouteAreaModal() {
+    const direction = adminRouteAreaModalDirection;
+    const index = adminRouteAreaModalIndex;
+
+    if (!direction) return;
+
+    const areas = getAdminRouteAreaList(direction);
+    const input = document.getElementById('adminRouteAreaNameInput');
+    const error = document.getElementById('adminRouteAreaModalError');
+
+    const name = input.value.trim();
+    const isEdit = index >= 0;
+
+    if (!name) {
+      error.textContent = 'กรุณากรอกชื่อพื้นที่';
+      input.focus();
+      return;
     }
+
+    if (!isEdit && areas.length >= 30) {
+      error.textContent = 'เพิ่มพื้นที่ได้สูงสุด 30 จุดต่อเส้นทาง';
+      return;
+    }
+
+    if (isDuplicateAdminRouteArea(direction, name, index)) {
+      error.textContent = 'มีชื่อพื้นที่นี้อยู่แล้ว กรุณาใช้ชื่ออื่น';
+      input.focus();
+      return;
+    }
+
+    if (isEdit) {
+      areas[index] = name;
+    } else {
+      areas.push(name);
+    }
+
+    renderAdminRouteAreas(direction);
+    syncAdminRouteAreaInputs();
+
+    closeAdminRouteAreaModal();
+  }
 
 
     // บันทึกรายการลง textarea เดิม
@@ -4466,6 +4838,8 @@ function isDuplicateAdminRouteArea(direction, name, ignoreIndex) {
 
 // เพิ่มพื้นที่
 function addAdminRouteArea(direction) {
+  openAdminRouteAreaModal(direction, -1);
+}
 
   const areas = getAdminRouteAreaList(direction);
 
@@ -4500,32 +4874,13 @@ function addAdminRouteArea(direction) {
 
 // แก้ไขชื่อพื้นที่
 function editAdminRouteArea(direction, index) {
-
   const areas = getAdminRouteAreaList(direction);
 
-  const oldName = areas[index];
-
-  const name = prompt('แก้ไขชื่อพื้นที่', oldName);
-
-  if (name === null) return;
-
-  const cleaned = name.trim();
-
-  if (!cleaned) {
-    alert('กรุณากรอกชื่อพื้นที่');
+  if (!Number.isInteger(index) || index < 0 || index >= areas.length) {
     return;
   }
 
-  if (isDuplicateAdminRouteArea(direction, cleaned, index)) {
-    alert('มีชื่อพื้นที่นี้อยู่แล้ว');
-    return;
-  }
-
-  areas[index] = cleaned;
-
-  renderAdminRouteAreas(direction);
-  syncAdminRouteAreaInputs();
-
+  openAdminRouteAreaModal(direction, index);
 }
 
 
