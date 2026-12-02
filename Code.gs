@@ -45,10 +45,13 @@ function setupDatabase() {
     ],
 
     'จุดขึ้น-ลง': [
-      'รหัสจุด', 'ชื่อจุด', 'จังหวัด/พื้นที่',
-      'รายละเอียดเพิ่มเติม', 'สถานะ'
+      'รหัสจุด',
+      'ชื่อจุด',
+      'จังหวัด/พื้นที่',
+      'รายละเอียดเพิ่มเติม',
+      'สถานะ',
+      'ทิศทาง'
     ],
-
     'รอบเดินรถ': [
       'รหัสรอบ', 'วันประจำสัปดาห์', 'ชื่อวัน',
       'ชื่อรอบ', 'ทิศทาง', 'จุดเริ่มต้น',
@@ -130,6 +133,46 @@ function setupDatabase() {
       .setBackground('#D9EAD3')
       .setWrap(true);
   });
+
+      // =====================================
+  // MIGRATE PICKUP / DROPOFF DIRECTIONS
+  // =====================================
+
+  const pickupSheet = ss.getSheetByName('จุดขึ้น-ลง');
+
+  if (pickupSheet) {
+    const lastColumn = pickupSheet.getLastColumn();
+
+    const headers = lastColumn > 0
+      ? pickupSheet.getRange(1, 1, 1, lastColumn)
+          .getValues()[0]
+          .map(value => String(value).trim())
+      : [];
+
+    if (!headers.includes('ทิศทาง')) {
+      const directionColumn = lastColumn + 1;
+
+      pickupSheet.getRange(1, directionColumn)
+        .setValue('ทิศทาง')
+        .setFontWeight('bold')
+        .setBackground('#D9EAD3')
+        .setWrap(true);
+
+      const lastRow = pickupSheet.getLastRow();
+
+      // รักษาจุดเดิมให้ยังใช้งานได้ทั้งสองทิศทาง
+      if (lastRow >= 2) {
+        pickupSheet.getRange(
+          2,
+          directionColumn,
+          lastRow - 1,
+          1
+        ).setValue('ทั้งสองทิศทาง');
+      }
+    }
+
+    pickupSheet.setFrozenRows(1);
+  }
 
   // เพิ่มรอบประจำเริ่มต้นเฉพาะกรณีที่ยังไม่มีข้อมูลรอบ
   const tripSheet = ss.getSheetByName('รอบเดินรถ');
@@ -6899,4 +6942,243 @@ function deleteBookingBanner(token) {
 function testBannerDrivePermission() {
   const folderName = DriveApp.getRootFolder().getName();
   Logger.log('Drive permission OK: ' + folderName);
+}
+
+
+// ==========================================
+// PICKUP / DROPOFF POINT MANAGEMENT
+// จัดการจุดขึ้น-ลงโดยแอดมิน
+// ==========================================
+
+// โหลดรายการจุดขึ้น-ลงทั้งหมดสำหรับแอดมิน
+function getAdminPickupPoints(token) {
+  try {
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    const sheet = SpreadsheetApp.getActiveSpreadsheet()
+      .getSheetByName('จุดขึ้น-ลง');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตจุดขึ้น-ลง');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      return { success: true, points: [] };
+    }
+
+    const values = sheet.getRange(
+      2, 1, lastRow - 1, 6
+    ).getDisplayValues();
+
+    const points = values.map(function(row) {
+      return {
+        id: String(row[0] || '').trim(),
+        name: String(row[1] || '').trim(),
+        area: String(row[2] || '').trim(),
+        detail: String(row[3] || '').trim(),
+        status: String(row[4] || '').trim(),
+        direction: String(row[5] || '').trim()
+      };
+    });
+
+    return {
+      success: true,
+      points: points
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
+
+
+// เพิ่มหรือแก้ไขจุดขึ้น-ลง
+function saveAdminPickupPoint(token, data) {
+  try {
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    data = data || {};
+
+    const name = String(data.name || '').trim();
+    const area = String(data.area || '').trim();
+    const detail = String(data.detail || '').trim();
+    const direction = String(data.direction || '').trim();
+    const status = String(data.status || 'เปิดใช้งาน').trim();
+    const id = String(data.id || '').trim();
+
+    if (!name) {
+      throw new Error('กรุณากรอกชื่อจุดขึ้น-ลง');
+    }
+
+    if (!['ขาไป', 'ขากลับ', 'ทั้งสองทิศทาง'].includes(direction)) {
+      throw new Error('กรุณาเลือกทิศทางให้ถูกต้อง');
+    }
+
+    if (!['เปิดใช้งาน', 'ปิดใช้งาน'].includes(status)) {
+      throw new Error('สถานะไม่ถูกต้อง');
+    }
+
+    const sheet = SpreadsheetApp.getActiveSpreadsheet()
+      .getSheetByName('จุดขึ้น-ลง');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตจุดขึ้น-ลง');
+    }
+
+    if (sheet.getLastColumn() < 6) {
+      throw new Error('ไม่พบคอลัมน์ทิศทาง กรุณาตรวจสอบการตั้งค่าฐานข้อมูล');
+    }
+
+    const lastRow = sheet.getLastRow();
+    const rows = lastRow >= 2
+      ? sheet.getRange(2, 1, lastRow - 1, 6).getValues()
+      : [];
+
+    // ป้องกันชื่อจุดซ้ำในทิศทางเดียวกัน
+    const duplicate = rows.some(function(row) {
+      const sameName =
+        String(row[1] || '').trim().toLowerCase() === name.toLowerCase();
+
+      const sameDirection =
+        String(row[5] || '').trim() === direction;
+
+      const sameId =
+        String(row[0] || '').trim() === id;
+
+      return sameName && sameDirection && !sameId &&
+        String(row[4] || '').trim() === 'เปิดใช้งาน';
+    });
+
+    if (duplicate) {
+      throw new Error('มีชื่อจุดนี้ในทิศทางที่เลือกอยู่แล้ว');
+    }
+
+    let targetRow = 0;
+
+    if (id) {
+      const index = rows.findIndex(function(row) {
+        return String(row[0] || '').trim() === id;
+      });
+
+      if (index === -1) {
+        throw new Error('ไม่พบจุดขึ้น-ลงที่ต้องการแก้ไข');
+      }
+
+      targetRow = index + 2;
+
+    } else {
+      const newId = 'P' + Utilities.getUuid()
+        .replace(/-/g, '')
+        .substring(0, 12)
+        .toUpperCase();
+
+      const newRow = [
+        newId,
+        name,
+        area,
+        detail,
+        status,
+        direction
+      ];
+
+      sheet.appendRow(newRow);
+
+      return {
+        success: true,
+        message: 'เพิ่มจุดขึ้น-ลงเรียบร้อยแล้ว'
+      };
+    }
+
+    sheet.getRange(targetRow, 1, 1, 6).setValues([[
+      id,
+      name,
+      area,
+      detail,
+      status,
+      direction
+    ]]);
+
+    return {
+      success: true,
+      message: 'แก้ไขจุดขึ้น-ลงเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
+
+
+// ลบจุดขึ้น-ลงด้วยการปิดใช้งาน
+// ไม่ลบแถวจริง เพื่อรักษาข้อมูลการจองย้อนหลัง
+function deleteAdminPickupPoint(token, pointId) {
+  try {
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    pointId = String(pointId || '').trim();
+
+    if (!pointId) {
+      throw new Error('ไม่พบรหัสจุดขึ้น-ลง');
+    }
+
+    const sheet = SpreadsheetApp.getActiveSpreadsheet()
+      .getSheetByName('จุดขึ้น-ลง');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตจุดขึ้น-ลง');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      throw new Error('ไม่พบข้อมูลจุดขึ้น-ลง');
+    }
+
+    const ids = sheet.getRange(
+      2, 1, lastRow - 1, 1
+    ).getDisplayValues();
+
+    const index = ids.findIndex(function(row) {
+      return String(row[0] || '').trim() === pointId;
+    });
+
+    if (index === -1) {
+      throw new Error('ไม่พบจุดขึ้น-ลงที่ต้องการลบ');
+    }
+
+    const targetRow = index + 2;
+
+    sheet.getRange(targetRow, 5).setValue('ปิดใช้งาน');
+
+    return {
+      success: true,
+      message: 'ปิดใช้งานจุดขึ้น-ลงเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
 }

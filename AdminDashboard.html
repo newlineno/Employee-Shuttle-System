@@ -1123,6 +1123,118 @@
 
 </section>
 
+    <!-- ===================================== -->
+<!-- จัดการจุดขึ้น-ลง -->
+<!-- ===================================== -->
+
+<section class="welcome" id="adminPickupPointSection">
+
+  <h2>จัดการจุดขึ้น-ลง</h2>
+
+  <p>
+    เพิ่มจุดขึ้น-ลงประจำ แยกตามขาไปและขากลับ
+    จุดพิเศษที่ผู้จองกรอกเองจะไม่ถูกบันทึกในรายการนี้
+  </p>
+
+  <form id="adminPickupPointForm">
+
+    <input type="hidden" id="adminPickupPointId">
+
+    <div style="margin-bottom:12px;">
+      <label for="adminPickupPointName">ชื่อจุดขึ้น-ลง</label>
+      <input
+        type="text"
+        id="adminPickupPointName"
+        required
+        maxlength="100"
+        placeholder="ตัวอย่าง สี่แยกป่าขาม"
+        style="width:100%;margin-top:5px;"
+      >
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label for="adminPickupPointArea">จังหวัด / พื้นที่</label>
+      <input
+        type="text"
+        id="adminPickupPointArea"
+        maxlength="100"
+        placeholder="ตัวอย่าง ลำปาง"
+        style="width:100%;margin-top:5px;"
+      >
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label for="adminPickupPointDetail">รายละเอียดเพิ่มเติม</label>
+      <textarea
+        id="adminPickupPointDetail"
+        maxlength="500"
+        placeholder="รายละเอียดสถานที่หรือจุดสังเกต (ถ้ามี)"
+        style="width:100%;margin-top:5px;"
+      ></textarea>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label for="adminPickupPointDirection">ทิศทาง</label>
+      <select
+        id="adminPickupPointDirection"
+        required
+        style="width:100%;margin-top:5px;"
+      >
+        <option value="ขาไป">ขาไป</option>
+        <option value="ขากลับ">ขากลับ</option>
+        <option value="ทั้งสองทิศทาง">ทั้งสองทิศทาง</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <label for="adminPickupPointStatus">สถานะ</label>
+      <select
+        id="adminPickupPointStatus"
+        required
+        style="width:100%;margin-top:5px;"
+      >
+        <option value="เปิดใช้งาน">เปิดใช้งาน</option>
+        <option value="ปิดใช้งาน">ปิดใช้งาน</option>
+      </select>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="submit" id="saveAdminPickupPointButton">
+        เพิ่มจุดขึ้น-ลง
+      </button>
+
+      <button
+        type="button"
+        onclick="resetAdminPickupPointForm()"
+        style="background:#718096;"
+      >
+        ล้างฟอร์ม
+      </button>
+    </div>
+
+    <p id="adminPickupPointFormMessage"></p>
+
+  </form>
+
+  <hr style="margin:25px 0;">
+
+  <h3>รายการจุดขึ้น-ลงในระบบ</h3>
+
+  <button
+    type="button"
+    onclick="loadAdminPickupPoints()"
+  >
+    รีเฟรชรายการ
+  </button>
+
+  <div
+    id="adminPickupPointList"
+    style="margin-top:15px;"
+  >
+    กดรีเฟรชเพื่อโหลดข้อมูล
+  </div>
+
+</section>
 
     <section class="menu">
 
@@ -1159,17 +1271,31 @@
         </button>
       </div>
 
+      <div class="menu-item">
+        <h3>จุดขึ้น-ลง</h3>
+        <p>เพิ่ม แก้ไข และจัดการจุดขึ้น-ลง แยกตามทิศทางการเดินรถ</p>
+        <button
+          type="button"
+          onclick="
+            document.getElementById('adminPickupPointSection')
+              .scrollIntoView({behavior:'smooth'});
+            loadAdminPickupPoints();
+          "
+        >
+        จัดการจุดขึ้น-ลง
+      </button>
+    </div>
 
-<div class="menu-item">
-  <h3>หน้าคนขับ</h3>
-  <p>เข้าสู่ระบบเพื่อดูรอบรถและรายชื่อผู้โดยสารทั้งหมดของบริษัท</p>
-  <button onclick="openDriverPage()">
-    เข้าสู่หน้าคนขับ
-  </button>
-</div>
+      <div class="menu-item">
+        <h3>หน้าคนขับ</h3>
+        <p>เข้าสู่ระบบเพื่อดูรอบรถและรายชื่อผู้โดยสารทั้งหมดของบริษัท</p>
+        <button onclick="openDriverPage()">
+          เข้าสู่หน้าคนขับ
+        </button>
+      </div>
 
-    </section>
-  </main>
+          </section>
+        </main>
 
   <script>
     const token = sessionStorage.getItem('adminToken');
@@ -3157,6 +3283,300 @@ document.getElementById('tripScheduleForm')
       .saveTripSchedule(token, data);
 
   });
+
+
+/* ==========================================
+   ADMIN PICKUP / DROPOFF POINTS
+========================================== */
+
+// โหลดรายการจุดขึ้น-ลง
+function loadAdminPickupPoints() {
+
+  const list = document.getElementById('adminPickupPointList');
+
+  list.textContent = 'กำลังโหลดข้อมูล...';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        list.textContent = result
+          ? result.message
+          : 'ไม่สามารถโหลดข้อมูลได้';
+        return;
+      }
+
+      list.innerHTML = '';
+
+      if (!result.points || result.points.length === 0) {
+        list.textContent = 'ยังไม่มีจุดขึ้น-ลงในระบบ';
+        return;
+      }
+
+      result.points.forEach(function(point) {
+
+        const card = document.createElement('div');
+
+        card.style.padding = '14px';
+        card.style.marginTop = '10px';
+        card.style.border = '1px solid #E1E9F2';
+        card.style.borderRadius = '12px';
+        card.style.background = '#FAFCFF';
+
+        const title = document.createElement('strong');
+        title.textContent = point.name;
+
+        const direction = document.createElement('p');
+        direction.textContent = 'ทิศทาง: ' + (point.direction || 'ไม่ระบุ');
+
+        const area = document.createElement('p');
+        area.textContent = 'พื้นที่: ' + (point.area || '-');
+
+        const detail = document.createElement('p');
+        detail.textContent = 'รายละเอียด: ' + (point.detail || '-');
+
+        const status = document.createElement('p');
+        status.textContent = 'สถานะ: ' + point.status;
+
+        [direction, area, detail, status].forEach(function(item) {
+          item.style.margin = '4px 0';
+          item.style.fontSize = '13px';
+        });
+
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.textContent = 'แก้ไข';
+        editButton.style.marginTop = '8px';
+
+        editButton.addEventListener('click', function() {
+          editAdminPickupPoint(point);
+        });
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.textContent = 'ปิดใช้งาน';
+        deleteButton.style.marginTop = '8px';
+        deleteButton.style.marginLeft = '8px';
+        deleteButton.style.background = '#D9534F';
+
+        deleteButton.disabled = point.status === 'ปิดใช้งาน';
+
+        deleteButton.addEventListener('click', function() {
+          deleteAdminPickupPoint(point, deleteButton);
+        });
+
+        card.appendChild(title);
+        card.appendChild(direction);
+        card.appendChild(area);
+        card.appendChild(detail);
+        card.appendChild(status);
+        card.appendChild(editButton);
+        card.appendChild(deleteButton);
+
+        list.appendChild(card);
+      });
+
+    })
+    .withFailureHandler(function(error) {
+      list.textContent = 'เกิดข้อผิดพลาด: ' + error.message;
+    })
+    .getAdminPickupPoints(token);
+}
+
+
+// เตรียมข้อมูลเพื่อแก้ไข
+function editAdminPickupPoint(point) {
+
+  document.getElementById('adminPickupPointId').value = point.id;
+  document.getElementById('adminPickupPointName').value = point.name;
+  document.getElementById('adminPickupPointArea').value = point.area;
+  document.getElementById('adminPickupPointDetail').value = point.detail;
+  document.getElementById('adminPickupPointDirection').value =
+    point.direction || 'ทั้งสองทิศทาง';
+  document.getElementById('adminPickupPointStatus').value =
+    point.status || 'เปิดใช้งาน';
+
+  document.getElementById('saveAdminPickupPointButton').textContent =
+    'บันทึกการแก้ไข';
+
+  document.getElementById('adminPickupPointFormMessage').textContent =
+    'กำลังแก้ไขจุด: ' + point.name;
+
+  document.getElementById('adminPickupPointSection')
+    .scrollIntoView({ behavior: 'smooth' });
+}
+
+
+// ล้างฟอร์ม
+function resetAdminPickupPointForm() {
+
+  document.getElementById('adminPickupPointForm').reset();
+
+  document.getElementById('adminPickupPointId').value = '';
+
+  document.getElementById('adminPickupPointDirection').value = 'ขาไป';
+  document.getElementById('adminPickupPointStatus').value = 'เปิดใช้งาน';
+
+  document.getElementById('saveAdminPickupPointButton').textContent =
+    'เพิ่มจุดขึ้น-ลง';
+
+  document.getElementById('adminPickupPointFormMessage').textContent = '';
+}
+
+
+// บันทึกเพิ่มหรือแก้ไข
+document.getElementById('adminPickupPointForm')
+  .addEventListener('submit', function(event) {
+
+    event.preventDefault();
+
+    const button = document.getElementById('saveAdminPickupPointButton');
+    const message = document.getElementById('adminPickupPointFormMessage');
+
+    const data = {
+      id: document.getElementById('adminPickupPointId').value,
+      name: document.getElementById('adminPickupPointName').value.trim(),
+      area: document.getElementById('adminPickupPointArea').value.trim(),
+      detail: document.getElementById('adminPickupPointDetail').value.trim(),
+      direction: document.getElementById('adminPickupPointDirection').value,
+      status: document.getElementById('adminPickupPointStatus').value
+    };
+
+    button.disabled = true;
+    message.textContent = 'กำลังบันทึกข้อมูล...';
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+
+        button.disabled = false;
+
+        if (!result || !result.success) {
+          message.textContent = result
+            ? result.message
+            : 'ไม่สามารถบันทึกข้อมูลได้';
+          return;
+        }
+
+        message.textContent = result.message;
+
+        resetAdminPickupPointForm();
+        loadAdminPickupPoints();
+
+      })
+      .withFailureHandler(function(error) {
+
+        button.disabled = false;
+        message.textContent = 'เกิดข้อผิดพลาด: ' + error.message;
+
+      })
+      .saveAdminPickupPoint(token, data);
+
+  });
+
+
+// ปิดใช้งานจุดขึ้น-ลง
+function deleteAdminPickupPoint(point, button) {
+
+  const confirmed = confirm(
+    'ต้องการปิดใช้งานจุดนี้ใช่หรือไม่?\n\n' +
+    point.name +
+    '\n\nข้อมูลการจองย้อนหลังจะไม่ถูกลบ'
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      button.disabled = false;
+
+      if (!result || !result.success) {
+        alert(result ? result.message : 'ไม่สามารถปิดใช้งานได้');
+        return;
+      }
+
+      alert(result.message);
+      loadAdminPickupPoints();
+
+    })
+    .withFailureHandler(function(error) {
+
+      button.disabled = false;
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+
+    })
+    .deleteAdminPickupPoint(token, point.id);
+}
+
+
+// ==========================================
+// ลบจุดขึ้น-ลงถาวร (เฉพาะผู้ดูแลระบบ)
+// ==========================================
+function deleteAdminPickupPointPermanent(token, pointId) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    // ตรวจสอบสิทธิ์แอดมิน
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('ไม่มีสิทธิ์ลบจุดขึ้น-ลง');
+    }
+
+    pointId = String(pointId || '').trim();
+
+    if (!pointId) {
+      throw new Error('ไม่พบรหัสจุดที่ต้องการลบ');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('จุดขึ้น-ลง');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตจุดขึ้น-ลง');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      throw new Error('ไม่พบรายการจุดขึ้น-ลง');
+    }
+
+    // ค้นหาจากรหัสจุดในคอลัมน์ A
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1)
+      .getValues();
+
+    for (let i = 0; i < ids.length; i++) {
+      if (String(ids[i][0]).trim() === pointId) {
+
+        // ลบแถวจริงออกจากชีต
+        sheet.deleteRow(i + 2);
+
+        return {
+          success: true,
+          message: 'ลบจุดขึ้น-ลงถาวรเรียบร้อยแล้ว'
+        };
+      }
+    }
+
+    throw new Error('ไม่พบจุดนี้ หรืออาจถูกลบไปแล้ว');
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
 
 
 function openDriverPage() {
