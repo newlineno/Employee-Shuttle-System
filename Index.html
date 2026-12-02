@@ -1532,6 +1532,14 @@
   <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
 </select>
 
+
+<select
+  id="pickupOtherArea"
+  style="display:none; margin-top:8px; width:100%;"
+>
+  <option value="">-- เลือกพื้นที่จุดขึ้นรถ --</option>
+</select>
+
 <input
   type="text"
   id="pickupOther"
@@ -1539,9 +1547,18 @@
   style="display:none; margin-top:8px;"
 >
 
+
 <label>จุดลงรถ</label>
 <select id="dropoff" required>
   <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
+</select>
+
+
+<select
+  id="dropoffOtherArea"
+  style="display:none; margin-top:8px; width:100%;"
+>
+  <option value="">-- เลือกพื้นที่จุดลงรถ --</option>
 </select>
 
 <input
@@ -1550,6 +1567,7 @@
   placeholder="กรอกสถานที่ลงรถ"
   style="display:none; margin-top:8px;"
 >
+
       <label>หมายเหตุเพิ่มเติม (ถ้ามี)</label>
       <textarea id="note"
         placeholder="กรอกหมายเหตุเพิ่มเติม"></textarea>
@@ -1617,6 +1635,9 @@ const dropoffSelect = document.getElementById('dropoff');
 const pickupOther = document.getElementById('pickupOther');
 const dropoffOther = document.getElementById('dropoffOther');
 
+const pickupOtherArea = document.getElementById('pickupOtherArea');
+const dropoffOtherArea = document.getElementById('dropoffOtherArea');
+
 const OTHER_LOCATION_VALUE = '__OTHER__';
 
 let bookingPickupPoints = [];
@@ -1658,7 +1679,17 @@ function loadBookingPickupPoints() {
 
 
 // เติมรายการจุดลงใน Dropdown
-function fillBookingPointSelect(selectElement, area, placeholder) {
+
+// เปรียบเทียบชื่อพื้นที่
+function normalizeBookingArea(area) {
+  return String(area || '')
+    .trim()
+    .toLowerCase();
+}
+
+
+// สร้างรายการพื้นที่สำหรับช่องสถานที่อื่น ๆ
+function fillOtherAreaSelect(selectElement, areas, placeholder) {
   selectElement.innerHTML = '';
 
   const firstOption = document.createElement('option');
@@ -1666,77 +1697,267 @@ function fillBookingPointSelect(selectElement, area, placeholder) {
   firstOption.textContent = placeholder;
   selectElement.appendChild(firstOption);
 
-  const normalizedArea = String(area || '')
-    .trim()
-    .toLowerCase();
-
-  const filteredPoints = bookingPickupPoints.filter(function(point) {
-    return String(point.area || '')
-      .trim()
-      .toLowerCase() === normalizedArea;
-  });
-
-  filteredPoints.forEach(function(point) {
+  // เพิ่มพื้นที่ตามลำดับเส้นทาง
+  areas.forEach(function(area) {
     const option = document.createElement('option');
 
-    option.value = point.name;
-    option.textContent = point.detail
-      ? point.name + ' - ' + point.detail
-      : point.name;
+    option.value = area;
+    option.textContent = area;
 
     selectElement.appendChild(option);
   });
-
-  const otherOption = document.createElement('option');
-  otherOption.value = OTHER_LOCATION_VALUE;
-  otherOption.textContent = 'สถานที่อื่น ๆ';
-  selectElement.appendChild(otherOption);
 }
 
 
-// กรองจุดขึ้นและจุดลงตามต้นทางและปลายทางของรอบรถ
-function updateBookingPointOptions(trip) {
+// สร้างรายการจุดขึ้นรถตามเส้นทาง
+function fillPickupPoints(trip) {
+  pickupSelect.innerHTML = '';
+
+  const firstOption = document.createElement('option');
+  firstOption.value = '';
+  firstOption.textContent = '-- เลือกจุดขึ้นรถ --';
+  pickupSelect.appendChild(firstOption);
+
+  // พื้นที่ทั้งหมดที่รถวิ่งผ่าน
+  const routeAreas = trip.routeAreas || [
+    trip.start,
+    trip.destination
+  ];
+
+  // ไม่ให้ขึ้นรถที่พื้นที่ปลายทาง
+  const pickupAreas = routeAreas.slice(0, -1);
+
+  // วนแสดงจุดขึ้นรถทีละพื้นที่ตามลำดับเส้นทาง
+  pickupAreas.forEach(function(area) {
+
+    const filteredPoints = bookingPickupPoints.filter(function(point) {
+      return normalizeBookingArea(point.area) ===
+        normalizeBookingArea(area);
+    });
+
+    filteredPoints.forEach(function(point) {
+      const option = document.createElement('option');
+
+      // ใช้รหัสจุดเป็นค่าอ้างอิง
+      option.value = point.id || point.name;
+
+      // แสดงชื่อจุดและพื้นที่
+      option.textContent = point.detail
+        ? point.name + ' - ' + point.detail + ' (' + area + ')'
+        : point.name + ' (' + area + ')';
+
+      // เก็บชื่อและพื้นที่ไว้ใช้ตอนส่งข้อมูล
+      option.dataset.name = point.name;
+      option.dataset.area = point.area;
+
+      pickupSelect.appendChild(option);
+    });
+
+  });
+
+  // เพิ่มตัวเลือกสถานที่อื่น ๆ
+  const otherOption = document.createElement('option');
+  otherOption.value = OTHER_LOCATION_VALUE;
+  otherOption.textContent = 'สถานที่อื่น ๆ';
+  pickupSelect.appendChild(otherOption);
+
+  // เติมรายการพื้นที่สำหรับสถานที่อื่น ๆ
+  fillOtherAreaSelect(
+    pickupOtherArea,
+    pickupAreas,
+    '-- เลือกพื้นที่จุดขึ้นรถ --'
+  );
+}
+
+// สร้างรายการจุดลงรถตามพื้นที่ที่อยู่ถัดจากจุดขึ้นรถ
+function fillDropoffPoints(trip) {
+
+  dropoffSelect.innerHTML = '';
+
+  const firstOption = document.createElement('option');
+  firstOption.value = '';
+  firstOption.textContent = '-- เลือกจุดลงรถ --';
+  dropoffSelect.appendChild(firstOption);
+
   if (!trip) return;
 
-  fillBookingPointSelect(
-    pickupSelect,
+  // อ่านพื้นที่ทั้งหมดตามลำดับเส้นทาง
+  const routeAreas = trip.routeAreas || [
     trip.start,
-    '-- เลือกจุดขึ้นรถ --'
-  );
+    trip.destination
+  ];
 
-  fillBookingPointSelect(
-    dropoffSelect,
-    trip.destination,
-    '-- เลือกจุดลงรถ --'
-  );
+  // อ่านพื้นที่จุดขึ้นรถที่เลือก
+  let pickupArea = '';
 
+  if (pickupSelect.value === OTHER_LOCATION_VALUE) {
+    pickupArea = pickupOtherArea.value;
+  } else {
+    const selectedPickupOption =
+      pickupSelect.options[pickupSelect.selectedIndex];
+
+    pickupArea = selectedPickupOption
+      ? selectedPickupOption.dataset.area || ''
+      : '';
+  }
+
+  // หาตำแหน่งพื้นที่ขึ้นรถในเส้นทาง
+  const pickupIndex = routeAreas.findIndex(function(area) {
+    return normalizeBookingArea(area) ===
+      normalizeBookingArea(pickupArea);
+  });
+
+  // ถ้าไม่พบพื้นที่ขึ้นรถ ให้ยังไม่แสดงจุดลงรถ
+  if (pickupIndex === -1) return;
+
+  // พื้นที่ที่สามารถลงรถได้ ต้องอยู่ถัดจากจุดขึ้นรถ
+  const dropoffAreas = routeAreas.slice(pickupIndex + 1);
+
+  // แสดงจุดลงรถในแต่ละพื้นที่
+  dropoffAreas.forEach(function(area) {
+
+    const filteredPoints = bookingPickupPoints.filter(function(point) {
+      return normalizeBookingArea(point.area) ===
+        normalizeBookingArea(area);
+    });
+
+    filteredPoints.forEach(function(point) {
+
+      const option = document.createElement('option');
+
+      option.value = point.id || point.name;
+      option.textContent = point.detail
+        ? point.name + ' - ' + point.detail + ' (' + area + ')'
+        : point.name + ' (' + area + ')';
+
+      option.dataset.name = point.name;
+      option.dataset.area = point.area;
+
+      dropoffSelect.appendChild(option);
+    });
+  });
+
+  // เพิ่มตัวเลือกสถานที่อื่น ๆ
+  const otherOption = document.createElement('option');
+  otherOption.value = OTHER_LOCATION_VALUE;
+  otherOption.textContent = 'สถานที่อื่น ๆ';
+  dropoffSelect.appendChild(otherOption);
+
+  // เติมพื้นที่ที่สามารถเลือกได้สำหรับสถานที่อื่น ๆ
+  fillOtherAreaSelect(
+    dropoffOtherArea,
+    dropoffAreas,
+    '-- เลือกพื้นที่จุดลงรถ --'
+  );
+}
+
+// กรองจุดขึ้นและจุดลงตามต้นทางและปลายทางของรอบรถ
+// อัปเดตรายการจุดขึ้น-ลงเมื่อเลือกเที่ยวรถ
+function updateBookingPointOptions(trip) {
+
+  // ถ้ายังไม่ได้เลือกเที่ยวรถ ให้หยุดทำงาน
+  if (!trip) return;
+
+  // สร้างรายการจุดขึ้นรถตามเส้นทาง
+  fillPickupPoints(trip);
+
+  // ล้างรายการจุดลงรถก่อน
+  dropoffSelect.innerHTML = '';
+
+  const firstOption = document.createElement('option');
+  firstOption.value = '';
+  firstOption.textContent = '-- เลือกจุดลงรถ --';
+
+  dropoffSelect.appendChild(firstOption);
+
+  // ล้างช่องสถานที่อื่น ๆ
   pickupOther.value = '';
   dropoffOther.value = '';
 
+  pickupOtherArea.value = '';
+  dropoffOtherArea.value = '';
+
+  // ซ่อนช่องกรอกสถานที่อื่น ๆ
   pickupOther.style.display = 'none';
   dropoffOther.style.display = 'none';
+
+  pickupOtherArea.style.display = 'none';
+  dropoffOtherArea.style.display = 'none';
 }
 
 
 // แสดงช่องกรอกเองเมื่อเลือกสถานที่อื่น ๆ
+// เมื่อผู้จองเปลี่ยนจุดขึ้นรถ
 pickupSelect.addEventListener('change', function() {
+
   const isOther = pickupSelect.value === OTHER_LOCATION_VALUE;
 
+  // แสดงหรือซ่อนช่องสถานที่อื่น ๆ
+  pickupOtherArea.style.display = isOther ? 'block' : 'none';
   pickupOther.style.display = isOther ? 'block' : 'none';
 
+  // ล้างข้อมูลสถานที่อื่นเมื่อเลือกจุดปกติ
   if (!isOther) {
     pickupOther.value = '';
+    pickupOtherArea.value = '';
   }
+
+  // ล้างจุดลงรถเดิม
+  dropoffOther.value = '';
+  dropoffOtherArea.value = '';
+  dropoffOther.style.display = 'none';
+  dropoffOtherArea.style.display = 'none';
+
+  // สร้างรายการจุดลงรถใหม่ตามจุดขึ้นรถ
+  const selectedTrip = availableTrips.find(function(trip) {
+    return trip.id === tripSelect.value;
+  });
+
+  fillDropoffPoints(selectedTrip);
 });
 
+// เมื่อเปลี่ยนพื้นที่ของสถานที่ขึ้นรถที่กรอกเอง
+pickupOtherArea.addEventListener('change', function() {
+
+  // ล้างข้อมูลจุดลงรถเดิม
+  dropoffSelect.value = '';
+  dropoffOther.value = '';
+  dropoffOtherArea.value = '';
+
+  // ซ่อนช่องสถานที่อื่นของจุดลงรถ
+  dropoffOther.style.display = 'none';
+  dropoffOtherArea.style.display = 'none';
+
+  // ค้นหาเที่ยวรถที่เลือกอยู่
+  const selectedTrip = availableTrips.find(function(trip) {
+    return trip.id === tripSelect.value;
+  });
+
+  // สร้างรายการจุดลงรถตามพื้นที่ขึ้นรถใหม่
+  fillDropoffPoints(selectedTrip);
+
+});
+
+// เมื่อผู้จองเปลี่ยนจุดลงรถ
 dropoffSelect.addEventListener('change', function() {
-  const isOther = dropoffSelect.value === OTHER_LOCATION_VALUE;
 
-  dropoffOther.style.display = isOther ? 'block' : 'none';
+  const isOther =
+    dropoffSelect.value === OTHER_LOCATION_VALUE;
 
+  // แสดงหรือซ่อนช่องเลือกพื้นที่
+  dropoffOtherArea.style.display =
+    isOther ? 'block' : 'none';
+
+  // แสดงหรือซ่อนช่องกรอกชื่อสถานที่
+  dropoffOther.style.display =
+    isOther ? 'block' : 'none';
+
+  // ถ้าเลือกจุดลงรถปกติ ให้ล้างข้อมูลที่กรอกเอง
   if (!isOther) {
     dropoffOther.value = '';
+    dropoffOtherArea.value = '';
   }
+
 });
 
 
@@ -2240,29 +2461,83 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
 
       const selectedTrip = availableTrips[selectedIndex];
 
-      const pickupValue = pickupSelect.value === OTHER_LOCATION_VALUE
+      
+      // ตรวจสอบว่าเลือกสถานที่อื่น ๆ หรือไม่
+      const isPickupOther =
+        pickupSelect.value === OTHER_LOCATION_VALUE;
+
+      const isDropoffOther =
+        dropoffSelect.value === OTHER_LOCATION_VALUE;
+
+      // อ่านข้อมูลตัวเลือกจุดขึ้นรถ
+      const selectedPickupOption =
+        pickupSelect.options[pickupSelect.selectedIndex];
+
+      // อ่านข้อมูลตัวเลือกจุดลงรถ
+      const selectedDropoffOption =
+        dropoffSelect.options[dropoffSelect.selectedIndex];
+
+      // อ่านชื่อจุดขึ้นรถ
+      const pickupValue = isPickupOther
         ? pickupOther.value.trim()
-        : pickupSelect.value;
+        : (selectedPickupOption?.dataset.name || '');
 
-      const dropoffValue = dropoffSelect.value === OTHER_LOCATION_VALUE
+      // อ่านพื้นที่จุดขึ้นรถ
+      const pickupAreaValue = isPickupOther
+        ? pickupOtherArea.value.trim()
+        : (selectedPickupOption?.dataset.area || '');
+
+      // อ่านชื่อจุดลงรถ
+      const dropoffValue = isDropoffOther
         ? dropoffOther.value.trim()
-        : dropoffSelect.value;
+        : (selectedDropoffOption?.dataset.name || '');
 
+      // อ่านพื้นที่จุดลงรถ
+      const dropoffAreaValue = isDropoffOther
+        ? dropoffOtherArea.value.trim()
+        : (selectedDropoffOption?.dataset.area || '');
+
+      // ตรวจสอบจุดขึ้นรถ
       if (!pickupValue) {
         showMessage('กรุณาเลือกหรือกรอกจุดขึ้นรถ', 'error');
         return;
       }
 
+      // ตรวจสอบพื้นที่จุดขึ้นรถ
+      if (!pickupAreaValue) {
+        showMessage('กรุณาเลือกพื้นที่จุดขึ้นรถ', 'error');
+        return;
+      }
+
+      // ตรวจสอบจุดลงรถ
       if (!dropoffValue) {
         showMessage('กรุณาเลือกหรือกรอกจุดลงรถ', 'error');
         return;
       }
 
+      // ตรวจสอบพื้นที่จุดลงรถ
+      if (!dropoffAreaValue) {
+        showMessage('กรุณาเลือกพื้นที่จุดลงรถ', 'error');
+        return;
+      }
+
+      // ตรวจสอบว่าจุดขึ้นและจุดลงไม่ใช่สถานที่เดียวกัน
+      if (
+        pickupAreaValue === dropoffAreaValue &&
+        pickupValue === dropoffValue
+      ) {
+        showMessage('จุดขึ้นรถและจุดลงรถต้องไม่ใช่สถานที่เดียวกัน', 'error');
+        return;
+      }
+
+      // ตรวจสอบรถที่เลือก
       const selectedVehicleId = vehicleSelect.value;
+
       if (!selectedVehicleId) {
         showMessage('กรุณาเลือกรถที่ต้องการจอง', 'error');
         return;
-        }
+      }
+
 
       const data = {
         bookingType: document.getElementById('bookingType').value,
@@ -2275,7 +2550,11 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
         trip: selectedTrip.id,
         vehicleId: selectedVehicleId,
         pickup: pickupValue,
+        pickupArea: pickupAreaValue,
+
         dropoff: dropoffValue,
+        dropoffArea: dropoffAreaValue,
+
         note: document.getElementById('note').value.trim()
       };
 
@@ -2323,6 +2602,15 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
 
           pickupOther.value = '';
           dropoffOther.value = '';
+
+          pickupOtherArea.value = '';
+          dropoffOtherArea.value = '';
+
+          pickupOther.style.display = 'none';
+          dropoffOther.style.display = 'none';
+
+          pickupOtherArea.style.display = 'none';
+          dropoffOtherArea.style.display = 'none';
 
           pickupOther.style.display = 'none';
           dropoffOther.style.display = 'none';

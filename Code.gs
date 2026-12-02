@@ -52,6 +52,12 @@ function setupDatabase() {
       'สถานะ',
       'ทิศทาง'
     ],
+    'ลำดับเส้นทาง': [
+      'ทิศทาง',
+      'ลำดับ',
+      'จังหวัด/พื้นที่',  
+      'สถานะ'
+    ],
     'รอบเดินรถ': [
       'รหัสรอบ', 'วันประจำสัปดาห์', 'ชื่อวัน',
       'ชื่อรอบ', 'ทิศทาง', 'จุดเริ่มต้น',
@@ -174,6 +180,32 @@ function setupDatabase() {
     pickupSheet.setFrozenRows(1);
   }
 
+// =====================================
+// เตรียมเส้นทางมาตรฐานเริ่มต้น
+// =====================================
+
+const routeSheet = ss.getSheetByName('ลำดับเส้นทาง');
+
+if (routeSheet && routeSheet.getLastRow() === 1) {
+
+  const defaultRoutes = [
+    ['ขาไป', 1, 'ลำปาง', 'เปิดใช้งาน'],
+    ['ขาไป', 2, 'แพร่', 'เปิดใช้งาน'],
+    ['ขาไป', 3, 'น่าน', 'เปิดใช้งาน'],
+    ['ขาไป', 4, 'ลาว', 'เปิดใช้งาน'],
+
+    ['ขากลับ', 1, 'ลาว', 'เปิดใช้งาน'],
+    ['ขากลับ', 2, 'น่าน', 'เปิดใช้งาน'],
+    ['ขากลับ', 3, 'แพร่', 'เปิดใช้งาน'],
+    ['ขากลับ', 4, 'ลำปาง', 'เปิดใช้งาน']
+  ];
+
+  routeSheet.getRange(
+    2, 1, defaultRoutes.length, 4
+  ).setValues(defaultRoutes);
+
+}
+
   // เพิ่มรอบประจำเริ่มต้นเฉพาะกรณีที่ยังไม่มีข้อมูลรอบ
   const tripSheet = ss.getSheetByName('รอบเดินรถ');
 
@@ -291,14 +323,30 @@ if (normalizedPhone.length < 7 || normalizedPhone.length > 15) {
     const travelDate = String(data.travelDate || '').trim();
     const tripId = String(data.trip || data.tripId || '').trim();
     const selectedVehicleId = String(data.vehicleId || '').trim();
-    const pickup = String(data.pickup || '').trim();
-    const dropoff = String(data.dropoff || '').trim();
-    const note = String(data.note || '').trim();
 
-    if (!bookingType || !fullName || !phone ||
-        !travelDate || !tripId || !selectedVehicleId ||
-        !pickup || !dropoff) {
-      throw new Error('กรุณากรอกข้อมูลให้ครบทุกช่อง');
+// ชื่อจุดขึ้นและจุดลงรถ
+const pickup = String(data.pickup || '').trim();
+const dropoff = String(data.dropoff || '').trim();
+
+// พื้นที่ของจุดขึ้นและจุดลงรถ
+const pickupArea = String(data.pickupArea || '').trim();
+const dropoffArea = String(data.dropoffArea || '').trim();
+
+const note = String(data.note || '').trim();
+
+    if (
+      !bookingType ||
+      !fullName ||
+      !phone ||
+      !travelDate ||
+      !tripId ||
+      !selectedVehicleId ||
+      !pickup ||
+      !dropoff ||
+      !pickupArea ||
+      !dropoffArea
+    ) {
+      throw new Error('กรุณากรอกข้อมูลการจองและพื้นที่ขึ้น-ลงรถให้ครบ');
     }
 
     if (!['พนักงาน', 'บุคคลภายนอก'].includes(bookingType)) {
@@ -399,6 +447,100 @@ if (travelDate < todayString) {
 
       isSpecial = true;
       tripName = String(specialTrip[2]).trim();
+    }
+
+    // =========================================
+    // 5. ตรวจสอบลำดับพื้นที่ขึ้น-ลงตามเส้นทางรถ
+    // =========================================
+
+    // อ่านทิศทางและพื้นที่ต้นทาง-ปลายทางของรอบรถ
+    const tripDirection = isSpecial
+      ? String(specialTrip[3]).trim()
+      : String(trip[4]).trim();
+
+    const tripStart = isSpecial
+      ? String(specialTrip[4]).trim()
+      : String(trip[5]).trim();
+
+    const tripDestination = isSpecial
+      ? String(specialTrip[5]).trim()
+      : String(trip[6]).trim();
+
+    // โหลดข้อมูลลำดับเส้นทาง
+    const routeSheet = ss.getSheetByName('ลำดับเส้นทาง');
+
+    if (!routeSheet) {
+      throw new Error('ไม่พบชีตลำดับเส้นทาง');
+    }
+
+    if (routeSheet.getLastRow() < 2) {
+      throw new Error('ยังไม่มีข้อมูลลำดับเส้นทาง');
+    }
+
+    const routeRows = routeSheet.getRange(
+      2, 1, routeSheet.getLastRow() - 1, 4
+    ).getDisplayValues();
+
+    // เรียงพื้นที่ตามลำดับที่ผู้ดูแลกำหนด
+    const routeAreas = routeRows
+      .filter(function(row) {
+        return (
+          String(row[0]).trim() === tripDirection &&
+          String(row[3]).trim() === 'เปิดใช้งาน' &&
+          String(row[2]).trim() !== ''
+        );
+      })
+      .sort(function(a, b) {
+        return Number(a[1]) - Number(b[1]);
+      })
+      .map(function(row) {
+        return String(row[2]).trim();
+      });
+
+    // ตรวจสอบว่าต้นทางและปลายทางของรอบรถอยู่ในเส้นทาง
+    const startIndex = routeAreas.indexOf(tripStart);
+    const destinationIndex = routeAreas.indexOf(tripDestination);
+
+    if (
+      startIndex === -1 ||
+      destinationIndex === -1 ||
+      startIndex >= destinationIndex
+    ) {
+      throw new Error(
+        'ไม่พบเส้นทางของรอบรถ กรุณาตรวจสอบการตั้งค่าลำดับเส้นทาง'
+      );
+    }
+
+    // ตรวจสอบพื้นที่ขึ้นรถและลงรถ
+    const pickupIndex = routeAreas.indexOf(pickupArea);
+    const dropoffIndex = routeAreas.indexOf(dropoffArea);
+
+    if (
+      pickupIndex === -1 ||
+      dropoffIndex === -1
+    ) {
+      throw new Error(
+        'ไม่พบพื้นที่จุดขึ้นรถหรือจุดลงรถในเส้นทางนี้'
+      );
+    }
+
+    // พื้นที่ขึ้นและลงต้องอยู่ภายในช่วงต้นทาง-ปลายทางของรอบ
+    if (
+      pickupIndex < startIndex ||
+      pickupIndex > destinationIndex ||
+      dropoffIndex < startIndex ||
+      dropoffIndex > destinationIndex
+    ) {
+      throw new Error(
+        'พื้นที่ขึ้นรถหรือจุดลงรถอยู่นอกเส้นทางของรอบนี้'
+      );
+    }
+
+    // จุดลงรถต้องอยู่หลังจุดขึ้นรถเท่านั้น
+    if (dropoffIndex <= pickupIndex) {
+      throw new Error(
+        'จุดลงรถต้องอยู่ถัดจากจุดขึ้นรถตามลำดับเส้นทาง'
+      );
     }
 
     // 5. ตรวจสอบการจองซ้ำด้วยเบอร์โทรศัพท์
@@ -1002,6 +1144,196 @@ function checkAdminSession(token) {
 }
 
 
+// ==========================================
+// ROUTE AREA MANAGEMENT
+// จัดการลำดับพื้นที่ขาไปและขากลับ
+// ==========================================
+
+// โหลดลำดับพื้นที่สำหรับหน้าแอดมิน
+function getAdminRouteSettings(token) {
+  try {
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('ลำดับเส้นทาง');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตลำดับเส้นทาง กรุณาตรวจสอบฐานข้อมูล');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    const result = {
+      success: true,
+      outbound: [],
+      inbound: []
+    };
+
+    if (lastRow < 2) {
+      return result;
+    }
+
+    const rows = sheet.getRange(
+      2, 1, lastRow - 1, 4
+    ).getDisplayValues();
+
+    rows.forEach(function(row) {
+      const direction = String(row[0] || '').trim();
+      const area = String(row[2] || '').trim();
+      const status = String(row[3] || '').trim();
+
+      if (!area || status !== 'เปิดใช้งาน') {
+        return;
+      }
+
+      if (direction === 'ขาไป') {
+        result.outbound.push({
+          order: Number(row[1]) || 0,
+          area: area
+        });
+      }
+
+      if (direction === 'ขากลับ') {
+        result.inbound.push({
+          order: Number(row[1]) || 0,
+          area: area
+        });
+      }
+    });
+
+    result.outbound.sort((a, b) => a.order - b.order);
+    result.inbound.sort((a, b) => a.order - b.order);
+
+    return result;
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message,
+      outbound: [],
+      inbound: []
+    };
+  }
+}
+
+
+// บันทึกลำดับพื้นที่ขาไปและขากลับ
+function saveAdminRouteSettings(token, data) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    data = data || {};
+
+    const outbound = Array.isArray(data.outbound)
+      ? data.outbound : [];
+
+    const inbound = Array.isArray(data.inbound)
+      ? data.inbound : [];
+
+    function cleanAreas(areas, direction) {
+      const cleaned = areas.map(function(area) {
+        return String(area || '').trim();
+      });
+
+      if (cleaned.length < 2) {
+        throw new Error(
+          direction + ' ต้องมีพื้นที่อย่างน้อย 2 พื้นที่'
+        );
+      }
+
+      if (cleaned.length > 30) {
+        throw new Error('กำหนดพื้นที่ได้ไม่เกิน 30 พื้นที่ต่อเส้นทาง');
+      }
+
+      if (cleaned.some(area => !area)) {
+        throw new Error('กรุณากรอกชื่อพื้นที่ให้ครบ');
+      }
+
+      const normalized = cleaned.map(area => area.toLowerCase());
+
+      if (new Set(normalized).size !== normalized.length) {
+        throw new Error(
+          'พบชื่อพื้นที่ซ้ำในเส้นทาง' + direction
+        );
+      }
+
+      return cleaned;
+    }
+
+    const cleanOutbound = cleanAreas(outbound, 'ขาไป');
+    const cleanInbound = cleanAreas(inbound, 'ขากลับ');
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('ลำดับเส้นทาง');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตลำดับเส้นทาง');
+    }
+
+    const rows = [];
+
+    cleanOutbound.forEach(function(area, index) {
+      rows.push([
+        'ขาไป',
+        index + 1,
+        area,
+        'เปิดใช้งาน'
+      ]);
+    });
+
+    cleanInbound.forEach(function(area, index) {
+      rows.push([
+        'ขากลับ',
+        index + 1,
+        area,
+        'เปิดใช้งาน'
+      ]);
+    });
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow > 1) {
+      sheet.getRange(
+        2, 1, lastRow - 1, 4
+      ).clearContent();
+    }
+
+    sheet.getRange(
+      2, 1, rows.length, 4
+    ).setValues(rows);
+
+    return {
+      success: true,
+      message: 'บันทึกลำดับเส้นทางเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
 
 function logoutAdmin(token) {
   if (!token || typeof token !== 'string') {
@@ -1137,7 +1469,7 @@ function getAvailableTrips(dateString) {
       );
     }
     // ค้นหาเบอร์โทรศัพท์ของคนขับ
-function findDriverPhone(driverName, vehicleId) {
+  function findDriverPhone(driverName, vehicleId) {
   const name = String(driverName || '').trim();
   const vehicle = String(vehicleId || '').trim();
 
@@ -1241,6 +1573,53 @@ function findDriverPhone(driverName, vehicleId) {
       return options;
     }
 
+    // โหลดลำดับพื้นที่ตามทิศทาง
+    const routeSheet = ss.getSheetByName('ลำดับเส้นทาง');
+
+    const routeRows = routeSheet && routeSheet.getLastRow() >= 2
+      ? routeSheet.getRange(
+          2, 1, routeSheet.getLastRow() - 1, 4
+        ).getDisplayValues()
+      : [];
+
+    function getRouteAreas(direction, start, destination) {
+
+      const normalizedDirection = String(direction || '').trim();
+
+      let routeDirection = normalizedDirection;
+
+      if (!['ขาไป', 'ขากลับ'].includes(routeDirection)) {
+        routeDirection = 'ขาไป';
+      }
+
+      const allAreas = routeRows
+        .filter(row =>
+          String(row[0] || '').trim() === routeDirection &&
+          String(row[3] || '').trim() === 'เปิดใช้งาน' &&
+          String(row[2] || '').trim() !== ''
+        )
+        .sort((a, b) => Number(a[1]) - Number(b[1]))
+        .map(row => String(row[2]).trim());
+
+      const startArea = String(start || '').trim();
+      const endArea = String(destination || '').trim();
+
+      const startIndex = allAreas.indexOf(startArea);
+      const endIndex = allAreas.indexOf(endArea);
+
+      // หากพื้นที่ต้นทางหรือปลายทางไม่อยู่ในลำดับที่กำหนด
+      // ให้ใช้ต้นทางและปลายทางเดิมเพื่อไม่ให้รอบรถเดิมเสีย
+      if (
+        startIndex === -1 ||
+        endIndex === -1 ||
+        startIndex >= endIndex
+      ) {
+        return [startArea, endArea].filter(Boolean);
+      }
+
+      return allAreas.slice(startIndex, endIndex + 1);
+    }   
+
     const trips = [];
 
     // โหลดรอบประจำ
@@ -1270,6 +1649,13 @@ function findDriverPhone(driverName, vehicleId) {
         direction: String(row[4]).trim(),
         start: String(row[5]).trim(),
         destination: String(row[6]).trim(),
+
+          routeAreas: getRouteAreas(
+            String(row[4]).trim(),
+            String(row[5]).trim(),
+            String(row[6]).trim()
+          ),
+
         vehicleOptions: vehicleOptions,
         vehicleId: vehicleOptions.length
           ? vehicleOptions[0].vehicleId
@@ -1317,6 +1703,13 @@ function findDriverPhone(driverName, vehicleId) {
         direction: String(row[3]).trim(),
         start: String(row[4]).trim(),
         destination: String(row[5]).trim(),
+
+        routeAreas: getRouteAreas(
+          String(row[3]).trim(),
+          String(row[4]).trim(),
+          String(row[5]).trim()
+        ),
+
         vehicleOptions: vehicleOptions,
         vehicleId: vehicleOptions.length
           ? vehicleOptions[0].vehicleId
@@ -7060,6 +7453,8 @@ function getBookingPickupPoints() {
 
 
 // เพิ่มหรือแก้ไขจุดขึ้น-ลง
+// ใช้พื้นที่เป็นตัวกำหนดลำดับเส้นทาง
+// ไม่ต้องกำหนดทิศทางในหน้าจัดการอีกต่อไป
 function saveAdminPickupPoint(token, data) {
   try {
     const admin = checkAdminSession(token);
@@ -7073,7 +7468,6 @@ function saveAdminPickupPoint(token, data) {
     const name = String(data.name || '').trim();
     const area = String(data.area || '').trim();
     const detail = String(data.detail || '').trim();
-    const direction = String(data.direction || '').trim();
     const status = String(data.status || 'เปิดใช้งาน').trim();
     const id = String(data.id || '').trim();
 
@@ -7081,8 +7475,8 @@ function saveAdminPickupPoint(token, data) {
       throw new Error('กรุณากรอกชื่อจุดขึ้น-ลง');
     }
 
-    if (!['ขาไป', 'ขากลับ', 'ทั้งสองทิศทาง'].includes(direction)) {
-      throw new Error('กรุณาเลือกทิศทางให้ถูกต้อง');
+    if (!area) {
+      throw new Error('กรุณากรอกจังหวัดหรือพื้นที่');
     }
 
     if (!['เปิดใช้งาน', 'ปิดใช้งาน'].includes(status)) {
@@ -7097,36 +7491,47 @@ function saveAdminPickupPoint(token, data) {
     }
 
     if (sheet.getLastColumn() < 6) {
-      throw new Error('ไม่พบคอลัมน์ทิศทาง กรุณาตรวจสอบการตั้งค่าฐานข้อมูล');
+      throw new Error(
+        'โครงสร้างชีตจุดขึ้น-ลงไม่ครบ กรุณาตรวจสอบฐานข้อมูล'
+      );
     }
 
     const lastRow = sheet.getLastRow();
+
     const rows = lastRow >= 2
       ? sheet.getRange(2, 1, lastRow - 1, 6).getValues()
       : [];
 
-    // ป้องกันชื่อจุดซ้ำในทิศทางเดียวกัน
+    // ป้องกันชื่อจุดซ้ำภายในพื้นที่เดียวกัน
     const duplicate = rows.some(function(row) {
-      const sameName =
-        String(row[1] || '').trim().toLowerCase() === name.toLowerCase();
 
-      const sameDirection =
-        String(row[5] || '').trim() === direction;
+      const sameName =
+        String(row[1] || '').trim().toLowerCase() ===
+        name.toLowerCase();
+
+      const sameArea =
+        String(row[2] || '').trim().toLowerCase() ===
+        area.toLowerCase();
 
       const sameId =
         String(row[0] || '').trim() === id;
 
-      return sameName && sameDirection && !sameId &&
+      const isEnabled =
         String(row[4] || '').trim() === 'เปิดใช้งาน';
+
+      return sameName && sameArea && !sameId && isEnabled;
     });
 
     if (duplicate) {
-      throw new Error('มีชื่อจุดนี้ในทิศทางที่เลือกอยู่แล้ว');
+      throw new Error(
+        'มีชื่อจุดนี้อยู่แล้วในพื้นที่ดังกล่าว'
+      );
     }
 
     let targetRow = 0;
 
     if (id) {
+
       const index = rows.findIndex(function(row) {
         return String(row[0] || '').trim() === id;
       });
@@ -7138,21 +7543,20 @@ function saveAdminPickupPoint(token, data) {
       targetRow = index + 2;
 
     } else {
+
       const newId = 'P' + Utilities.getUuid()
         .replace(/-/g, '')
         .substring(0, 12)
         .toUpperCase();
 
-      const newRow = [
+      sheet.appendRow([
         newId,
         name,
         area,
         detail,
         status,
-        direction
-      ];
-
-      sheet.appendRow(newRow);
+        'ทั้งสองทิศทาง'
+      ]);
 
       return {
         success: true,
@@ -7160,13 +7564,14 @@ function saveAdminPickupPoint(token, data) {
       };
     }
 
+    // อัปเดตข้อมูลเดิม โดยคงคอลัมน์ทิศทางเก่าไว้
     sheet.getRange(targetRow, 1, 1, 6).setValues([[
       id,
       name,
       area,
       detail,
       status,
-      direction
+      'ทั้งสองทิศทาง'
     ]]);
 
     return {
@@ -7175,10 +7580,12 @@ function saveAdminPickupPoint(token, data) {
     };
 
   } catch (error) {
+
     return {
       success: false,
       message: error.message
     };
+
   }
 }
 

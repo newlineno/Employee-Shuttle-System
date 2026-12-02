@@ -1123,6 +1123,115 @@
 
 </section>
 
+
+<!-- ===================================== -->
+<!-- จัดการลำดับเส้นทางมาตรฐาน -->
+<!-- ===================================== -->
+
+<section class="welcome" id="adminRouteSettingsSection">
+
+  <h2>จัดการลำดับเส้นทางมาตรฐาน</h2>
+
+  <p>
+    กำหนดพื้นที่และลำดับการเดินทางสำหรับขาไปและขากลับ
+    หนึ่งพื้นที่ต่อหนึ่งบรรทัด
+  </p>
+
+  <div style="
+    background:#F0F7FF;
+    border:1px solid #C9DDF5;
+    border-radius:12px;
+    padding:14px;
+    margin:15px 0;
+  ">
+    <strong>วิธีจัดการลำดับ</strong>
+    <p style="margin:6px 0 0;">
+      เพิ่มพื้นที่โดยขึ้นบรรทัดใหม่
+      ลบพื้นที่โดยลบบรรทัด
+      และเปลี่ยนลำดับโดยย้ายข้อความขึ้นหรือลง
+    </p>
+  </div>
+
+  <div style="margin-bottom:20px;">
+    <label for="adminOutboundAreas">
+      <strong>เส้นทางขาไป</strong>
+    </label>
+
+    <p style="font-size:13px;color:#64748B;">
+      ตัวอย่าง: ลำปาง → แพร่ → น่าน → ลาว
+    </p>
+
+    <textarea
+      id="adminOutboundAreas"
+      rows="7"
+      placeholder="ลำปาง&#10;แพร่&#10;น่าน&#10;ลาว"
+      style="
+        width:100%;
+        box-sizing:border-box;
+        padding:12px;
+        margin-top:6px;
+        border:1px solid #CBD5E0;
+        border-radius:10px;
+        font-size:16px;
+        line-height:1.8;
+      "
+    ></textarea>
+  </div>
+
+  <div style="margin-bottom:20px;">
+    <label for="adminInboundAreas">
+      <strong>เส้นทางขากลับ</strong>
+    </label>
+
+    <p style="font-size:13px;color:#64748B;">
+      ตัวอย่าง: ลาว → น่าน → แพร่ → ลำปาง
+    </p>
+
+    <textarea
+      id="adminInboundAreas"
+      rows="7"
+      placeholder="ลาว&#10;น่าน&#10;แพร่&#10;ลำปาง"
+      style="
+        width:100%;
+        box-sizing:border-box;
+        padding:12px;
+        margin-top:6px;
+        border:1px solid #CBD5E0;
+        border-radius:10px;
+        font-size:16px;
+        line-height:1.8;
+      "
+    ></textarea>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+
+    <button
+      type="button"
+      onclick="loadAdminRouteSettings()"
+    >
+      โหลดข้อมูลเส้นทาง
+    </button>
+
+    <button
+      type="button"
+      id="saveAdminRouteSettingsButton"
+      onclick="saveAdminRouteSettings()"
+      style="background:#287A46;"
+    >
+      บันทึกลำดับเส้นทาง
+    </button>
+
+  </div>
+
+  <p
+    id="adminRouteSettingsMessage"
+    style="margin-top:12px;"
+  ></p>
+
+</section>
+
+
     <!-- ===================================== -->
 <!-- จัดการจุดขึ้น-ลง -->
 <!-- ===================================== -->
@@ -1173,18 +1282,6 @@
       ></textarea>
     </div>
 
-    <div style="margin-bottom:12px;">
-      <label for="adminPickupPointDirection">ทิศทาง</label>
-      <select
-        id="adminPickupPointDirection"
-        required
-        style="width:100%;margin-top:5px;"
-      >
-        <option value="ขาไป">ขาไป</option>
-        <option value="ขากลับ">ขากลับ</option>
-        <option value="ทั้งสองทิศทาง">ทั้งสองทิศทาง</option>
-      </select>
-    </div>
 
     <div style="margin-bottom:16px;">
       <label for="adminPickupPointStatus">สถานะ</label>
@@ -1270,6 +1367,23 @@
         จัดการรอบรถ
         </button>
       </div>
+
+
+      <div class="menu-item">
+        <h3>ลำดับเส้นทาง</h3>
+        <p>กำหนดพื้นที่และลำดับการเดินทางขาไปและขากลับ</p>
+        <button
+          type="button"
+          onclick="
+            document.getElementById('adminRouteSettingsSection')
+              .scrollIntoView({behavior:'smooth'});
+            loadAdminRouteSettings();
+          "
+        >
+          จัดการลำดับเส้นทาง
+        </button>
+      </div>
+
 
       <div class="menu-item">
         <h3>จุดขึ้น-ลง</h3>
@@ -3286,6 +3400,146 @@ document.getElementById('tripScheduleForm')
 
 
 /* ==========================================
+   ADMIN ROUTE SETTINGS
+   จัดการลำดับเส้นทางขาไปและขากลับ
+========================================== */
+
+// โหลดข้อมูลลำดับเส้นทาง
+function loadAdminRouteSettings() {
+
+  const outboundInput =
+    document.getElementById('adminOutboundAreas');
+
+  const inboundInput =
+    document.getElementById('adminInboundAreas');
+
+  const message =
+    document.getElementById('adminRouteSettingsMessage');
+
+  message.textContent = 'กำลังโหลดข้อมูลเส้นทาง...';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        message.textContent = result
+          ? result.message
+          : 'ไม่สามารถโหลดข้อมูลเส้นทางได้';
+        return;
+      }
+
+      outboundInput.value = (result.outbound || [])
+        .sort((a, b) => a.order - b.order)
+        .map(item => item.area)
+        .join('\n');
+
+      inboundInput.value = (result.inbound || [])
+        .sort((a, b) => a.order - b.order)
+        .map(item => item.area)
+        .join('\n');
+
+      message.textContent = 'โหลดข้อมูลเส้นทางเรียบร้อยแล้ว';
+      message.style.color = '#16803C';
+
+    })
+    .withFailureHandler(function(error) {
+
+      message.textContent =
+        'เกิดข้อผิดพลาด: ' + error.message;
+
+      message.style.color = '#DC5252';
+
+    })
+    .getAdminRouteSettings(token);
+}
+
+
+// บันทึกลำดับเส้นทาง
+function saveAdminRouteSettings() {
+
+  const outboundInput =
+    document.getElementById('adminOutboundAreas');
+
+  const inboundInput =
+    document.getElementById('adminInboundAreas');
+
+  const message =
+    document.getElementById('adminRouteSettingsMessage');
+
+  const button =
+    document.getElementById('saveAdminRouteSettingsButton');
+
+  const outbound = outboundInput.value
+    .split('\n')
+    .map(area => area.trim())
+    .filter(area => area !== '');
+
+  const inbound = inboundInput.value
+    .split('\n')
+    .map(area => area.trim())
+    .filter(area => area !== '');
+
+  if (outbound.length < 2 || inbound.length < 2) {
+    message.textContent =
+      'แต่ละเส้นทางต้องมีพื้นที่อย่างน้อย 2 พื้นที่';
+
+    message.style.color = '#DC5252';
+    return;
+  }
+
+  if (!confirm(
+    'ยืนยันการบันทึกลำดับเส้นทางใหม่ใช่หรือไม่?\n\n' +
+    'ขาไป: ' + outbound.join(' → ') +
+    '\nขากลับ: ' + inbound.join(' → ')
+  )) {
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'กำลังบันทึก...';
+
+  message.textContent = 'กำลังบันทึกข้อมูล...';
+  message.style.color = '#287A46';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      button.disabled = false;
+      button.textContent = 'บันทึกลำดับเส้นทาง';
+
+      if (!result || !result.success) {
+        message.textContent = result
+          ? result.message
+          : 'ไม่สามารถบันทึกข้อมูลได้';
+
+        message.style.color = '#DC5252';
+        return;
+      }
+
+      message.textContent = result.message;
+      message.style.color = '#16803C';
+
+    })
+    .withFailureHandler(function(error) {
+
+      button.disabled = false;
+      button.textContent = 'บันทึกลำดับเส้นทาง';
+
+      message.textContent =
+        'เกิดข้อผิดพลาด: ' + error.message;
+
+      message.style.color = '#DC5252';
+
+    })
+    .saveAdminRouteSettings(token, {
+      outbound: outbound,
+      inbound: inbound
+    });
+
+}
+
+
+/* ==========================================
    ADMIN PICKUP / DROPOFF POINTS
 ========================================== */
 
@@ -3326,9 +3580,6 @@ function loadAdminPickupPoints() {
         const title = document.createElement('strong');
         title.textContent = point.name;
 
-        const direction = document.createElement('p');
-        direction.textContent = 'ทิศทาง: ' + (point.direction || 'ไม่ระบุ');
-
         const area = document.createElement('p');
         area.textContent = 'พื้นที่: ' + (point.area || '-');
 
@@ -3338,7 +3589,7 @@ function loadAdminPickupPoints() {
         const status = document.createElement('p');
         status.textContent = 'สถานะ: ' + point.status;
 
-        [direction, area, detail, status].forEach(function(item) {
+        [area, detail, status].forEach(function(item) {
           item.style.margin = '4px 0';
           item.style.fontSize = '13px';
         });
@@ -3378,7 +3629,6 @@ function loadAdminPickupPoints() {
       });
 
         card.appendChild(title);
-        card.appendChild(direction);
         card.appendChild(area);
         card.appendChild(detail);
         card.appendChild(status);
@@ -3404,8 +3654,7 @@ function editAdminPickupPoint(point) {
   document.getElementById('adminPickupPointName').value = point.name;
   document.getElementById('adminPickupPointArea').value = point.area;
   document.getElementById('adminPickupPointDetail').value = point.detail;
-  document.getElementById('adminPickupPointDirection').value =
-    point.direction || 'ทั้งสองทิศทาง';
+
   document.getElementById('adminPickupPointStatus').value =
     point.status || 'เปิดใช้งาน';
 
@@ -3427,8 +3676,8 @@ function resetAdminPickupPointForm() {
 
   document.getElementById('adminPickupPointId').value = '';
 
-  document.getElementById('adminPickupPointDirection').value = 'ขาไป';
-  document.getElementById('adminPickupPointStatus').value = 'เปิดใช้งาน';
+  document.getElementById('adminPickupPointStatus').value =
+    'เปิดใช้งาน';
 
   document.getElementById('saveAdminPickupPointButton').textContent =
     'เพิ่มจุดขึ้น-ลง';
@@ -3451,7 +3700,6 @@ document.getElementById('adminPickupPointForm')
       name: document.getElementById('adminPickupPointName').value.trim(),
       area: document.getElementById('adminPickupPointArea').value.trim(),
       detail: document.getElementById('adminPickupPointDetail').value.trim(),
-      direction: document.getElementById('adminPickupPointDirection').value,
       status: document.getElementById('adminPickupPointStatus').value
     };
 
