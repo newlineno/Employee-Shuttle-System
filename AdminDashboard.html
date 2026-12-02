@@ -1315,6 +1315,544 @@
       }
     }
 
+
+    /* =========================================
+      TRIP SCHEDULE FORM — NAVY PREMIUM
+    ========================================= */
+
+    #tripScheduleSection > p {
+      margin-bottom: 22px;
+    }
+
+    /* จัดฟอร์มเป็น 2 คอลัมน์บนหน้าจอใหญ่ */
+    #tripScheduleForm {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    #tripScheduleForm > div {
+      min-width: 0;
+      margin-bottom: 0 !important;
+    }
+
+    /* ป้ายชื่อช่องกรอก */
+    #tripScheduleForm label {
+      display: block;
+      margin-bottom: 7px;
+      color: #294766;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ช่องกรอกข้อมูล */
+    #tripScheduleForm input,
+    #tripScheduleForm select,
+    #tripScheduleForm textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 46px;
+      margin-top: 0 !important;
+      padding: 11px 13px !important;
+      border: 1px solid #DCE5EF;
+      border-radius: 10px;
+      background: #FFFFFF;
+      color: #26374A;
+      font-size: 14px;
+    }
+
+    /* เอฟเฟกต์เมื่อเลือกช่องกรอก */
+    #tripScheduleForm input:focus,
+    #tripScheduleForm select:focus,
+    #tripScheduleForm textarea:focus {
+      border-color: #3285D1;
+      box-shadow: 0 0 0 3px rgba(50, 133, 209, .12);
+      outline: none;
+    }
+
+    /* ช่องหมายเหตุ */
+    #tripScheduleForm textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    /* ให้หมายเหตุและข้อความแจ้งผลเต็มความกว้าง */
+    #tripScheduleForm > div:has(#scheduleNote),
+    #tripScheduleForm > p#scheduleFormMessage {
+      grid-column: 1 / -1;
+    }
+
+    /* ปุ่ม */
+    #tripScheduleForm > button {
+      min-height: 44px;
+      padding: 11px 20px;
+    }
+
+    /* ปุ่มบันทึก */
+    #tripScheduleForm #saveScheduleButton {
+      background: linear-gradient(135deg, #1C3D63, #142B4A);
+      box-shadow: 0 4px 12px rgba(20, 43, 74, .16);
+    }
+
+    /* ปุ่มล้างข้อมูล */
+    #tripScheduleForm button[type="button"] {
+      background: #EAF0F7 !important;
+      color: #294766;
+      border: 1px solid #DCE5EF;
+    }
+
+    /* มือถือ: เปลี่ยนเป็น 1 คอลัมน์ */
+    @media (max-width: 600px) {
+      #tripScheduleForm {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      #tripScheduleForm > div:has(#scheduleNote) {
+        grid-column: auto;
+      }
+
+      #tripScheduleForm > button {
+        width: 100%;
+        margin-left: 0 !important;
+      }
+    }
+
+
+    /* =========================================
+      TRIP SCHEDULE LIST — NAVY PREMIUM
+    ========================================= */
+
+    /* กล่องรายการรอบรถแต่ละรายการ */
+    #tripScheduleList > div {
+      box-sizing: border-box;
+      padding: 18px !important;
+      margin: 12px 0 !important;
+      border: 1px solid #E1E8F0 !important;
+      border-left: 4px solid #3285D1 !important;
+      border-radius: 14px !important;
+      background: #FFFFFF !important;
+      box-shadow: 0 4px 14px rgba(20, 43, 74, 0.05);
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    #tripScheduleList > div:hover {
+      box-shadow: 0 8px 22px rgba(20, 43, 74, 0.09);
+      transform: translateY(-2px);
+    }
+
+    /* ชื่อรอบรถ */
+    #tripScheduleList > div > strong {
+      display: block;
+      margin-bottom: 12px;
+      color: #142B4A;
+      font-size: 16px !important;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    /* รายละเอียดของรอบรถ */
+    #tripScheduleList > div > p {
+      margin: 7px 0 !important;
+      color: #52657A;
+      font-size: 13px !important;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* ปุ่มแก้ไขและลบ */
+    #tripScheduleList > div > button {
+      box-sizing: border-box;
+      min-height: 38px;
+      margin-top: 12px !important;
+      margin-left: 0 !important;
+      padding: 8px 15px !important;
+      border: 1px solid transparent !important;
+      border-radius: 9px !important;
+      font-size: 12px !important;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    /* ปุ่มแก้ไข */
+    #tripScheduleList > div > button:first-of-type {
+      margin-right: 7px !important;
+      color: #FFFFFF !important;
+      background: #1C3D63 !important;
+      border-color: #1C3D63 !important;
+    }
+
+    #tripScheduleList > div > button:first-of-type:hover {
+      background: #3285D1 !important;
+      border-color: #3285D1 !important;
+    }
+
+    /* ปุ่มลบ */
+    #tripScheduleList > div > button:nth-of-type(2) {
+      color: #FFFFFF !important;
+      background: #D94F59 !important;
+      border-color: #D94F59 !important;
+    }
+
+    #tripScheduleList > div > button:nth-of-type(2):hover {
+      background: #B93642 !important;
+      border-color: #B93642 !important;
+    }
+
+    /* มือถือ */
+    @media (max-width: 600px) {
+      #tripScheduleList > div {
+        padding: 15px !important;
+        border-radius: 12px !important;
+      }
+
+      #tripScheduleList > div > strong {
+        font-size: 15px !important;
+      }
+
+      #tripScheduleList > div > button {
+        display: block;
+        width: 100%;
+        margin: 9px 0 0 !important;
+        min-height: 42px;
+      }
+    }
+
+    /* =========================================
+      ADMIN BOOKING MANAGEMENT — NAVY PREMIUM
+    ========================================= */
+
+    /* หัวข้อและคำอธิบาย */
+    #adminBookingSection > h2 {
+      color: #142B4A;
+      font-weight: 800;
+    }
+
+    #adminBookingSection > p {
+      color: #718096;
+    }
+
+    /* กล่องตัวกรอง */
+    #adminBookingSection > div:nth-of-type(-n+4) {
+      margin-bottom: 15px !important;
+    }
+
+    /* ป้ายชื่อช่อง */
+    #adminBookingSection label {
+      display: block;
+      margin-bottom: 7px;
+      color: #294766;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ช่องค้นหา วันที่ และตัวเลือก */
+    #adminBookingSection input,
+    #adminBookingSection select {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 13px !important;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 10px !important;
+      background: #FFFFFF;
+      color: #26374A;
+      font-size: 14px;
+    }
+
+    #adminBookingSection input:focus,
+    #adminBookingSection select:focus {
+      border-color: #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50, 133, 209, .12);
+      outline: none;
+    }
+
+    /* กลุ่มปุ่มค้นหา */
+    #adminBookingSection > div:nth-of-type(5) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px !important;
+      margin: 20px 0 !important;
+    }
+
+    #adminBookingSection > div:nth-of-type(5) button {
+      min-height: 42px;
+      padding: 10px 18px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* สรุปจำนวนรายการ */
+    #adminBookingSummary {
+      margin: 18px 0 14px;
+      padding: 13px 16px;
+      border: 1px solid #DCE8F5;
+      border-radius: 11px;
+      background: #EDF5FD;
+      color: #1C3D63;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* การ์ดข้อมูลการจอง */
+    #adminBookingList > div {
+      box-sizing: border-box;
+      margin-bottom: 14px !important;
+      padding: 18px !important;
+      border: 1px solid #E1E8F0 !important;
+      border-left: 4px solid #3285D1 !important;
+      border-radius: 14px !important;
+      background: #FFFFFF !important;
+      box-shadow: 0 4px 14px rgba(20, 43, 74, .05);
+    }
+
+    /* ชื่อผู้จอง */
+    #adminBookingList > div > strong {
+      display: block;
+      margin-bottom: 13px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    /* รายละเอียดการจอง */
+    #adminBookingList > div > p {
+      margin: 7px 0 !important;
+      color: #52657A;
+      font-size: 13px !important;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+
+    /* ปุ่มลบรายการจอง */
+    #adminBookingList > div > button {
+      min-height: 42px;
+      margin-top: 12px !important;
+      padding: 10px 16px !important;
+      border: none !important;
+      border-radius: 10px !important;
+      background: #D94F59 !important;
+      color: #FFFFFF !important;
+      font-size: 13px;
+      font-weight: 700;
+      transition: .2s ease;
+    }
+
+    #adminBookingList > div > button:hover {
+      background: #B93642 !important;
+    }
+
+    /* มือถือ */
+    @media (max-width: 600px) {
+      #adminBookingSection > div:nth-of-type(5) {
+        flex-direction: column;
+      }
+
+      #adminBookingSection > div:nth-of-type(5) button {
+        width: 100%;
+      }
+
+      #adminBookingList > div {
+        padding: 15px !important;
+        border-radius: 12px !important;
+      }
+
+      #adminBookingList > div > strong {
+        font-size: 16px;
+      }
+
+      #adminBookingList > div > button {
+        width: 100% !important;
+      }
+    }
+
+    /* =========================================
+      ROUTE SETTINGS — NAVY PREMIUM
+    ========================================= */
+
+    /* กล่องหลัก */
+    #adminRouteSettingsSection {
+      background: #FFFFFF;
+    }
+
+    #adminRouteSettingsSection .route-manager-intro {
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* การ์ดขาไปและขากลับ */
+    #adminRouteSettingsSection .route-manager-card {
+      padding: 20px;
+      background: #F8FAFD;
+      border: 1px solid #E1E8F0;
+      border-radius: 16px;
+      box-shadow: 0 3px 12px rgba(20, 43, 74, .04);
+    }
+
+    /* เส้นเน้นด้านบนของการ์ด */
+    #adminRouteSettingsSection .route-manager-card.outbound {
+      border-top: 4px solid #3285D1;
+    }
+
+    #adminRouteSettingsSection .route-manager-card.inbound {
+      border-top: 4px solid #16A67A;
+    }
+
+    /* ชื่อหัวข้อขาไปและขากลับ */
+    #adminRouteSettingsSection .route-manager-card-title {
+      color: #142B4A;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    /* จำนวนพื้นที่ */
+    #adminRouteSettingsSection .route-manager-count {
+      padding: 6px 11px;
+      color: #294766;
+      background: #EAF0F7;
+      border: 1px solid #DCE5EF;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* คำอธิบาย */
+    #adminRouteSettingsSection .route-manager-description {
+      color: #718096;
+      line-height: 1.6;
+    }
+
+    /* รายการพื้นที่แต่ละรายการ */
+    #adminRouteSettingsSection .route-manager-item {
+      min-height: 48px;
+      padding: 9px 11px;
+      background: #FFFFFF;
+      border: 1px solid #E1E8F0;
+      border-radius: 11px;
+      box-shadow: 0 2px 6px rgba(20, 43, 74, .03);
+      transition: .2s ease;
+    }
+
+    /* เมื่อชี้หรือเลือกพื้นที่ */
+    #adminRouteSettingsSection .route-manager-item:hover {
+      border-color: #A9C5E2;
+      box-shadow: 0 4px 12px rgba(20, 43, 74, .07);
+    }
+
+    /* หมายเลขลำดับ */
+    #adminRouteSettingsSection .route-manager-number {
+      color: #FFFFFF;
+      background: #1C3D63;
+      border-radius: 9px;
+    }
+
+    /* ชื่อพื้นที่ */
+    #adminRouteSettingsSection .route-manager-name {
+      color: #26374A;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* ปุ่มเลื่อนลำดับ */
+    #adminRouteSettingsSection .route-manager-actions button {
+      width: 34px;
+      min-height: 34px;
+      color: #294766;
+      background: #EDF3FA;
+      border: 1px solid #DCE5EF;
+      border-radius: 9px;
+    }
+
+    #adminRouteSettingsSection .route-manager-actions button:hover {
+      color: #FFFFFF;
+      background: #1C3D63;
+    }
+
+    /* ปุ่มลบพื้นที่ */
+    #adminRouteSettingsSection .route-manager-actions button.route-delete {
+      color: #D94F59;
+      background: #FFF0F0;
+      border-color: #F6D5D8;
+    }
+
+    #adminRouteSettingsSection .route-manager-actions button.route-delete:hover {
+      color: #FFFFFF;
+      background: #D94F59;
+    }
+
+    /* ปุ่มเพิ่มพื้นที่ */
+    #adminRouteSettingsSection .route-manager-add {
+      min-height: 44px;
+      margin-top: 15px;
+      color: #1C3D63;
+      background: #EDF5FD;
+      border: 1px dashed #8EB6DF;
+      border-radius: 11px;
+      font-weight: 800;
+    }
+
+    #adminRouteSettingsSection .route-manager-add:hover {
+      color: #FFFFFF;
+      background: #1C3D63;
+      border-color: #1C3D63;
+    }
+
+    /* ปุ่มโหลดและบันทึก */
+    #adminRouteSettingsSection .route-manager-save button {
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    /* ข้อความแจ้งผล */
+    #adminRouteSettingsSection #adminRouteSettingsMessage {
+      padding: 12px 14px;
+      border-radius: 10px;
+      line-height: 1.6;
+    }
+
+    /* มือถือ */
+    @media (max-width: 700px) {
+      #adminRouteSettingsSection .route-manager-card {
+        padding: 15px;
+      }
+
+      #adminRouteSettingsSection .route-manager-item {
+        gap: 7px;
+        padding: 9px;
+      }
+
+      #adminRouteSettingsSection .route-manager-number {
+        width: 30px;
+        height: 30px;
+      }
+
+      #adminRouteSettingsSection .route-manager-actions {
+        gap: 3px;
+      }
+
+      #adminRouteSettingsSection .route-manager-actions button {
+        width: 32px;
+        min-height: 36px;
+      }
+
+      #adminRouteSettingsSection .route-manager-save {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      #adminRouteSettingsSection .route-manager-save button {
+        width: 100%;
+      }
+    }
+
     
     /* =========================================
       ROUTE AREA MODAL — NAVY PREMIUM
@@ -1512,6 +2050,2106 @@
       }
     }
 
+    /* =========================================
+      PICKUP POINT MANAGEMENT — NAVY PREMIUM
+    ========================================= */
+
+    /* หัวข้อและคำอธิบาย */
+    #adminPickupPointSection > h2 {
+      color: #142B4A;
+      font-weight: 800;
+    }
+
+    #adminPickupPointSection > p {
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* ฟอร์มจัดการจุดขึ้น-ลง */
+    #adminPickupPointForm {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 22px;
+    }
+
+    #adminPickupPointForm > div {
+      min-width: 0;
+      margin-bottom: 0 !important;
+    }
+
+    /* ช่องรายละเอียดและปุ่มให้เต็มความกว้าง */
+    #adminPickupPointForm > div:has(#adminPickupPointDetail),
+    #adminPickupPointForm > div:has(#adminPickupPointStatus),
+    #adminPickupPointForm > div:has(#saveAdminPickupPointButton),
+    #adminPickupPointForm > p {
+      grid-column: 1 / -1;
+    }
+
+    /* ป้ายชื่อช่องกรอก */
+    #adminPickupPointForm label {
+      display: block;
+      margin-bottom: 7px;
+      color: #294766;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ช่องกรอกข้อมูล */
+    #adminPickupPointForm input:not([type="hidden"]),
+    #adminPickupPointForm select,
+    #adminPickupPointForm textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 46px;
+      margin-top: 0 !important;
+      padding: 11px 13px !important;
+      color: #26374A;
+      background: #FFFFFF;
+      border: 1px solid #DCE5EF;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    /* ช่องรายละเอียดเพิ่มเติม */
+    #adminPickupPointForm textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    /* เอฟเฟกต์ช่องกรอกเมื่อเลือก */
+    #adminPickupPointForm input:focus,
+    #adminPickupPointForm select:focus,
+    #adminPickupPointForm textarea:focus {
+      border-color: #3285D1;
+      box-shadow: 0 0 0 3px rgba(50, 133, 209, .12);
+      outline: none;
+    }
+
+    /* กลุ่มปุ่มบันทึกและล้างฟอร์ม */
+    #adminPickupPointForm > div:has(#saveAdminPickupPointButton) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px !important;
+    }
+
+    #adminPickupPointForm > div:has(#saveAdminPickupPointButton) button {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ปุ่มบันทึก */
+    #saveAdminPickupPointButton {
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #1C3D63, #142B4A);
+      box-shadow: 0 4px 12px rgba(20, 43, 74, .15);
+    }
+
+    /* ปุ่มล้างฟอร์ม */
+    #adminPickupPointForm button[type="button"] {
+      color: #52657A !important;
+      background: #EDF3FA !important;
+      border: 1px solid #DCE5EF;
+    }
+
+    /* ข้อความแจ้งผล */
+    #adminPickupPointFormMessage {
+      margin: 0;
+      padding: 10px 13px;
+      color: #52657A;
+      background: #F4F7FB;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* เส้นแบ่งระหว่างฟอร์มกับรายการ */
+    #adminPickupPointSection > hr {
+      border: 0;
+      border-top: 1px solid #E1E8F0;
+    }
+
+    /* หัวข้อรายการจุดขึ้น-ลง */
+    #adminPickupPointSection > h3 {
+      margin-bottom: 14px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* ปุ่มรีเฟรช */
+    #adminPickupPointSection > button {
+      min-height: 40px;
+      padding: 9px 16px;
+      color: #294766;
+      background: #EAF0F7;
+      border: 1px solid #DCE5EF;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* การ์ดรายการจุดขึ้น-ลง */
+    #adminPickupPointList > div {
+      box-sizing: border-box;
+      padding: 18px !important;
+      margin-top: 12px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E1E8F0 !important;
+      border-left: 4px solid #3285D1 !important;
+      border-radius: 13px !important;
+      box-shadow: 0 4px 14px rgba(20, 43, 74, .05);
+    }
+
+    /* ชื่อจุด */
+    #adminPickupPointList > div > strong {
+      display: block;
+      margin-bottom: 12px;
+      color: #142B4A;
+      font-size: 16px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    /* รายละเอียดของจุด */
+    #adminPickupPointList > div > p {
+      margin: 7px 0 !important;
+      color: #52657A;
+      font-size: 13px !important;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+
+    /* ปุ่มแก้ไข ปิดใช้งาน และลบถาวร */
+    #adminPickupPointList > div > button {
+      min-height: 38px;
+      margin: 10px 6px 0 0 !important;
+      padding: 8px 14px !important;
+      border: 1px solid transparent !important;
+      border-radius: 9px !important;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* ปุ่มแก้ไข */
+    #adminPickupPointList > div > button:first-of-type {
+      color: #FFFFFF !important;
+      background: #1C3D63 !important;
+    }
+
+    /* ปุ่มปิดใช้งาน */
+    #adminPickupPointList > div > button:nth-of-type(2) {
+      color: #FFFFFF !important;
+      background: #D94F59 !important;
+    }
+
+    /* ปุ่มลบถาวร */
+    #adminPickupPointList > div > button:nth-of-type(3) {
+      color: #B93642 !important;
+      background: #FFF0F0 !important;
+      border-color: #F3CDD1 !important;
+    }
+
+    /* ปุ่มที่ไม่สามารถกดได้ */
+    #adminPickupPointList > div > button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    /* =========================================
+      MOBILE RESPONSIVE
+    ========================================= */
+
+    @media (max-width: 600px) {
+
+      /* ฟอร์มเรียงเป็นคอลัมน์เดียว */
+      #adminPickupPointForm {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      #adminPickupPointForm > div:has(#adminPickupPointDetail),
+      #adminPickupPointForm > div:has(#adminPickupPointStatus),
+      #adminPickupPointForm > div:has(#saveAdminPickupPointButton),
+      #adminPickupPointForm > p {
+        grid-column: auto;
+      }
+
+      /* ปุ่มเรียงลงมา */
+      #adminPickupPointForm > div:has(#saveAdminPickupPointButton) {
+        flex-direction: column;
+      }
+
+      #adminPickupPointForm > div:has(#saveAdminPickupPointButton) button {
+        width: 100%;
+        min-height: 46px;
+      }
+
+      /* การ์ดรายการ */
+      #adminPickupPointList > div {
+        padding: 15px !important;
+      }
+
+      /* ปุ่มในรายการเต็มความกว้าง */
+      #adminPickupPointList > div > button {
+        display: block;
+        width: 100%;
+        margin: 9px 0 0 !important;
+        min-height: 42px;
+      }
+    }
+
+
+    /* =========================================
+      ANNOUNCEMENT MANAGEMENT — NAVY PREMIUM
+    ========================================= */
+
+    /* กล่องหลัก */
+    #announcementManagementSection {
+      overflow: hidden;
+    }
+
+    /* หัวข้อ */
+    #announcementManagementSection > h2 {
+      color: #142B4A;
+      font-weight: 800;
+    }
+
+    /* คำอธิบาย */
+    #announcementManagementSection > p {
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* ช่องเขียนประกาศ */
+    #announcementManagementSection #announcementMessage {
+      box-sizing: border-box;
+      display: block;
+      width: 100% !important;
+      min-height: 130px;
+      margin: 16px 0 !important;
+      padding: 15px !important;
+      color: #26374A;
+      background: #F8FAFD;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 12px !important;
+      font-family: inherit !important;
+      font-size: 14px;
+      line-height: 1.7;
+      resize: vertical;
+    }
+
+    #announcementManagementSection #announcementMessage:focus {
+      background: #FFFFFF;
+      border-color: #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50, 133, 209, .12);
+      outline: none;
+    }
+
+    /* กลุ่มปุ่มเผยแพร่และล้างประกาศ */
+    #announcementManagementSection > div:not(#adminCurrentAnnouncement) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px !important;
+    }
+
+    #announcementManagementSection > div:not(#adminCurrentAnnouncement) button {
+      min-height: 44px;
+      padding: 10px 20px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ปุ่มเผยแพร่ */
+    #announcementManagementSection button[onclick="publishAnnouncement()"] {
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #1C3D63, #142B4A);
+      box-shadow: 0 4px 12px rgba(20, 43, 74, .15);
+    }
+
+    /* ปุ่มล้างประกาศ */
+    #announcementManagementSection button[onclick="clearAnnouncementFromAdmin()"] {
+      color: #B93642 !important;
+      background: #FFF0F0 !important;
+      border: 1px solid #F3CDD1 !important;
+    }
+
+    /* เส้นแบ่ง */
+    #announcementManagementSection > hr {
+      border: 0 !important;
+      border-top: 1px solid #E1E8F0 !important;
+    }
+
+    /* หัวข้อประกาศที่กำลังแสดง */
+    #announcementManagementSection > h3 {
+      margin-bottom: 15px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* การ์ดประกาศ */
+    #adminCurrentAnnouncement > div {
+      box-sizing: border-box;
+      padding: 18px !important;
+      margin-bottom: 13px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E1E8F0 !important;
+      border-left: 4px solid #3285D1 !important;
+      border-radius: 13px !important;
+      box-shadow: 0 4px 14px rgba(20, 43, 74, .05);
+    }
+
+    /* เนื้อหาประกาศ */
+    #adminCurrentAnnouncement > div > div {
+      color: #26374A;
+      font-size: 14px;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    /* รายละเอียดผู้ประกาศและวันที่ */
+    #adminCurrentAnnouncement > div > p {
+      margin: 13px 0 !important;
+      padding-top: 10px;
+      color: #718096 !important;
+      border-top: 1px solid #EDF1F6;
+      font-size: 12px !important;
+      line-height: 1.6;
+    }
+
+    /* ปุ่มลบประกาศรายรายการ */
+    #adminCurrentAnnouncement > div > button {
+      min-height: 40px;
+      padding: 9px 16px !important;
+      color: #FFFFFF !important;
+      background: #D94F59 !important;
+      border: 0 !important;
+      border-radius: 9px !important;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    #adminCurrentAnnouncement > div > button:hover {
+      background: #B93642 !important;
+    }
+
+    /* มือถือ */
+    @media (max-width: 600px) {
+
+      #announcementManagementSection #announcementMessage {
+        min-height: 150px;
+      }
+
+      #announcementManagementSection > div:not(#adminCurrentAnnouncement) {
+        flex-direction: column;
+      }
+
+      #announcementManagementSection > div:not(#adminCurrentAnnouncement) button {
+        width: 100%;
+        min-height: 46px;
+      }
+
+      #adminCurrentAnnouncement > div {
+        padding: 15px !important;
+      }
+
+      #adminCurrentAnnouncement > div > button {
+        width: 100%;
+        min-height: 44px;
+      }
+    }
+
+    /* =========================================
+      BANNER MANAGEMENT — NAVY PREMIUM
+    ========================================= */
+
+    /* กล่องหลัก */
+    #bannerManagementSection {
+      overflow: hidden;
+    }
+
+    /* หัวข้อ */
+    #bannerManagementSection > h2 {
+      color: #142B4A;
+      font-weight: 800;
+    }
+
+    /* คำอธิบาย */
+    #bannerManagementSection > p {
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* กล่องเริ่มต้นจัดการ Banner */
+    #bannerManagementSection > div:first-of-type {
+      box-sizing: border-box;
+      margin-top: 18px;
+      padding: 22px !important;
+      background: linear-gradient(145deg, #F4F8FD, #EAF0F7) !important;
+      border: 1px dashed #9CB8D5 !important;
+      border-radius: 16px !important;
+    }
+
+    /* ไอคอนภาพ */
+    #bannerManagementSection > div:first-of-type > div:first-child {
+      font-size: 38px !important;
+      margin-bottom: 12px !important;
+    }
+
+    /* ชื่อระบบ */
+    #bannerManagementSection > div:first-of-type > strong {
+      color: #142B4A !important;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* ข้อความสถานะ */
+    #bannerManagementSection > div:first-of-type > p {
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* ปุ่มเปิดจัดการ Banner */
+    #openBannerManagerButton {
+      min-height: 46px !important;
+      padding: 11px 24px !important;
+      color: #FFFFFF !important;
+      background: linear-gradient(135deg, #1C3D63, #142B4A) !important;
+      border: 0 !important;
+      border-radius: 11px !important;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(20, 43, 74, .16);
+    }
+
+    /* กล่องรายละเอียดการจัดการ */
+    #bannerSetupInfo {
+      box-sizing: border-box;
+      margin-top: 18px !important;
+      padding: 20px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 14px !important;
+      box-shadow: 0 5px 18px rgba(20, 43, 74, .06);
+    }
+
+    /* ซ่อนกล่องเมื่อ hidden */
+    #bannerSetupInfo[hidden],
+    #bannerPreviewContainer[hidden] {
+      display: none !important;
+    }
+
+    /* หัวข้อภายใน */
+    #bannerSetupInfo > div:first-child > strong {
+      color: #142B4A;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    /* คำแนะนำ */
+    #bannerSetupInfo > div:first-child > p {
+      color: #718096 !important;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    /* ป้ายเลือกภาพ */
+    #bannerSetupInfo label {
+      display: block;
+      margin-bottom: 8px;
+      color: #294766;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ช่องเลือกไฟล์ */
+    #bannerImageInput {
+      box-sizing: border-box;
+      width: 100% !important;
+      padding: 12px !important;
+      color: #52657A;
+      background: #F8FAFD !important;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 10px !important;
+      font-size: 13px;
+    }
+
+    /* กรอบตัวอย่างภาพ */
+    #bannerPreviewContainer {
+      padding: 14px;
+      background: #F4F7FB;
+      border: 1px solid #E1E8F0;
+      border-radius: 12px;
+    }
+
+    /* หัวข้อตัวอย่างภาพ */
+    #bannerPreviewContainer > p {
+      color: #294766;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ภาพตัวอย่าง */
+    #bannerPreviewImage {
+      box-sizing: border-box;
+      display: block;
+      width: 100% !important;
+      max-height: 260px !important;
+      object-fit: contain;
+      background: #EAF0F7 !important;
+      border: 1px solid #E1E8F0;
+      border-radius: 10px !important;
+    }
+
+    /* ข้อความแจ้งผล */
+    #bannerActionMessage {
+      min-height: 20px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px !important;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* กลุ่มปุ่มบันทึกและลบ */
+    #bannerSetupInfo > div:last-child {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px !important;
+    }
+
+    /* ปุ่มบันทึกและลบ */
+    #bannerSetupInfo > div:last-child button {
+      min-height: 44px !important;
+      padding: 10px 20px !important;
+      border: 0 !important;
+      border-radius: 10px !important;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    /* ปุ่มบันทึก */
+    #saveBannerButton {
+      color: #FFFFFF !important;
+      background: linear-gradient(135deg, #1C3D63, #142B4A) !important;
+    }
+
+    /* ปุ่มลบ */
+    #deleteBannerButton {
+      color: #B93642 !important;
+      background: #FFF0F0 !important;
+      border: 1px solid #F3CDD1 !important;
+    }
+
+    /* สถานะกำลังทำงาน */
+    #bannerSetupInfo button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    /* มือถือ */
+    @media (max-width: 600px) {
+
+      #bannerManagementSection > div:first-of-type {
+        padding: 16px !important;
+        border-radius: 13px !important;
+      }
+
+      #bannerSetupInfo {
+        padding: 15px !important;
+      }
+
+      #bannerSetupInfo > div:last-child {
+        flex-direction: column;
+      }
+
+      #bannerSetupInfo > div:last-child button {
+        width: 100%;
+        min-height: 46px !important;
+      }
+
+      #bannerPreviewImage {
+        max-height: 200px !important;
+      }
+    }
+
+    /* =========================================
+      ASSIGNMENT WARNING — NAVY PREMIUM
+    ========================================= */
+
+    /* กล่องแจ้งเตือนการมอบหมายรถ */
+    #warningSection {
+      box-sizing: border-box;
+      padding: 20px !important;
+      margin-bottom: 16px !important;
+      background: #FFFFFF;
+      border: 1px solid #E1E8F0;
+      border-left: 4px solid #F0A43A;
+      border-radius: 15px;
+      box-shadow: 0 4px 14px rgba(20, 43, 74, .05);
+    }
+
+    /* หัวข้อ */
+    #warningSection > h2 {
+      margin: 0 0 12px !important;
+      color: #142B4A;
+      font-size: 17px !important;
+      font-weight: 800;
+    }
+
+    /* สรุปสถานะ */
+    #warningSummary {
+      margin: 0 0 14px !important;
+      padding: 11px 13px;
+      color: #52657A !important;
+      background: #F4F7FB;
+      border: 1px solid #E1E8F0;
+      border-radius: 9px;
+      font-size: 13px !important;
+      line-height: 1.6;
+    }
+
+    /* รายการแจ้งเตือน */
+    #warningList > div {
+      box-sizing: border-box;
+      padding: 14px !important;
+      margin-top: 10px !important;
+      background: #FFF9EC !important;
+      border: 1px solid #F1D59B !important;
+      border-left: 4px solid #F0A43A !important;
+      border-radius: 11px !important;
+    }
+
+    /* ชื่อรอบรถ */
+    #warningList > div > strong {
+      display: block;
+      margin-bottom: 8px;
+      color: #294766;
+      font-size: 14px !important;
+      font-weight: 800;
+    }
+
+    /* รายละเอียดคำเตือน */
+    #warningList > div > p {
+      margin: 5px 0 !important;
+      color: #52657A;
+      font-size: 13px !important;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* กลุ่มปุ่ม */
+    #warningSection > div:last-child {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px !important;
+      margin-top: 16px !important;
+    }
+
+    /* ปุ่มดูทั้งหมดและรีเฟรช */
+    #warningSection > div:last-child button {
+      min-height: 40px;
+      padding: 9px 16px !important;
+      color: #294766;
+      background: #EAF0F7;
+      border: 1px solid #DCE5EF;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    #warningSection > div:last-child button:hover {
+      color: #FFFFFF;
+      background: #1C3D63;
+    }
+
+    /* =========================================
+      CAPACITY ALERT — NAVY PREMIUM
+    ========================================= */
+
+    /* กล่องแจ้งเตือนผู้โดยสารเกินความจุ */
+    #capacityAlertSection {
+      box-sizing: border-box;
+      padding: 20px !important;
+      margin-bottom: 16px !important;
+      background: #FFFFFF;
+      border: 1px solid #E1E8F0;
+      border-left: 4px solid #D94F59;
+      border-radius: 15px;
+      box-shadow: 0 4px 14px rgba(20, 43, 74, .05);
+    }
+
+    /* หัวข้อ */
+    #capacityAlertSection > h2 {
+      margin-bottom: 12px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* สรุปจำนวนแจ้งเตือน */
+    #capacityAlertSummary {
+      margin: 0 0 14px;
+      padding: 11px 13px;
+      color: #52657A;
+      background: #F4F7FB;
+      border: 1px solid #E1E8F0;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* การ์ดผู้โดยสารเกินความจุ */
+    #capacityAlertList > div {
+      box-sizing: border-box;
+      padding: 15px !important;
+      margin-top: 11px !important;
+      background: #FFF5F5 !important;
+      border: 1px solid #F2C9CD !important;
+      border-left: 4px solid #D94F59 !important;
+      border-radius: 11px !important;
+    }
+
+    /* ชื่อรอบรถ */
+    #capacityAlertList > div > strong {
+      display: block;
+      margin-bottom: 9px;
+      color: #A92F3B;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    /* รายละเอียด */
+    #capacityAlertList > div > p {
+      margin: 6px 0 !important;
+      color: #52657A;
+      font-size: 13px !important;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+
+    /* ปุ่มรีเฟรช */
+    #capacityAlertSection > button {
+      min-height: 42px;
+      margin-top: 14px;
+      padding: 9px 17px;
+      color: #FFFFFF;
+      background: #1C3D63;
+      border: 0;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #capacityAlertSection > button:hover {
+      background: #3285D1;
+    }
+
+    /* =========================================
+      MOBILE RESPONSIVE
+    ========================================= */
+
+    @media (max-width: 600px) {
+
+      #warningSection,
+      #capacityAlertSection {
+        padding: 15px !important;
+        border-radius: 12px;
+      }
+
+      #warningSection > h2,
+      #capacityAlertSection > h2 {
+        font-size: 16px !important;
+        line-height: 1.5;
+      }
+
+      #warningSection > div:last-child {
+        flex-direction: column;
+      }
+
+      #warningSection > div:last-child button,
+      #capacityAlertSection > button {
+        width: 100%;
+        min-height: 44px;
+      }
+
+      #warningList > div,
+      #capacityAlertList > div {
+        padding: 13px !important;
+      }
+    }
+
+    /* =========================================
+      DRIVER ACCOUNT MANAGEMENT — NAVY PREMIUM
+    ========================================= */
+
+    /* กล่องหลัก */
+    #driverManagementSection {
+      overflow: hidden;
+    }
+
+    /* หัวข้อ */
+    #driverManagementSection > h2 {
+      color: #142B4A;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    /* คำอธิบาย */
+    #driverManagementSection > p {
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* ฟอร์มสร้างบัญชี */
+    #driverForm {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 22px;
+    }
+
+    /* กล่องแต่ละช่อง */
+    #driverForm > div {
+      min-width: 0;
+      margin-bottom: 0 !important;
+    }
+
+    /* ป้ายชื่อช่องกรอก */
+    #driverForm label {
+      display: block;
+      margin-bottom: 7px;
+      color: #294766;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ช่องกรอกข้อมูล */
+    #driverForm input,
+    #driverForm select {
+      box-sizing: border-box;
+      width: 100% !important;
+      min-height: 46px;
+      margin-top: 0 !important;
+      padding: 11px 13px !important;
+      color: #26374A;
+      background: #FFFFFF;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 10px !important;
+      font-size: 14px;
+    }
+
+    /* เมื่อเลือกช่องกรอก */
+    #driverForm input:focus,
+    #driverForm select:focus {
+      border-color: #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50, 133, 209, .12);
+      outline: none;
+    }
+
+    /* ปุ่มสร้างบัญชี */
+    #driverForm #createDriverButton {
+      grid-column: 1 / -1;
+      min-height: 46px;
+      padding: 11px 20px;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #1C3D63, #142B4A);
+      border: 0;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(20, 43, 74, .15);
+    }
+
+    /* สถานะปุ่มสร้างบัญชี */
+    #driverForm #createDriverButton:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    /* ข้อความแจ้งผล */
+    #driverFormMessage {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 11px 13px;
+      color: #52657A;
+      background: #F4F7FB;
+      border: 1px solid #E1E8F0;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* เส้นแบ่ง */
+    #driverManagementSection > hr {
+      margin: 26px 0 !important;
+      border: 0;
+      border-top: 1px solid #E1E8F0;
+    }
+
+    /* หัวข้อรายชื่อบัญชี */
+    #driverManagementSection > h3 {
+      margin-bottom: 14px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* ปุ่มรีเฟรชรายชื่อ */
+    #driverManagementSection > button {
+      min-height: 41px;
+      padding: 9px 16px;
+      color: #294766;
+      background: #EAF0F7;
+      border: 1px solid #DCE5EF;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #driverManagementSection > button:hover {
+      color: #FFFFFF;
+      background: #1C3D63;
+    }
+
+    /* =========================================
+      DRIVER ACCOUNT CARDS
+    ========================================= */
+
+    /* การ์ดคนขับแต่ละคน */
+    #driverAccountList > div {
+      box-sizing: border-box;
+      padding: 18px !important;
+      margin: 12px 0 0 !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E1E8F0 !important;
+      border-left: 4px solid #3285D1 !important;
+      border-radius: 14px !important;
+      box-shadow: 0 4px 14px rgba(20, 43, 74, .05);
+      transition: box-shadow .2s ease, transform .2s ease;
+    }
+
+    #driverAccountList > div:hover {
+      box-shadow: 0 8px 20px rgba(20, 43, 74, .08);
+      transform: translateY(-1px);
+    }
+
+    /* ชื่อคนขับ */
+    #driverAccountList > div > strong {
+      display: block;
+      margin-bottom: 12px;
+      color: #142B4A;
+      font-size: 17px !important;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    /* รายละเอียดบัญชี */
+    #driverAccountList > div > p {
+      margin: 7px 0 !important;
+      padding: 7px 0;
+      color: #52657A;
+      border-bottom: 1px solid #EDF1F6;
+      font-size: 13px !important;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* สถานะบัญชีเป็นบรรทัดสุดท้าย */
+    #driverAccountList > div > p:last-of-type {
+      border-bottom: 0;
+    }
+
+    /* ปุ่มแก้ไขเบอร์และลบบัญชี */
+    #driverAccountList > div > button {
+      min-height: 40px;
+      margin-top: 12px !important;
+      margin-right: 7px !important;
+      padding: 9px 15px !important;
+      border: 1px solid transparent !important;
+      border-radius: 9px !important;
+      font-size: 12px !important;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ปุ่มแก้ไขเบอร์โทรศัพท์ */
+    #driverAccountList > div > button:first-of-type {
+      color: #FFFFFF !important;
+      background: #1C3D63 !important;
+      border-color: #1C3D63 !important;
+    }
+
+    #driverAccountList > div > button:first-of-type:hover {
+      background: #3285D1 !important;
+    }
+
+    /* ปุ่มลบบัญชี */
+    #driverAccountList > div > button:nth-of-type(2) {
+      color: #FFFFFF !important;
+      background: #D94F59 !important;
+      border-color: #D94F59 !important;
+    }
+
+    #driverAccountList > div > button:nth-of-type(2):hover {
+      background: #B93642 !important;
+    }
+
+    /* ปุ่มขณะกำลังดำเนินการ */
+    #driverAccountList > div > button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    /* =========================================
+      MOBILE RESPONSIVE
+    ========================================= */
+
+    @media (max-width: 600px) {
+
+      /* ฟอร์มเรียงลงมา */
+      #driverForm {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      #driverForm #createDriverButton,
+      #driverFormMessage {
+        grid-column: auto;
+      }
+
+      #driverForm #createDriverButton {
+        width: 100%;
+        min-height: 48px;
+      }
+
+      /* การ์ดบัญชี */
+      #driverAccountList > div {
+        padding: 15px !important;
+        border-radius: 12px !important;
+      }
+
+      #driverAccountList > div > strong {
+        font-size: 16px !important;
+      }
+
+      /* ปุ่มเต็มความกว้าง */
+      #driverAccountList > div > button {
+        display: block;
+        width: 100%;
+        margin: 10px 0 0 !important;
+        min-height: 44px;
+      }
+
+      #driverManagementSection > button {
+        width: 100%;
+        min-height: 44px;
+      }
+    }
+
+    /* =========================================
+      VEHICLE MANAGEMENT — NAVY PREMIUM
+    ========================================= */
+
+    /* กล่องหลัก */
+    #vehicleManagementSection {
+      overflow: hidden;
+    }
+
+    /* หัวข้อ */
+    #vehicleManagementSection > h2 {
+      color: #142B4A;
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    /* คำอธิบาย */
+    #vehicleManagementSection > p {
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* =========================================
+      VEHICLE FORM
+    ========================================= */
+
+    #vehicleForm {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 22px;
+    }
+
+    #vehicleForm > div {
+      min-width: 0;
+      margin-bottom: 0 !important;
+    }
+
+    #vehicleForm label {
+      display: block;
+      margin-bottom: 7px;
+      color: #294766;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #vehicleForm input {
+      box-sizing: border-box;
+      width: 100% !important;
+      min-height: 46px;
+      margin-top: 0 !important;
+      padding: 11px 13px !important;
+      color: #26374A;
+      background: #FFFFFF;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 10px !important;
+      font-size: 14px;
+    }
+
+    #vehicleForm input:focus {
+      border-color: #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50,133,209,0.12);
+      outline: none;
+    }
+
+    /* ปุ่มเพิ่มข้อมูลรถ */
+    #vehicleForm #saveVehicleButton {
+      grid-column: 1 / -1;
+      min-height: 46px;
+      padding: 11px 20px;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #1C3D63, #142B4A);
+      border: 0;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(20,43,74,0.15);
+    }
+
+    #vehicleForm #saveVehicleButton:hover {
+      background: linear-gradient(135deg, #285783, #1C3D63);
+    }
+
+    #vehicleForm #saveVehicleButton:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* ข้อความแจ้งผล */
+    #vehicleFormMessage {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 11px 13px;
+      color: #52657A;
+      background: #F4F7FB;
+      border: 1px solid #E1E8F0;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* =========================================
+      VEHICLE LIST
+    ========================================= */
+
+    #vehicleManagementSection > hr {
+      margin: 26px 0 !important;
+      border: 0;
+      border-top: 1px solid #E1E8F0;
+    }
+
+    #vehicleManagementSection > h3 {
+      margin-bottom: 14px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* ปุ่มรีเฟรชรายการรถ */
+    #vehicleManagementSection > button {
+      min-height: 41px;
+      padding: 9px 16px;
+      color: #294766;
+      background: #EAF0F7;
+      border: 1px solid #DCE5EF;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #vehicleManagementSection > button:hover {
+      color: #FFFFFF;
+      background: #1C3D63;
+    }
+
+    /* กล่องรายการรถแต่ละคัน */
+    #vehicleList > div {
+      box-sizing: border-box;
+      padding: 18px !important;
+      margin: 12px 0 0 !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E1E8F0 !important;
+      border-left: 4px solid #3285D1 !important;
+      border-radius: 14px !important;
+      box-shadow: 0 4px 14px rgba(20,43,74,0.05);
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    #vehicleList > div:hover {
+      box-shadow: 0 8px 20px rgba(20,43,74,0.08);
+      transform: translateY(-1px);
+    }
+
+    /* ทะเบียนรถและรหัสรถ */
+    #vehicleList > div > strong {
+      display: block;
+      margin-bottom: 12px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    /* จำนวนที่นั่ง */
+    #vehicleList > div > p {
+      margin: 7px 0 !important;
+      padding: 7px 0;
+      color: #52657A;
+      border-bottom: 1px solid #EDF1F6;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* ปุ่มลบรถ */
+    #vehicleList > div > button {
+      min-height: 40px;
+      width: 100%;
+      margin-top: 12px !important;
+      padding: 9px 15px !important;
+      color: #FFFFFF !important;
+      background: #D94F59 !important;
+      border: 1px solid #D94F59 !important;
+      border-radius: 9px !important;
+      font-size: 13px !important;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #vehicleList > div > button:hover {
+      background: #B93642 !important;
+      border-color: #B93642 !important;
+    }
+
+    #vehicleList > div > button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* =========================================
+      MOBILE RESPONSIVE
+    ========================================= */
+
+    @media (max-width: 600px) {
+
+      #vehicleForm {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      #vehicleForm #saveVehicleButton,
+      #vehicleFormMessage {
+        grid-column: auto;
+      }
+
+      #vehicleForm #saveVehicleButton {
+        width: 100%;
+        min-height: 48px;
+      }
+
+      #vehicleList > div {
+        padding: 15px !important;
+        border-radius: 12px !important;
+      }
+
+      #vehicleList > div > strong {
+        font-size: 16px;
+      }
+
+      #vehicleList > div > button {
+        min-height: 45px;
+      }
+
+      #vehicleManagementSection > button {
+        width: 100%;
+        min-height: 44px;
+      }
+    }
+
+    /* =========================================
+      ADMIN ASSIGNMENT — NAVY PREMIUM
+    ========================================= */
+
+    /* กล่องหลัก */
+    #adminAssignmentSection {
+      overflow: hidden;
+    }
+
+    /* หัวข้อ */
+    #adminAssignmentSection > h2 {
+      color: #142B4A;
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    #adminAssignmentSection > p {
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* =========================================
+      ASSIGNMENT FORM
+    ========================================= */
+
+    #adminAssignmentForm {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 22px;
+    }
+
+    #adminAssignmentForm > div {
+      min-width: 0;
+      margin-bottom: 0 !important;
+    }
+
+    #adminAssignmentForm label {
+      display: block;
+      margin-bottom: 7px;
+      color: #294766;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #adminAssignmentForm input:not([type="hidden"]),
+    #adminAssignmentForm select,
+    #adminAssignmentForm textarea {
+      box-sizing: border-box;
+      width: 100% !important;
+      min-height: 46px;
+      margin-top: 0 !important;
+      padding: 11px 13px !important;
+      color: #26374A;
+      background: #FFFFFF;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 10px !important;
+      font-size: 14px;
+    }
+
+    #adminAssignmentForm textarea {
+      min-height: 95px;
+      resize: vertical;
+    }
+
+    #adminAssignmentForm input:focus,
+    #adminAssignmentForm select:focus,
+    #adminAssignmentForm textarea:focus {
+      border-color: #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50,133,209,0.12);
+      outline: none;
+    }
+
+    /* ช่องหมายเหตุเต็มความกว้าง */
+    #adminAssignmentForm > div:has(#adminAssignmentNote) {
+      grid-column: 1 / -1;
+    }
+
+    /* ปุ่มบันทึก */
+    #adminAssignmentForm #saveAdminAssignmentButton {
+      min-height: 46px;
+      padding: 11px 20px;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #1C3D63, #142B4A);
+      border: 0;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(20,43,74,0.15);
+    }
+
+    #adminAssignmentForm #saveAdminAssignmentButton:hover {
+      background: linear-gradient(135deg, #285783, #1C3D63);
+    }
+
+    #adminAssignmentForm #saveAdminAssignmentButton:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* ปุ่มล้างข้อมูล */
+    #adminAssignmentForm button[type="button"] {
+      min-height: 46px;
+      padding: 11px 20px;
+      color: #294766 !important;
+      background: #EAF0F7 !important;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* ข้อความแจ้งผล */
+    #adminAssignmentFormMessage {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 11px 13px;
+      color: #52657A;
+      background: #F4F7FB;
+      border: 1px solid #E1E8F0;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* =========================================
+      ASSIGNMENT LIST
+    ========================================= */
+
+    #adminAssignmentSection > hr {
+      margin: 26px 0 !important;
+      border: 0;
+      border-top: 1px solid #E1E8F0;
+    }
+
+    #adminAssignmentSection > h3 {
+      margin-bottom: 14px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* ปุ่มรีเฟรช */
+    #adminAssignmentSection > button {
+      min-height: 41px;
+      padding: 9px 16px;
+      color: #294766;
+      background: #EAF0F7;
+      border: 1px solid #DCE5EF;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #adminAssignmentSection > button:hover {
+      color: #FFFFFF;
+      background: #1C3D63;
+    }
+
+    /* การ์ดรายการมอบหมายรถ */
+    #adminAssignmentList > div {
+      box-sizing: border-box;
+      padding: 18px !important;
+      margin: 12px 0 0 !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E1E8F0 !important;
+      border-left: 4px solid #3285D1 !important;
+      border-radius: 14px !important;
+      box-shadow: 0 4px 14px rgba(20,43,74,0.05);
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    #adminAssignmentList > div:hover {
+      box-shadow: 0 8px 20px rgba(20,43,74,0.08);
+      transform: translateY(-1px);
+    }
+
+    /* ชื่อรอบเดินรถ */
+    #adminAssignmentList > div > strong {
+      display: block;
+      margin-bottom: 12px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    /* รายละเอียด */
+    #adminAssignmentList > div > p {
+      margin: 7px 0 14px !important;
+      padding: 10px 12px;
+      color: #52657A;
+      background: #F4F7FB;
+      border: 1px solid #EDF1F6;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.9;
+      overflow-wrap: anywhere;
+    }
+
+    /* ปุ่มแก้ไขและลบ */
+    #adminAssignmentList > div > button {
+      min-height: 40px;
+      margin-top: 5px !important;
+      margin-right: 7px !important;
+      padding: 9px 16px !important;
+      border: 1px solid transparent !important;
+      border-radius: 9px !important;
+      font-size: 13px !important;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ปุ่มแก้ไข */
+    #adminAssignmentList > div > button:first-of-type {
+      color: #FFFFFF !important;
+      background: #1C3D63 !important;
+      border-color: #1C3D63 !important;
+    }
+
+    #adminAssignmentList > div > button:first-of-type:hover {
+      background: #3285D1 !important;
+    }
+
+    /* ปุ่มลบ */
+    #adminAssignmentList > div > button:nth-of-type(2) {
+      color: #FFFFFF !important;
+      background: #D94F59 !important;
+      border-color: #D94F59 !important;
+    }
+
+    #adminAssignmentList > div > button:nth-of-type(2):hover {
+      background: #B93642 !important;
+    }
+
+    /* =========================================
+      MOBILE RESPONSIVE
+    ========================================= */
+
+    @media (max-width: 600px) {
+
+      #adminAssignmentForm {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      #adminAssignmentForm > div:has(#adminAssignmentNote),
+      #adminAssignmentFormMessage {
+        grid-column: auto;
+      }
+
+      #adminAssignmentForm #saveAdminAssignmentButton,
+      #adminAssignmentForm button[type="button"] {
+        width: 100%;
+        min-height: 48px;
+        margin-left: 0 !important;
+      }
+
+      #adminAssignmentList > div {
+        padding: 15px !important;
+        border-radius: 12px !important;
+      }
+
+      #adminAssignmentList > div > strong {
+        font-size: 16px;
+      }
+
+      #adminAssignmentList > div > button {
+        width: 100%;
+        display: block;
+        margin: 9px 0 0 !important;
+        min-height: 44px;
+      }
+
+      #adminAssignmentSection > button {
+        width: 100%;
+        min-height: 44px;
+      }
+    }
+
+    /* =========================================
+      ROUTE SETTINGS — NAVY PREMIUM
+    ========================================= */
+
+    #adminRouteSettingsSection {
+      overflow: hidden;
+    }
+
+    #adminRouteSettingsSection > h2 {
+      color: #142B4A;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    #adminRouteSettingsSection .route-manager-intro {
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .route-manager-grid {
+      gap: 18px;
+      margin: 22px 0;
+    }
+
+    .route-manager-card {
+      padding: 20px;
+      background: #F7F9FC;
+      border: 1px solid #E1E8F0;
+      border-radius: 15px;
+      box-shadow: 0 4px 14px rgba(20,43,74,.04);
+    }
+
+    .route-manager-card.outbound {
+      border-top: 4px solid #3285D1;
+    }
+
+    .route-manager-card.inbound {
+      border-top: 4px solid #16A67A;
+    }
+
+    .route-manager-card-title {
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .route-manager-count {
+      padding: 5px 11px;
+      color: #294766;
+      background: #EAF0F7;
+      border: 1px solid #DCE5EF;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .route-manager-description {
+      color: #718096;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    /* รายการพื้นที่ */
+    .route-manager-list {
+      gap: 10px;
+      min-height: 80px;
+    }
+
+    .route-manager-item {
+      padding: 11px;
+      background: #FFFFFF;
+      border: 1px solid #E1E8F0;
+      border-radius: 11px;
+      box-shadow: 0 2px 6px rgba(20,43,74,.03);
+    }
+
+    .route-manager-item:hover {
+      border-color: #B8CCE2;
+      box-shadow: 0 4px 12px rgba(20,43,74,.07);
+    }
+
+    .route-manager-number {
+      color: #1C3D63;
+      background: #EAF0F7;
+      border-radius: 9px;
+    }
+
+    .route-manager-name {
+      color: #26374A;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* ปุ่มจัดการแต่ละพื้นที่ */
+    .route-manager-actions button {
+      color: #294766;
+      background: #F0F4F8;
+      border: 1px solid #E1E8F0;
+      border-radius: 8px;
+    }
+
+    .route-manager-actions button:hover {
+      color: #FFFFFF;
+      background: #1C3D63;
+    }
+
+    .route-manager-actions button.route-delete {
+      color: #D94F59;
+      background: #FFF0F0;
+      border-color: #F6D7D9;
+    }
+
+    .route-manager-actions button.route-delete:hover {
+      color: #FFFFFF;
+      background: #D94F59;
+    }
+
+    .route-manager-actions button:disabled {
+      opacity: .35;
+    }
+
+    /* ปุ่มเพิ่มพื้นที่ */
+    .route-manager-add {
+      min-height: 44px;
+      color: #1C3D63;
+      background: #FFFFFF;
+      border: 1px dashed #9CB4CE;
+      border-radius: 10px;
+      font-weight: 800;
+    }
+
+    .route-manager-add:hover {
+      color: #FFFFFF;
+      background: #1C3D63;
+      border-color: #1C3D63;
+    }
+
+    /* สถานะขณะลากจัดลำดับ */
+    .route-manager-item.route-dragging {
+      border: 2px dashed #3285D1;
+    }
+
+    .route-manager-item.route-drag-over {
+      border-color: #3285D1;
+      background: #EDF5FD;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.12);
+    }
+
+    .route-manager-drag-handle {
+      color: #91A2B5;
+    }
+
+    .route-manager-drag-handle:hover {
+      color: #3285D1;
+    }
+
+    /* ปุ่มด้านล่าง */
+    .route-manager-save {
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .route-manager-save button {
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    /* โหลดข้อมูลเส้นทาง */
+    .route-manager-save button:first-child {
+      color: #294766;
+      background: #EAF0F7 !important;
+      border: 1px solid #DCE5EF;
+    }
+
+    /* บันทึกลำดับเส้นทาง */
+    #saveAdminRouteSettingsButton {
+      color: #FFFFFF;
+      background: linear-gradient(135deg,#1C3D63,#142B4A) !important;
+      border: 0;
+      box-shadow: 0 4px 12px rgba(20,43,74,.15);
+    }
+
+    #saveAdminRouteSettingsButton:hover {
+      background: #285783 !important;
+    }
+
+    /* ข้อความแจ้งผล */
+    #adminRouteSettingsMessage {
+      color: #52657A;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* มือถือ */
+    @media (max-width: 700px) {
+      .route-manager-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .route-manager-card {
+        padding: 15px;
+      }
+
+      .route-manager-save {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .route-manager-save button {
+        width: 100%;
+        min-height: 46px;
+      }
+
+      .route-manager-item {
+        gap: 7px;
+        padding: 9px;
+      }
+
+      .route-manager-actions {
+        gap: 3px;
+      }
+
+      .route-manager-actions button {
+        width: 30px;
+        min-height: 34px;
+      }
+    }
+
+    /* =========================================
+      ADMIN HERO — PREMIUM DASHBOARD FINISH
+    ========================================= */
+
+    .admin-hero {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      min-height: 175px;
+      padding: 32px !important;
+      background:
+        linear-gradient(115deg, #0B1F36 0%, #142B4A 52%, #24527D 100%) !important;
+      border: 1px solid rgba(255,255,255,0.10) !important;
+      border-radius: 20px !important;
+      box-shadow: 0 12px 30px rgba(11,31,54,0.18) !important;
+    }
+
+    /* วงแสงตกแต่งด้านหลัง */
+    .admin-hero::before,
+    .admin-hero::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: 50%;
+    }
+
+    .admin-hero::before {
+      width: 260px;
+      height: 260px;
+      top: -145px;
+      right: 80px;
+      background: rgba(91,169,235,0.13);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .admin-hero::after {
+      width: 190px;
+      height: 190px;
+      right: -65px;
+      bottom: -125px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .admin-hero-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .admin-hero-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 6px 11px;
+      color: #B9DCFF;
+      background: rgba(255,255,255,0.09);
+      border: 1px solid rgba(255,255,255,0.13);
+      border-radius: 7px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+    }
+
+    .admin-hero > .admin-hero-content > h2 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      line-height: 1.4;
+    }
+
+    .admin-hero > .admin-hero-content > p {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 5px 10px;
+      color: #E0EEFC;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 7px;
+      font-size: 13px;
+    }
+
+    .admin-hero-icon {
+      position: relative;
+      z-index: 1;
+      width: 88px;
+      height: 88px;
+      color: #FFFFFF;
+      background: linear-gradient(
+        145deg,
+        rgba(255,255,255,0.19),
+        rgba(255,255,255,0.07)
+      );
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 24px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      font-size: 42px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .admin-hero {
+        min-height: 140px;
+        padding: 21px !important;
+        gap: 12px;
+        border-radius: 16px !important;
+      }
+
+      .admin-hero-label {
+        margin-bottom: 9px;
+        padding: 5px 8px;
+        font-size: 9px;
+        letter-spacing: 1.3px;
+      }
+
+      .admin-hero > .admin-hero-content > h2 {
+        font-size: 19px;
+      }
+
+      .admin-hero > .admin-hero-content > p {
+        font-size: 11px;
+        padding: 4px 8px;
+      }
+
+      .admin-hero-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        font-size: 27px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .admin-hero {
+        padding: 17px !important;
+      }
+
+      .admin-hero > .admin-hero-content > h2 {
+        font-size: 17px;
+      }
+
+      .admin-hero-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 23px;
+      }
+    }
+
+    /* =========================================
+      ADMIN DASHBOARD — LAYOUT & SPACING
+    ========================================= */
+
+    /* พื้นที่เนื้อหาหลัก */
+    .container {
+      max-width: 1240px;
+      margin: 30px auto;
+      padding: 0 26px;
+    }
+
+    /* ระยะห่างระหว่างแต่ละส่วน */
+    .container > section.welcome {
+      margin-bottom: 24px;
+    }
+
+    /* กล่องจัดการทั่วไป */
+    .container > section.welcome:not(.admin-hero) {
+      padding: 26px;
+      border-radius: 17px;
+      box-shadow: 0 4px 16px rgba(20,43,74,0.045);
+    }
+
+    /* เส้นแบ่งและหัวข้อให้สม่ำเสมอ */
+    .container > section.welcome:not(.admin-hero) > h2 {
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+    }
+
+    /* ป้องกันเนื้อหากว้างเกินกล่อง */
+    .container > section.welcome,
+    .container > section.welcome * {
+      min-width: 0;
+    }
+
+    .container > section.welcome table {
+      max-width: 100%;
+    }
+
+    /* ระยะห่างของเมนู */
+    .menu {
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    /* Tablet */
+    @media (max-width: 800px) {
+      .container {
+        margin: 22px auto;
+        padding: 0 18px;
+      }
+
+      .container > section.welcome:not(.admin-hero) {
+        padding: 21px;
+      }
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      .container {
+        margin: 16px auto;
+        padding: 0 12px;
+      }
+
+      .container > section.welcome {
+        margin-bottom: 16px;
+      }
+
+      .container > section.welcome:not(.admin-hero) {
+        padding: 17px;
+        border-radius: 14px;
+      }
+
+      .container > section.welcome:not(.admin-hero) > h2 {
+        margin-bottom: 15px;
+        padding-bottom: 11px;
+      }
+
+      .menu {
+        gap: 12px;
+        margin-top: 15px;
+      }
+    }
 
 
   </style>
