@@ -4296,6 +4296,28 @@ function loadWeeklyTripCalendar() {
         return;
       }
 
+      // วันที่ปัจจุบันตามเขตเวลา สปป.ลาว
+      const todayParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Vientiane',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+
+      const todayValues = {};
+
+      todayParts.forEach(function(part) {
+        if (part.type !== 'literal') {
+          todayValues[part.type] = part.value;
+        }
+      });
+
+      const localToday =
+        todayValues.year + '-' +
+        todayValues.month + '-' +
+        todayValues.day;
+
+
       const weekdays = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
       const thaiMonths = [
         'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.',
@@ -4420,10 +4442,16 @@ function loadWeeklyTripCalendar() {
 
       const isToday = day.date === localToday;
 
-        // ทำเส้นขอบสีเขียวรอบช่องวันที่ปัจจุบัน
-        dateButton.style.border = isToday
-          ? '2px solid #16a34a'
-          : '';
+      // ทำกรอบสีแดงรอบวันที่ปัจจุบัน
+      dateButton.style.border = isToday
+        ? '2px solid #DC2626'
+        : '1px solid #cbd5e1';
+
+      // เพิ่มพื้นหลังอ่อนให้วันที่ปัจจุบัน
+      dateButton.style.background = isToday
+        ? '#FFF1F2'
+        : '#f8fafc';
+
 
         dateButton.style.borderRadius = '6px';
 
