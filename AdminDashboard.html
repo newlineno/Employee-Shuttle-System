@@ -10,22 +10,38 @@
     Midnight Blue + Electric Sky
   ========================================= */
 
-  :root {
-    --navy: #142B4A;
-    --navy-deep: #0D2038;
-    --sky: #2589E8;
-    --sky-light: #EAF4FF;
-    --cloud: #F3F7FC;
-    --white: #FFFFFF;
-    --text: #26374A;
-    --muted: #718096;
-    --border: #E1E9F2;
-    --green: #16A67A;
-    --amber: #F0A43A;
-    --red: #E45D65;
-    --radius: 14px;
-    --shadow: 0 4px 18px rgba(20, 43, 74, 0.06);
-  }
+  
+:root {
+  /* Primary - Navy */
+  --navy: #142B4A;
+  --navy-deep: #0B1F36;
+  --navy-soft: #EAF0F7;
+
+  /* Accent */
+  --sky: #3285D1;
+  --sky-light: #EDF5FD;
+
+  /* Background */
+  --cloud: #F4F7FB;
+  --white: #FFFFFF;
+
+  /* Text */
+  --text: #26374A;
+  --muted: #718096;
+
+  /* Border */
+  --border: #E1E8F0;
+
+  /* Status */
+  --green: #16A67A;
+  --amber: #F0A43A;
+  --red: #E45D65;
+
+  /* UI */
+  --radius: 14px;
+  --shadow: 0 4px 18px rgba(20, 43, 74, 0.06);
+}
+
 
   * {
     box-sizing: border-box;
@@ -46,25 +62,59 @@
 
   /* HEADER */
 
-  .header {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 14px;
-    padding: 20px 28px;
-    color: var(--white);
-    background: linear-gradient(120deg, var(--navy-deep), var(--navy));
-    box-shadow: 0 4px 16px rgba(13, 32, 56, 0.15);
-  }
+  
+/* HEADER — MODERN NAVY */
 
-  .header h2 {
-    margin: 0;
-    font-size: 21px;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-  }
+.header {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 22px 32px;
+  color: var(--white);
+  background:
+    linear-gradient(120deg, #0B1F36 0%, #142B4A 55%, #1C3D63 100%);
+  box-shadow: 0 5px 20px rgba(11, 31, 54, 0.16);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  line-height: 1.4;
+}
+
+.header button {
+  min-height: 42px;
+  padding: 9px 18px;
+  color: #FFFFFF;
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s, transform 0.2s;
+}
+
+.header button:hover {
+  background: rgba(255,255,255,0.20);
+  transform: translateY(-1px);
+  box-shadow: none;
+}
+
+.header button.logout {
+  color: #FFFFFF;
+  background: rgba(228, 93, 101, 0.18);
+  border-color: rgba(255,255,255,0.18);
+}
+
+.header button.logout:hover {
+  background: rgba(228, 93, 101, 0.32);
+}
+
 
   /* MAIN CONTAINER */
 
@@ -226,6 +276,41 @@
     box-shadow: none;
   }
 
+    /* ACCESSIBILITY & INTERACTION POLISH */
+
+    button:not(:disabled) {
+      transition:
+        transform 0.18s ease,
+        box-shadow 0.18s ease,
+        filter 0.18s ease;
+    }
+
+    button:not(:disabled):hover {
+      transform: translateY(-1px);
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid rgba(50, 133, 209, 0.28);
+      outline-offset: 2px;
+    }
+
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      border-radius: 10px;
+    }
+
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(50, 133, 209, 0.12);
+    }
+
+
   .header button {
     background: rgba(255, 255, 255, 0.14);
     border: 1px solid rgba(255, 255, 255, 0.25);
@@ -264,30 +349,46 @@
 
   /* TABLES */
 
+  
+  /* TABLES — NAVY PROFESSIONAL */
+
   .welcome table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
     border-spacing: 0;
     font-size: 14px;
+    background: #FFFFFF;
   }
 
   .welcome th {
-    padding: 12px;
-    color: var(--navy);
-    background: var(--sky-light);
+    padding: 13px 12px;
+    color: #203B5B;
+    background: #EDF3FA;
     text-align: left;
-    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+    white-space: nowrap;
+    border-bottom: 1px solid #DCE5EF;
   }
 
   .welcome td {
-    padding: 11px 12px;
-    border-bottom: 1px solid var(--border);
+    padding: 12px;
+    color: #344B63;
+    border-bottom: 1px solid #EDF1F6;
     vertical-align: middle;
+  }
+
+  .welcome tbody tr {
+    transition: background 0.15s ease;
+  }
+
+  .welcome tbody tr:hover {
+    background: #F5F8FC;
   }
 
   .welcome tr:last-child td {
     border-bottom: 0;
   }
+
 
   /* LINKS */
 
