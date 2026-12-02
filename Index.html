@@ -4442,15 +4442,28 @@ function loadWeeklyTripCalendar() {
 
       const isToday = day.date === localToday;
 
-      // ทำกรอบสีแดงรอบวันที่ปัจจุบัน
-      dateButton.style.border = isToday
-        ? '2px solid #DC2626'
-        : '1px solid #cbd5e1';
+    // กำหนดกรอบสีแดง โดยให้มีลำดับความสำคัญสูงกว่า CSS
+    dateButton.style.setProperty(
+      'border',
+      isToday ? '2px solid #DC2626' : '1px solid #cbd5e1',
+      'important'
+    );
 
-      // เพิ่มพื้นหลังอ่อนให้วันที่ปัจจุบัน
-      dateButton.style.background = isToday
-        ? '#FFF1F2'
-        : '#f8fafc';
+    // กำหนดพื้นหลังสีแดงอ่อน
+    dateButton.style.setProperty(
+      'background',
+      isToday ? '#FFF1F2' : '#f8fafc',
+      'important'
+    );
+
+    // เพิ่มเงาบาง ๆ เพื่อให้เห็นวันที่ปัจจุบันชัดขึ้น
+    if (isToday) {
+      dateButton.style.setProperty(
+        'box-shadow',
+        '0 0 0 1px rgba(220, 38, 38, 0.15)',
+        'important'
+      );
+    }
 
 
         dateButton.style.borderRadius = '6px';
