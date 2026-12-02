@@ -7001,6 +7001,64 @@ function getAdminPickupPoints(token) {
 }
 
 
+// โหลดจุดขึ้น-ลงที่เปิดใช้งานสำหรับหน้าจอง
+// ผู้จองทั่วไปสามารถเรียกใช้ได้
+function getBookingPickupPoints() {
+  try {
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('จุดขึ้น-ลง');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตจุดขึ้น-ลง');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      return {
+        success: true,
+        points: []
+      };
+    }
+
+    const values = sheet.getRange(
+      2, 1, lastRow - 1, 6
+    ).getDisplayValues();
+
+    const points = values
+      .filter(function(row) {
+        return (
+          String(row[4] || '').trim() === 'เปิดใช้งาน' &&
+          String(row[1] || '').trim() !== '' &&
+          String(row[2] || '').trim() !== ''
+        );
+      })
+      .map(function(row) {
+        return {
+          id: String(row[0] || '').trim(),
+          name: String(row[1] || '').trim(),
+          area: String(row[2] || '').trim(),
+          detail: String(row[3] || '').trim(),
+          direction: String(row[5] || '').trim()
+        };
+      });
+
+    return {
+      success: true,
+      points: points
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message,
+      points: []
+    };
+  }
+}
+
+
 // เพิ่มหรือแก้ไขจุดขึ้น-ลง
 function saveAdminPickupPoint(token, data) {
   try {

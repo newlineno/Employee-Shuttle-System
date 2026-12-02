@@ -1528,13 +1528,28 @@
 
 
       <label>จุดขึ้นรถ</label>
-      <input type="text" id="pickup"
-        placeholder="กรอกสถานที่ขึ้นรถ" required>
+<select id="pickup" required>
+  <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
+</select>
 
-      <label>จุดลงรถ</label>
-      <input type="text" id="dropoff"
-        placeholder="กรอกสถานที่ลงรถ" required>
+<input
+  type="text"
+  id="pickupOther"
+  placeholder="กรอกสถานที่ขึ้นรถ"
+  style="display:none; margin-top:8px;"
+>
 
+<label>จุดลงรถ</label>
+<select id="dropoff" required>
+  <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
+</select>
+
+<input
+  type="text"
+  id="dropoffOther"
+  placeholder="กรอกสถานที่ลงรถ"
+  style="display:none; margin-top:8px;"
+>
       <label>หมายเหตุเพิ่มเติม (ถ้ามี)</label>
       <textarea id="note"
         placeholder="กรอกหมายเหตุเพิ่มเติม"></textarea>
@@ -1590,7 +1605,130 @@
     // อัปเดตสถานะเริ่มต้น
     updateBookingTypeCards();
 
-        let availableTrips = [];
+      let availableTrips = [];
+
+// =====================================
+// โหลดและกรองจุดขึ้น-ลงตามเส้นทาง
+// =====================================
+
+const pickupSelect = document.getElementById('pickup');
+const dropoffSelect = document.getElementById('dropoff');
+
+const pickupOther = document.getElementById('pickupOther');
+const dropoffOther = document.getElementById('dropoffOther');
+
+const OTHER_LOCATION_VALUE = '__OTHER__';
+
+let bookingPickupPoints = [];
+
+function loadBookingPickupPoints() {
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        console.error(
+          'โหลดจุดขึ้น-ลงไม่สำเร็จ:',
+          result ? result.message : 'ไม่พบข้อมูล'
+        );
+        return;
+      }
+
+      bookingPickupPoints = result.points || [];
+    })
+    .withFailureHandler(function(error) {
+      console.error(
+        'เกิดข้อผิดพลาดในการโหลดจุดขึ้น-ลง:',
+        error.message
+      );
+    })
+    .getBookingPickupPoints();
+}
+
+
+// เติมรายการจุดลงใน Dropdown
+function fillBookingPointSelect(selectElement, area, placeholder) {
+  selectElement.innerHTML = '';
+
+  const firstOption = document.createElement('option');
+  firstOption.value = '';
+  firstOption.textContent = placeholder;
+  selectElement.appendChild(firstOption);
+
+  const normalizedArea = String(area || '')
+    .trim()
+    .toLowerCase();
+
+  const filteredPoints = bookingPickupPoints.filter(function(point) {
+    return String(point.area || '')
+      .trim()
+      .toLowerCase() === normalizedArea;
+  });
+
+  filteredPoints.forEach(function(point) {
+    const option = document.createElement('option');
+
+    option.value = point.name;
+    option.textContent = point.detail
+      ? point.name + ' - ' + point.detail
+      : point.name;
+
+    selectElement.appendChild(option);
+  });
+
+  const otherOption = document.createElement('option');
+  otherOption.value = OTHER_LOCATION_VALUE;
+  otherOption.textContent = 'สถานที่อื่น ๆ';
+  selectElement.appendChild(otherOption);
+}
+
+
+// กรองจุดขึ้นและจุดลงตามต้นทางและปลายทางของรอบรถ
+function updateBookingPointOptions(trip) {
+  if (!trip) return;
+
+  fillBookingPointSelect(
+    pickupSelect,
+    trip.start,
+    '-- เลือกจุดขึ้นรถ --'
+  );
+
+  fillBookingPointSelect(
+    dropoffSelect,
+    trip.destination,
+    '-- เลือกจุดลงรถ --'
+  );
+
+  pickupOther.value = '';
+  dropoffOther.value = '';
+
+  pickupOther.style.display = 'none';
+  dropoffOther.style.display = 'none';
+}
+
+
+// แสดงช่องกรอกเองเมื่อเลือกสถานที่อื่น ๆ
+pickupSelect.addEventListener('change', function() {
+  const isOther = pickupSelect.value === OTHER_LOCATION_VALUE;
+
+  pickupOther.style.display = isOther ? 'block' : 'none';
+
+  if (!isOther) {
+    pickupOther.value = '';
+  }
+});
+
+dropoffSelect.addEventListener('change', function() {
+  const isOther = dropoffSelect.value === OTHER_LOCATION_VALUE;
+
+  dropoffOther.style.display = isOther ? 'block' : 'none';
+
+  if (!isOther) {
+    dropoffOther.value = '';
+  }
+});
+
+
+// โหลดจุดขึ้น-ลงเมื่อเปิดหน้าจอง
+loadBookingPickupPoints();
 
     const passengerList = document.getElementById('passengerList');
     const passengerSummary = document.getElementById('passengerSummary');
@@ -1969,7 +2107,8 @@ function loadTripPassengers(travelDate, tripId) {
 
       
 const trip = availableTrips[index];
-
+// กรองจุดขึ้น-ลงตามต้นทางและปลายทางของรอบรถ
+updateBookingPointOptions(trip);
 
 // เตรียมรายการรถที่ได้รับมอบหมาย
 vehicleSelect.innerHTML =
