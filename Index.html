@@ -838,396 +838,1778 @@
   }
 
 
-/* =====================================
-   NEWCNC - DEVELOPER SIGNATURE
-===================================== */
-
-.developer-signature {
-  width: 100%;
-  max-width: 520px;
-  margin: 8px auto 12px;
-  padding: 5px 3px;
-  text-align: right;
-  color: #94A3B8;
-  font-family: Arial, sans-serif;
-  font-size: 10px;
-  line-height: 1.4;
-}
-
-.developer-signature-name {
-  display: inline-block;
-  margin-left: 3px;
-  color: #2589E8;
-  font-family: "Segoe Script", "Brush Script MT", cursive;
-  font-size: 15px;
-  font-style: italic;
-  font-weight: bold;
-  letter-spacing: 0.3px;
-}
-
-.developer-signature-caption {
-  margin-top: 2px;
-  color: #94A3B8;
-  font-size: 9px;
-  letter-spacing: 0.3px;
-}
-
-@media (max-width: 480px) {
-  .developer-signature {
-    margin-top: 6px;
-    padding-right: 3px;
-  }
-
-  .developer-signature-name {
-    font-size: 14px;
-  }
-}
-
-  /* =====================================
-   PREMIUM TRIP CARD DESIGN
-===================================== */
-
-/* การ์ดรอบรถ */
-.trip-card {
-  position: relative;
-  overflow: hidden;
-  padding: 18px;
-  border: 1px solid #E2EAF3;
-  border-radius: 17px;
-  background: linear-gradient(145deg, #FFFFFF 0%, #F9FCFF 100%);
-  box-shadow: 0 4px 14px rgba(28, 55, 90, 0.055);
-  transition:
-    transform .2s ease,
-    box-shadow .2s ease,
-    border-color .2s ease,
-    background .2s ease;
-}
-
-/* เอฟเฟกต์เมื่อเอาเมาส์ชี้ */
-.trip-card:hover:not(:disabled) {
-  transform: translateY(-2px);
-  border-color: #7DBBFA;
-  background: #F7FBFF;
-  box-shadow: 0 8px 20px rgba(37, 137, 232, 0.10);
-}
-
-/* เอฟเฟกต์ตอนแตะบนมือถือ */
-.trip-card:active:not(:disabled) {
-  transform: scale(.985);
-}
-
-/* การ์ดที่เลือกแล้ว */
-.trip-card.selected {
-  border: 2px solid #2589E8;
-  background: linear-gradient(145deg, #EFF8FF 0%, #FFFFFF 100%);
-  box-shadow:
-    0 5px 18px rgba(37, 137, 232, 0.14),
-    inset 4px 0 0 #2589E8;
-}
-
-/* ชื่อรอบรถ */
-.trip-card-top {
-  align-items: flex-start;
-}
-
-.trip-card-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -.2px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-/* สถานะรอบรถ */
-.trip-card-status {
-  flex-shrink: 0;
-  white-space: nowrap;
-  padding: 5px 11px;
-  border-radius: 30px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .1px;
-}
-/* สถานะรอบรถ */
-.trip-card-status {
-  padding: 5px 11px;
-  border-radius: 30px;
-  font-size: 11px;
-  letter-spacing: .1px;
-}
-
-/* สถานะเปิดจอง */
-.trip-status-open {
-  color: #087A55;
-  background: #DDF7EC;
-  border: 1px solid #BCEBD8;
-}
-
-/* สถานะรอจัดรถ */
-.trip-status-closed {
-  color: #A52A32;
-  background: #FDE8E8;
-  border: 1px solid #F7CCCC;
-}
-
-/* เส้นทาง */
-.trip-card-route {
-  margin-bottom: 12px;
-  padding: 11px 12px;
-  border-radius: 11px;
-  background: #F2F7FC;
-  color: #183B63;
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.6;
-}
-
-/* รายละเอียดเวลาและประเภทรอบ */
-.trip-card-details {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 12px;
-  padding: 11px 12px;
-  border-top: 1px solid #E8EEF5;
-  border-radius: 10px;
-  background: #F7FAFE;
-  color: #63758B;
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-/* การ์ดที่ยังไม่มีรถ */
-.trip-card:disabled {
-  opacity: .65;
-  background: #F7F8FA;
-  box-shadow: none;
-  cursor: not-allowed;
-}
-
-/* แสดงกรอบเมื่อใช้คีย์บอร์ด */
-.trip-card:focus-visible {
-  outline: 3px solid rgba(37, 137, 232, .25);
-  outline-offset: 3px;
-}
-
-/* ข้อความเมื่อไม่มีรอบรถ */
-.trip-card-empty {
-  padding: 22px 16px;
-  border-radius: 15px;
-  background: #F7FAFE;
-  color: #718096;
-}
-
-/* ปรับสำหรับหน้าจอมือถือ */
-@media (max-width: 480px) {
-  .trip-cards {
-    gap: 11px;
-    margin-top: 10px;
-  }
-
-  .trip-card {
-    padding: 15px;
-    border-radius: 15px;
-  }
-
-  .trip-card-name {
-    font-size: 15px;
-  }
-
-  .trip-card-route {
-    font-size: 13px;
-    padding: 10px;
-  }
-
-  .trip-card-details {
-    font-size: 12px;
-  }
-
-  .trip-card-status {
-    font-size: 10px;
-    padding: 5px 9px;
-  }
-}
-
-  /* ซ่อนกล่องรายละเอียดใต้การ์ดรถ */
-  #tripInfo {
-    display: none !important;
-  }
-
     /* =====================================
-   COMPACT BOOKING TYPE CARDS
-===================================== */
+      NEWCNC - DEVELOPER SIGNATURE
+    ===================================== */
 
-.booking-type-hidden {
-  display: none !important;
-}
+    .developer-signature {
+      width: 100%;
+      max-width: 520px;
+      margin: 8px auto 12px;
+      padding: 5px 3px;
+      text-align: right;
+      color: #94A3B8;
+      font-family: Arial, sans-serif;
+      font-size: 10px;
+      line-height: 1.4;
+    }
 
-.booking-type-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 8px 0 14px;
-}
+    .developer-signature-name {
+      display: inline-block;
+      margin-left: 3px;
+      color: #2589E8;
+      font-family: "Segoe Script", "Brush Script MT", cursive;
+      font-size: 15px;
+      font-style: italic;
+      font-weight: bold;
+      letter-spacing: 0.3px;
+    }
 
-.booking-type-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 11px 10px;
-  font-family: inherit;
-  color: var(--navy);
-  background: #FFFFFF;
-  border: 1px solid #E2EAF3;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(28, 55, 90, 0.04);
-  cursor: pointer;
-  transition: all .2s ease;
-}
+    .developer-signature-caption {
+      margin-top: 2px;
+      color: #94A3B8;
+      font-size: 9px;
+      letter-spacing: 0.3px;
+    }
 
-.booking-type-card.selected {
-  border: 2px solid var(--sky);
-  background: #F2F8FF;
-  padding: 10px 9px;
-}
+    @media (max-width: 480px) {
+      .developer-signature {
+        margin-top: 6px;
+        padding-right: 3px;
+      }
 
-.booking-type-icon {
-  font-size: 19px;
-  line-height: 1;
-}
+      .developer-signature-name {
+        font-size: 14px;
+      }
+    }
 
-.booking-type-name {
-  flex: 1;
-  font-size: 13px;
-  font-weight: 700;
-  text-align: left;
-  white-space: nowrap;
-}
+      /* =====================================
+      PREMIUM TRIP CARD DESIGN
+    ===================================== */
 
-.booking-type-check {
-  display: none;
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  color: #FFFFFF;
-  background: var(--sky);
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 800;
-}
+    /* การ์ดรอบรถ */
+    .trip-card {
+      position: relative;
+      overflow: hidden;
+      padding: 18px;
+      border: 1px solid #E2EAF3;
+      border-radius: 17px;
+      background: linear-gradient(145deg, #FFFFFF 0%, #F9FCFF 100%);
+      box-shadow: 0 4px 14px rgba(28, 55, 90, 0.055);
+      transition:
+        transform .2s ease,
+        box-shadow .2s ease,
+        border-color .2s ease,
+        background .2s ease;
+    }
 
-.booking-type-card.selected .booking-type-check {
-  display: flex;
-}
+    /* เอฟเฟกต์เมื่อเอาเมาส์ชี้ */
+    .trip-card:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #7DBBFA;
+      background: #F7FBFF;
+      box-shadow: 0 8px 20px rgba(37, 137, 232, 0.10);
+    }
 
-.booking-type-card:active {
-  transform: scale(.98);
-}
+    /* เอฟเฟกต์ตอนแตะบนมือถือ */
+    .trip-card:active:not(:disabled) {
+      transform: scale(.985);
+    }
 
-  /* =====================================
-   MODERN NAME & PHONE INPUT
-===================================== */
+    /* การ์ดที่เลือกแล้ว */
+    .trip-card.selected {
+      border: 2px solid #2589E8;
+      background: linear-gradient(145deg, #EFF8FF 0%, #FFFFFF 100%);
+      box-shadow:
+        0 5px 18px rgba(37, 137, 232, 0.14),
+        inset 4px 0 0 #2589E8;
+    }
 
-.modern-input-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 46px;
-  margin: 0 0 17px;
-  padding: 0 13px;
-  background: #FFFFFF;
-  border: 1px solid #CBD7E5;
-  border-radius: 10px;
-  transition: border-color .2s, box-shadow .2s;
-}
+    /* ชื่อรอบรถ */
+    .trip-card-top {
+      align-items: flex-start;
+    }
 
-.modern-input-wrap:focus-within {
-  border-color: var(--sky);
-  box-shadow: 0 0 0 3px rgba(37, 137, 232, .12);
-}
+    .trip-card-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -.2px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
 
-.modern-input-icon {
-  flex-shrink: 0;
-  font-size: 17px;
-  line-height: 1;
-}
+    /* สถานะรอบรถ */
+    .trip-card-status {
+      flex-shrink: 0;
+      white-space: nowrap;
+      padding: 5px 11px;
+      border-radius: 30px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .1px;
+    }
+    /* สถานะรอบรถ */
+    .trip-card-status {
+      padding: 5px 11px;
+      border-radius: 30px;
+      font-size: 11px;
+      letter-spacing: .1px;
+    }
 
-.modern-input-wrap input {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding: 10px 0;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  font-size: 14px;
-}
+    /* สถานะเปิดจอง */
+    .trip-status-open {
+      color: #087A55;
+      background: #DDF7EC;
+      border: 1px solid #BCEBD8;
+    }
 
-.modern-input-wrap input:focus {
-  outline: none;
-  border: none;
-  box-shadow: none;
-}
+    /* สถานะรอจัดรถ */
+    .trip-status-closed {
+      color: #A52A32;
+      background: #FDE8E8;
+      border: 1px solid #F7CCCC;
+    }
 
-  /* =====================================
-   MODERN DATE INPUT
-===================================== */
+    /* เส้นทาง */
+    .trip-card-route {
+      margin-bottom: 12px;
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: #F2F7FC;
+      color: #183B63;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.6;
+    }
 
-.modern-date-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  margin: 0 0 17px;
-  padding: 0 13px;
-  background: #FFFFFF;
-  border: 1px solid #CBD7E5;
-  border-radius: 10px;
-  transition: border-color .2s, box-shadow .2s;
-}
+    /* รายละเอียดเวลาและประเภทรอบ */
+    .trip-card-details {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-top: 1px solid #E8EEF5;
+      border-radius: 10px;
+      background: #F7FAFE;
+      color: #63758B;
+      font-size: 13px;
+      line-height: 1.7;
+    }
 
-.modern-date-wrap:focus-within {
-  border-color: var(--sky);
-  box-shadow: 0 0 0 3px rgba(37, 137, 232, .12);
-}
+    /* การ์ดที่ยังไม่มีรถ */
+    .trip-card:disabled {
+      opacity: .65;
+      background: #F7F8FA;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
 
-.modern-date-icon {
-  flex-shrink: 0;
-  font-size: 19px;
-  line-height: 1;
-}
+    /* แสดงกรอบเมื่อใช้คีย์บอร์ด */
+    .trip-card:focus-visible {
+      outline: 3px solid rgba(37, 137, 232, .25);
+      outline-offset: 3px;
+    }
 
-.modern-date-wrap input[type="date"] {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding: 8px 0;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  font-family: inherit;
-  font-size: 14px;
-}
+    /* ข้อความเมื่อไม่มีรอบรถ */
+    .trip-card-empty {
+      padding: 22px 16px;
+      border-radius: 15px;
+      background: #F7FAFE;
+      color: #718096;
+    }
 
-.modern-date-wrap input[type="date"]:focus {
-  outline: none;
-  border: none;
-  box-shadow: none;
-}
+    /* ปรับสำหรับหน้าจอมือถือ */
+    @media (max-width: 480px) {
+      .trip-cards {
+        gap: 11px;
+        margin-top: 10px;
+      }
+
+      .trip-card {
+        padding: 15px;
+        border-radius: 15px;
+      }
+
+      .trip-card-name {
+        font-size: 15px;
+      }
+
+      .trip-card-route {
+        font-size: 13px;
+        padding: 10px;
+      }
+
+      .trip-card-details {
+        font-size: 12px;
+      }
+
+      .trip-card-status {
+        font-size: 10px;
+        padding: 5px 9px;
+      }
+    }
+
+      /* ซ่อนกล่องรายละเอียดใต้การ์ดรถ */
+      #tripInfo {
+        display: none !important;
+      }
+
+        /* =====================================
+      COMPACT BOOKING TYPE CARDS
+    ===================================== */
+
+    .booking-type-hidden {
+      display: none !important;
+    }
+
+    .booking-type-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 8px 0 14px;
+    }
+
+    .booking-type-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 11px 10px;
+      font-family: inherit;
+      color: var(--navy);
+      background: #FFFFFF;
+      border: 1px solid #E2EAF3;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(28, 55, 90, 0.04);
+      cursor: pointer;
+      transition: all .2s ease;
+    }
+
+    .booking-type-card.selected {
+      border: 2px solid var(--sky);
+      background: #F2F8FF;
+      padding: 10px 9px;
+    }
+
+    .booking-type-icon {
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    .booking-type-name {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .booking-type-check {
+      display: none;
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      background: var(--sky);
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .booking-type-card.selected .booking-type-check {
+      display: flex;
+    }
+
+    .booking-type-card:active {
+      transform: scale(.98);
+    }
+
+      /* =====================================
+      MODERN NAME & PHONE INPUT
+    ===================================== */
+
+    .modern-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 46px;
+      margin: 0 0 17px;
+      padding: 0 13px;
+      background: #FFFFFF;
+      border: 1px solid #CBD7E5;
+      border-radius: 10px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .modern-input-wrap:focus-within {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(37, 137, 232, .12);
+    }
+
+    .modern-input-icon {
+      flex-shrink: 0;
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .modern-input-wrap input {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      margin: 0;
+      padding: 10px 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      font-size: 14px;
+    }
+
+    .modern-input-wrap input:focus {
+      outline: none;
+      border: none;
+      box-shadow: none;
+    }
+
+      /* =====================================
+      MODERN DATE INPUT
+    ===================================== */
+
+    .modern-date-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 48px;
+      margin: 0 0 17px;
+      padding: 0 13px;
+      background: #FFFFFF;
+      border: 1px solid #CBD7E5;
+      border-radius: 10px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .modern-date-wrap:focus-within {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(37, 137, 232, .12);
+    }
+
+    .modern-date-icon {
+      flex-shrink: 0;
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    .modern-date-wrap input[type="date"] {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      margin: 0;
+      padding: 8px 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .modern-date-wrap input[type="date"]:focus {
+      outline: none;
+      border: none;
+      box-shadow: none;
+    } 
+
+
+    /* =========================================
+      BOOKING PAGE — MAIN LAYOUT & HEADER
+    ========================================= */
+
+    body {
+      min-height: 100vh;
+      padding: 28px 16px;
+      background:
+        radial-gradient(circle at 8% 0%, rgba(50,133,209,.07), transparent 28%),
+        #F2F5F9;
+      color: #26374A;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: 12px auto;
+      padding: 27px;
+      background: #FFFFFF;
+      border: 1px solid #E1E8F0;
+      border-radius: 20px;
+      box-shadow: 0 12px 38px rgba(20,43,74,.07);
+    }
+
+    /* Premium Header */
+    .header {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 145px;
+      margin-bottom: 23px;
+      padding: 28px 20px;
+      text-align: center;
+      color: #FFFFFF;
+      background: linear-gradient(
+        115deg,
+        #0B1F36 0%,
+        #142B4A 55%,
+        #24527D 100%
+      );
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 17px;
+      box-shadow: 0 9px 24px rgba(11,31,54,.16);
+    }
+
+    .header::before,
+    .header::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: 50%;
+    }
+
+    .header::before {
+      width: 220px;
+      height: 220px;
+      top: -135px;
+      right: 8%;
+      background: rgba(91,169,235,.13);
+      border: 1px solid rgba(255,255,255,.09);
+    }
+
+    .header::after {
+      width: 150px;
+      height: 150px;
+      left: -65px;
+      bottom: -105px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.08);
+    }
+
+    .header h2 {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 7px;
+      color: #FFFFFF;
+      font-size: 25px;
+      font-weight: 850;
+      letter-spacing: 1.2px;
+      line-height: 1.4;
+    }
+
+    .header p {
+      position: relative;
+      z-index: 1;
+      display: inline-block;
+      margin: 0;
+      padding: 5px 11px;
+      color: #D8EAFE;
+      background: rgba(255,255,255,.09);
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 7px;
+      font-size: 12px;
+      letter-spacing: .3px;
+    }
+
+    /* Section headings */
+    .section-title {
+      margin: 27px 0 17px;
+      padding: 0 0 11px 12px;
+      color: #142B4A;
+      border-left: 4px solid #3285D1;
+      border-bottom: 1px solid #E3EAF2;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      body {
+        padding: 12px 9px;
+      }
+
+      .container {
+        margin: 5px auto;
+        padding: 15px;
+        border-radius: 15px;
+      }
+
+      .header {
+        min-height: 120px;
+        margin-bottom: 18px;
+        padding: 22px 14px;
+        border-radius: 14px;
+      }
+
+      .header h2 {
+        font-size: 21px;
+      }
+
+      .header p {
+        font-size: 11px;
+      }
+
+      .section-title {
+        margin: 23px 0 14px;
+        font-size: 15px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      body {
+        padding: 8px 6px;
+      }
+
+      .container {
+        padding: 11px;
+      }
+
+      .header {
+        min-height: 108px;
+        padding: 18px 10px;
+      }
+
+      .header h2 {
+        font-size: 19px;
+      }
+    }
+
+    /* =========================================
+      BOOKING — BANNER & ANNOUNCEMENTS
+    ========================================= */
+
+    /* Banner */
+    #bookingBannerSection {
+      box-sizing: border-box;
+      position: relative;
+      width: 100%;
+      margin: 0 0 19px !important;
+      overflow: hidden;
+      background: #EAF0F7 !important;
+      border: 1px solid #DFE8F2;
+      border-radius: 15px !important;
+      box-shadow: 0 5px 16px rgba(20,43,74,.07);
+    }
+
+    #bookingBannerImage {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 350px;
+      object-fit: cover;
+      border-radius: 0 !important;
+    }
+
+    /* Announcement */
+    #bookingAnnouncementSection {
+      box-sizing: border-box;
+      position: relative;
+      width: 100%;
+      margin: 0 0 19px !important;
+      padding: 17px 18px !important;
+      color: #26374A;
+      background: linear-gradient(120deg,#FFF9EC,#FFFDF7) !important;
+      border: 1px solid #F1DFB7 !important;
+      border-left: 4px solid #E3A43B !important;
+      border-radius: 13px !important;
+      box-shadow: 0 4px 13px rgba(120,85,25,.055);
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    #bookingAnnouncementSection h3 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 11px !important;
+      padding-bottom: 10px;
+      color: #895B13 !important;
+      font-size: 15px;
+      font-weight: 800;
+      border-bottom: 1px solid #F1E4C9;
+    }
+
+    #bookingAnnouncementMessage {
+      color: #493B20 !important;
+      font-size: 14px;
+      line-height: 1.85;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    #bookingAnnouncementDetail {
+      margin-top: 12px !important;
+      padding-top: 9px;
+      color: #8A806D !important;
+      border-top: 1px solid #F1E4C9;
+      font-size: 11px !important;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    /* Mobile */
+    @media(max-width:600px) {
+      #bookingBannerSection {
+        margin-bottom: 14px !important;
+        border-radius: 12px !important;
+      }
+
+      #bookingBannerImage {
+        max-height: 230px;
+      }
+
+      #bookingAnnouncementSection {
+        margin-bottom: 14px !important;
+        padding: 14px !important;
+        border-radius: 11px !important;
+      }
+
+      #bookingAnnouncementSection h3 {
+        font-size: 14px;
+      }
+
+      #bookingAnnouncementMessage {
+        font-size: 13px;
+      }
+    }
+
+    /* =========================================
+      BOOKING — WEEKLY TRIP CALENDAR
+    ========================================= */
+
+    #weeklyTripCalendarSection {
+      box-sizing: border-box;
+      width: 100%;
+      margin: 0 0 20px !important;
+      padding: 17px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #DFE7F0 !important;
+      border-radius: 15px !important;
+      box-shadow: 0 5px 18px rgba(20,43,74,.055) !important;
+      overflow: hidden;
+    }
+
+    #weeklyTripCalendarSection h3 {
+      margin: 0 0 13px !important;
+      color: #142B4A !important;
+      font-size: 17px !important;
+      font-weight: 800;
+    }
+
+    /* Week navigation */
+    #weeklyCalendarPrev,
+    #weeklyCalendarNext {
+      min-height: 35px;
+      padding: 7px 10px !important;
+      color: #183B60 !important;
+      background: #F0F6FC !important;
+      border: 1px solid #D7E5F3 !important;
+      border-radius: 8px !important;
+      font-size: 11px !important;
+      font-weight: 700;
+      box-shadow: none !important;
+      transition: background .2s ease;
+    }
+
+    #weeklyCalendarPrev:hover,
+    #weeklyCalendarNext:hover {
+      background: #DFECF8 !important;
+    }
+
+    #weeklyCalendarPeriod {
+      color: #142B4A !important;
+      font-size: 13px !important;
+      font-weight: 800 !important;
+    }
+
+    /* Calendar grid: 7 weekdays + separate label column */
+    #weeklyTripCalendarGrid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(65px, 1.2fr) !important;
+      gap: 4px !important;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 8px;
+    }
+
+    /* All calendar cells */
+    #weeklyTripCalendarGrid > div,
+    #weeklyTripCalendarGrid > button {
+      box-sizing: border-box;
+      min-width: 0 !important;
+      font-family: inherit;
+      overflow-wrap: anywhere;
+    }
+
+    /* First row: weekday headings */
+    #weeklyTripCalendarGrid > div:nth-child(-n+8) {
+      min-height: 35px !important;
+      background: #142B4A !important;
+      color: #FFFFFF !important;
+      border: 1px solid #142B4A !important;
+      border-radius: 6px !important;
+      font-size: 11px !important;
+      font-weight: 800 !important;
+    }
+
+    /* Regular and special trip rows */
+    #weeklyTripCalendarGrid > div:nth-child(n+9):nth-child(-n+24) {
+      min-height: 39px !important;
+      border: 1px solid #E1E8F0 !important;
+      border-radius: 6px !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+    }
+
+    /* Separate label column */
+    #weeklyTripCalendarGrid > div:nth-child(8),
+    #weeklyTripCalendarGrid > div:nth-child(16),
+    #weeklyTripCalendarGrid > div:nth-child(24),
+    #weeklyTripCalendarGrid > div:nth-child(32) {
+      background: #EDF3F9 !important;
+      color: #183B60 !important;
+      border-color: #DCE6F0 !important;
+      font-size: 10px !important;
+      font-weight: 800 !important;
+      padding: 3px 2px !important;
+    }
+
+    /* Date selection row */
+    #weeklyTripCalendarGrid > button {
+      min-height: 52px !important;
+      padding: 5px 1px !important;
+      background: #F7F9FC !important;
+      color: #183B60 !important;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 7px !important;
+      font-size: 12px !important;
+      transition: background .2s ease, border-color .2s ease;
+    }
+
+    #weeklyTripCalendarGrid > button:not(:disabled):hover {
+      background: #EAF3FC !important;
+      border-color: #78A9D5 !important;
+    }
+
+    #weeklyTripCalendarGrid > button:disabled {
+      opacity: .4 !important;
+    }
+
+    /* Calendar message */
+    #weeklyCalendarMessage {
+      margin-top: 11px !important;
+      color: #718096 !important;
+      font-size: 11px !important;
+      line-height: 1.6;
+    }
+
+    /* Color legend */
+    #weeklyTripCalendarSection > div:last-child {
+      color: #526477;
+      font-size: 11px !important;
+      line-height: 1.9 !important;
+    }
+
+    #weeklyTripCalendarSection > div:last-child > div:first-child {
+      color: #142B4A;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      #weeklyTripCalendarSection {
+        padding: 12px !important;
+        border-radius: 12px !important;
+      }
+
+      #weeklyTripCalendarGrid {
+        grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(58px, 1.2fr) !important;
+        gap: 3px !important;
+      }
+
+      #weeklyTripCalendarGrid > div:nth-child(-n+8) {
+        min-height: 32px !important;
+        font-size: 10px !important;
+      }
+
+      #weeklyTripCalendarGrid > div:nth-child(n+9):nth-child(-n+24) {
+        min-height: 35px !important;
+        font-size: 11px !important;
+      }
+
+      #weeklyTripCalendarGrid > div:nth-child(8),
+      #weeklyTripCalendarGrid > div:nth-child(16),
+      #weeklyTripCalendarGrid > div:nth-child(24),
+      #weeklyTripCalendarGrid > div:nth-child(32) {
+        font-size: 9px !important;
+      }
+
+      #weeklyTripCalendarGrid > button {
+        min-height: 46px !important;
+      }
+
+      #weeklyCalendarPrev,
+      #weeklyCalendarNext {
+        padding: 6px 7px !important;
+        font-size: 10px !important;
+      }
+
+      #weeklyCalendarPeriod {
+        font-size: 11px !important;
+      }
+    }
+
+    /* =========================================
+      BOOKING — LOGIN BUTTONS
+    ========================================= */
+
+    .login-buttons {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px !important;
+      margin: 0 0 23px !important;
+    }
+
+    .login-buttons button {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 45px;
+      padding: 11px 12px !important;
+      border-radius: 10px !important;
+      font-family: inherit;
+      font-size: 12px !important;
+      font-weight: 750 !important;
+      letter-spacing: .1px;
+      box-shadow: none !important;
+      transition: transform .18s ease, box-shadow .18s ease,
+                  background .18s ease;
+    }
+
+    .login-buttons button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 13px rgba(20,43,74,.12) !important;
+    }
+
+    .login-buttons button:active {
+      transform: scale(.98);
+    }
+
+    /* Admin */
+    .login-buttons .admin-login {
+      color: #FFFFFF !important;
+      background: linear-gradient(120deg,#142B4A,#24527D) !important;
+      border: 1px solid #142B4A !important;
+    }
+
+    /* Driver */
+    .login-buttons .driver-login {
+      color: #183B60 !important;
+      background: #EDF4FB !important;
+      border: 1px solid #D4E2F0 !important;
+    }
+
+    /* Mobile */
+    @media(max-width: 400px) {
+      .login-buttons {
+        gap: 8px !important;
+        margin-bottom: 19px !important;
+      }
+
+      .login-buttons button {
+        min-height: 43px;
+        padding: 9px 5px !important;
+        font-size: 11px !important;
+      }
+    }
+
+    /* =========================================
+      BOOKING — BOOKER INFORMATION
+    ========================================= */
+
+    /* Form labels */
+    #bookingForm > label {
+      display: block;
+      margin: 15px 0 8px;
+      color: #34485F;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    /* Booker type cards */
+    .booking-type-cards {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px !important;
+      margin: 9px 0 17px !important;
+    }
+
+    .booking-type-card {
+      position: relative;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 65px;
+      padding: 12px !important;
+      color: #42566D !important;
+      background: #F7F9FC !important;
+      border: 1px solid #DFE7F0 !important;
+      border-radius: 11px !important;
+      box-shadow: none !important;
+      transition: all .2s ease;
+    }
+
+    .booking-type-card:hover {
+      background: #F0F6FC !important;
+      border-color: #A9C7E3 !important;
+    }
+
+    .booking-type-card.selected {
+      color: #173D63 !important;
+      background: #EAF3FC !important;
+      border: 1.5px solid #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.08) !important;
+    }
+
+    .booking-type-icon {
+      font-size: 21px !important;
+    }
+
+    .booking-type-name {
+      font-size: 13px !important;
+      font-weight: 750 !important;
+    }
+
+    .booking-type-check {
+      top: 7px !important;
+      right: 8px !important;
+      width: 17px;
+      height: 17px;
+      color: #FFFFFF !important;
+      background: #3285D1 !important;
+      border-radius: 50%;
+      font-size: 10px !important;
+      line-height: 17px;
+      text-align: center;
+    }
+
+    /* Name and phone input wrapper */
+    .modern-input-wrap {
+      display: flex !important;
+      align-items: center;
+      width: 100%;
+      min-height: 49px;
+      margin: 0 0 15px !important;
+      padding: 0 13px !important;
+      background: #F8FAFD !important;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 10px !important;
+      transition: border-color .2s ease, box-shadow .2s ease,
+                  background .2s ease;
+    }
+
+    .modern-input-wrap:focus-within {
+      background: #FFFFFF !important;
+      border-color: #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.10) !important;
+    }
+
+    .modern-input-icon {
+      flex: 0 0 auto;
+      margin-right: 10px !important;
+      font-size: 17px !important;
+      opacity: .8;
+    }
+
+    .modern-input-wrap input {
+      width: 100%;
+      min-width: 0;
+      min-height: 45px;
+      padding: 8px 0 !important;
+      color: #26374A !important;
+      background: transparent !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      font-size: 14px !important;
+    }
+
+    .modern-input-wrap input::placeholder {
+      color: #9AA8B8 !important;
+      opacity: 1;
+    }
+
+    /* Passenger count */
+    #passengerCount {
+      box-sizing: border-box;
+      display: block;
+      width: 100%;
+      min-height: 49px;
+      margin: 0 0 18px;
+      padding: 10px 13px;
+      color: #26374A;
+      background: #F8FAFD;
+      border: 1px solid #DCE5EF;
+      border-radius: 10px;
+      outline: none;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    #passengerCount:focus {
+      background: #FFFFFF;
+      border-color: #3285D1;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.10);
+    }
+
+    /* Mobile */
+    @media(max-width: 400px) {
+      .booking-type-cards {
+        gap: 8px !important;
+      }
+
+      .booking-type-card {
+        min-height: 58px;
+        padding: 9px 5px !important;
+        gap: 6px;
+      }
+
+      .booking-type-icon {
+        font-size: 18px !important;
+      }
+
+      .booking-type-name {
+        font-size: 11px !important;
+      }
+
+      .modern-input-wrap {
+        min-height: 46px;
+      }
+
+      .modern-input-wrap input {
+        font-size: 13px !important;
+      }
+    }
+
+    /* =========================================
+      BOOKING — TRAVEL INFORMATION
+    ========================================= */
+
+    /* Travel date */
+    .modern-date-wrap {
+      display: flex !important;
+      align-items: center;
+      width: 100%;
+      min-height: 50px;
+      margin-bottom: 17px;
+      padding: 0 13px !important;
+      background: #F8FAFD !important;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 10px !important;
+      transition: all .2s ease;
+    }
+
+    .modern-date-wrap:focus-within {
+      background: #FFFFFF !important;
+      border-color: #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.10) !important;
+    }
+
+    .modern-date-icon {
+      flex: 0 0 auto;
+      margin-right: 10px !important;
+      font-size: 18px !important;
+    }
+
+    .modern-date-wrap input[type="date"] {
+      width: 100%;
+      min-width: 0;
+      min-height: 46px;
+      padding: 8px 0 !important;
+      color: #26374A !important;
+      background: transparent !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      font-family: inherit;
+      font-size: 14px !important;
+    }
+
+    /* Labels in travel section */
+    #bookingForm > label {
+      color: #34485F;
+    }
+
+    /* Trip cards layout */
+    .trip-cards {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px !important;
+      margin: 9px 0 17px !important;
+    }
+
+    /* Trip card */
+    .trip-card {
+      box-sizing: border-box;
+      min-width: 0;
+      padding: 13px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #DFE7F0 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 3px 10px rgba(20,43,74,.035) !important;
+      transition: all .2s ease;
+    }
+
+    .trip-card:hover:not(:disabled) {
+      border-color: #9DBDDA !important;
+      background: #F8FBFE !important;
+      box-shadow: 0 5px 14px rgba(20,43,74,.07) !important;
+    }
+
+    .trip-card.selected {
+      background: #EDF5FD !important;
+      border: 1.5px solid #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.08) !important;
+    }
+
+    .trip-card:disabled {
+      opacity: .55;
+    }
+
+    .trip-card-name {
+      color: #183B60 !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+    }
+
+    .trip-card-route {
+      color: #52677D !important;
+      font-size: 12px !important;
+      line-height: 1.6;
+    }
+
+    .trip-card-details {
+      color: #718096 !important;
+      font-size: 11px !important;
+    }
+
+    .trip-card-status {
+      border-radius: 20px !important;
+      font-size: 10px !important;
+      font-weight: 750 !important;
+    }
+
+    /* Vehicle cards */
+    .vehicle-cards {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px !important;
+      margin: 9px 0 17px !important;
+    }
+
+    .vehicle-card {
+      box-sizing: border-box;
+      min-width: 0;
+      padding: 13px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #DFE7F0 !important;
+      border-radius: 11px !important;
+      box-shadow: 0 3px 10px rgba(20,43,74,.035) !important;
+      transition: all .2s ease;
+    }
+
+    .vehicle-card:hover:not(:disabled) {
+      background: #F8FBFE !important;
+      border-color: #9DBDDA !important;
+    }
+
+    .vehicle-card.selected {
+      background: #EDF5FD !important;
+      border: 1.5px solid #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.08) !important;
+    }
+
+    .vehicle-card:disabled {
+      opacity: .5;
+    }
+
+    .vehicle-card-plate {
+      color: #183B60 !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+    }
+
+    .vehicle-card-info {
+      color: #718096 !important;
+      font-size: 11px !important;
+      line-height: 1.7;
+    }
+
+    .vehicle-card-status {
+      border-radius: 20px !important;
+      font-size: 10px !important;
+    }
+
+    /* Empty state */
+    .trip-card-empty,
+    .vehicle-card-empty {
+      grid-column: 1 / -1;
+      padding: 17px 12px !important;
+      color: #8291A2 !important;
+      background: #F8FAFD !important;
+      border: 1px dashed #D5DFEA !important;
+      border-radius: 10px !important;
+      font-size: 12px !important;
+      text-align: center;
+    }
+
+    /* Mobile */
+    @media(max-width: 400px) {
+      .trip-cards,
+      .vehicle-cards {
+        gap: 8px !important;
+      }
+
+      .trip-card,
+      .vehicle-card {
+        padding: 10px !important;
+      }
+
+      .trip-card-name,
+      .vehicle-card-plate {
+        font-size: 12px !important;
+      }
+
+      .trip-card-route {
+        font-size: 11px !important;
+      }
+
+      .modern-date-wrap {
+        min-height: 46px;
+      }
+
+      .modern-date-wrap input[type="date"] {
+        font-size: 13px !important;
+      }
+    }
+
+    /* =========================================
+      BOOKING — PASSENGERS & ROUTE POINTS
+    ========================================= */
+
+    /* Co-traveler list */
+    .passenger-list {
+      box-sizing: border-box;
+      width: 100%;
+      margin: 17px 0 !important;
+      padding: 15px !important;
+      background: #F5F9FD !important;
+      border: 1px solid #DCE7F2 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 3px 10px rgba(20,43,74,.035);
+    }
+
+    .passenger-heading {
+      margin-bottom: 9px !important;
+      color: #183B60 !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+    }
+
+    .passenger-summary {
+      margin-bottom: 10px;
+      color: #718096 !important;
+      font-size: 11px !important;
+      line-height: 1.7;
+    }
+
+    #passengerItems {
+      display: grid;
+      gap: 8px;
+    }
+
+    /* Route point cards */
+    .route-point-card {
+      box-sizing: border-box;
+      width: 100%;
+      margin: 14px 0 !important;
+      padding: 16px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #DFE7F0 !important;
+      border-radius: 13px !important;
+      box-shadow: 0 3px 12px rgba(20,43,74,.04) !important;
+    }
+
+    .route-point-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px !important;
+    }
+
+    .route-point-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      background: #EAF3FC !important;
+      border: 1px solid #D9E8F6;
+      border-radius: 10px;
+      font-size: 17px !important;
+    }
+
+    .route-point-title {
+      color: #183B60 !important;
+      font-size: 15px !important;
+      font-weight: 800 !important;
+    }
+
+    .route-point-description {
+      margin: 0 0 12px !important;
+      color: #8190A0 !important;
+      font-size: 11px !important;
+      line-height: 1.6;
+    }
+
+    /* Pickup and dropoff fields */
+    .route-point-card select,
+    .route-point-card input {
+      box-sizing: border-box;
+      display: block;
+      width: 100% !important;
+      min-width: 0;
+      min-height: 47px;
+      margin-top: 8px !important;
+      padding: 10px 12px !important;
+      color: #26374A !important;
+      background: #F8FAFD !important;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 9px !important;
+      outline: none;
+      font-family: inherit;
+      font-size: 13px !important;
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .route-point-card select:focus,
+    .route-point-card input:focus {
+      background: #FFFFFF !important;
+      border-color: #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.09);
+    }
+
+    /* Additional location input */
+    .route-point-card input::placeholder {
+      color: #9AA8B8;
+    }
+
+    /* Note field */
+    #note {
+      box-sizing: border-box;
+      display: block;
+      width: 100%;
+      min-height: 95px;
+      margin: 8px 0 17px;
+      padding: 12px 13px;
+      color: #26374A;
+      background: #F8FAFD;
+      border: 1px solid #DCE5EF;
+      border-radius: 10px;
+      outline: none;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.7;
+      resize: vertical;
+    }
+
+    #note:focus {
+      background: #FFFFFF;
+      border-color: #3285D1;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.09);
+    }
+
+    #note::placeholder {
+      color: #9AA8B8;
+    }
+
+    /* Mobile */
+    @media(max-width: 400px) {
+      .passenger-list {
+        padding: 12px !important;
+      }
+
+      .route-point-card {
+        padding: 13px !important;
+      }
+
+      .route-point-title {
+        font-size: 14px !important;
+      }
+
+      .route-point-card select,
+      .route-point-card input {
+        min-height: 45px;
+        font-size: 12px !important;
+      }
+    }
+
+    /* =========================================
+      BOOKING — SUBMIT, STATUS & RESULT MODAL
+    ========================================= */
+
+    /* ปุ่มยืนยันการจอง */
+    #submitButton {
+      position: relative;
+      display: block;
+      width: 100%;
+      min-height: 54px;
+      margin: 17px 0 8px !important;
+      padding: 13px 18px !important;
+      color: #FFFFFF !important;
+      background: linear-gradient(115deg, #142B4A, #28669B) !important;
+      border: 1px solid #142B4A !important;
+      border-radius: 11px !important;
+      box-shadow: 0 6px 15px rgba(20,43,74,.17) !important;
+      font-family: inherit;
+      font-size: 15px !important;
+      font-weight: 800 !important;
+      letter-spacing: .2px;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+    }
+
+    #submitButton:hover:not(:disabled) {
+      background: linear-gradient(115deg, #0D2038, #1D5687) !important;
+      box-shadow: 0 8px 19px rgba(20,43,74,.23) !important;
+      transform: translateY(-1px);
+    }
+
+    #submitButton:active:not(:disabled) {
+      transform: scale(.985);
+    }
+
+    #submitButton:disabled {
+      opacity: .65 !important;
+      cursor: not-allowed !important;
+      box-shadow: none !important;
+    }
+
+    /* กล่องข้อความแจ้งสถานะ */
+    #message.message {
+      box-sizing: border-box;
+      width: 100%;
+      margin: 13px 0 15px !important;
+      padding: 13px 15px !important;
+      border-radius: 10px !important;
+      font-size: 13px !important;
+      font-weight: 600;
+      line-height: 1.8 !important;
+      overflow-wrap: anywhere;
+    }
+
+    #message.error {
+      color: #A52A2A !important;
+      background: #FFF1F1 !important;
+      border: 1px solid #F1CACA !important;
+      border-left: 4px solid #D9534F !important;
+    }
+
+    #message.warning {
+      color: #865B12 !important;
+      background: #FFF8E9 !important;
+      border: 1px solid #F1DFB7 !important;
+      border-left: 4px solid #DDA43B !important;
+    }
+
+    #message.success {
+      color: #176B4D !important;
+      background: #ECF8F2 !important;
+      border: 1px solid #C5E8D6 !important;
+      border-left: 4px solid #26966B !important;
+    }
+
+    /* ฉากหลังหน้าต่างแจ้งผล */
+    #bookingModal {
+      box-sizing: border-box;
+      padding: 18px !important;
+      background: rgba(9, 25, 45, .70) !important;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    /* กล่องแจ้งผลการจอง */
+    #bookingModal .booking-modal-content {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 410px !important;
+      padding: 28px 23px 23px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E1E8F0;
+      border-radius: 19px !important;
+      box-shadow: 0 20px 55px rgba(5, 22, 42, .25) !important;
+      text-align: center;
+      animation: bookingModalIn .25s ease;
+    }
+
+    /* ไอคอนผลการจอง */
+    #bookingModal .booking-success-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 15px !important;
+      color: #16845D !important;
+      background: #E8F7F0 !important;
+      border: 5px solid #F3FBF7;
+      border-radius: 50% !important;
+      font-size: 35px !important;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    /* หัวข้อผลการจอง */
+    #bookingModal .booking-modal-title {
+      margin: 0 0 8px !important;
+      color: #142B4A !important;
+      font-size: 20px !important;
+      font-weight: 850 !important;
+      line-height: 1.5;
+    }
+
+    /* รายละเอียดการจอง */
+    #bookingModal #bookingModalDetail {
+      box-sizing: border-box;
+      width: 100%;
+      margin-top: 15px !important;
+      padding: 15px !important;
+      color: #34485F !important;
+      background: #F5F8FC !important;
+      border: 1px solid #E0E8F1 !important;
+      border-radius: 11px !important;
+      font-size: 13px !important;
+      line-height: 1.9 !important;
+      text-align: left;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    /* ปุ่มปิดหน้าต่าง */
+    #bookingModal .booking-modal-button {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 17px !important;
+      padding: 11px 16px !important;
+      color: #FFFFFF !important;
+      background: linear-gradient(115deg, #142B4A, #28669B) !important;
+      border: 1px solid #142B4A !important;
+      border-radius: 10px !important;
+      font-family: inherit;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+      box-shadow: 0 4px 11px rgba(20,43,74,.13) !important;
+      transition: all .18s ease;
+    }
+
+    #bookingModal .booking-modal-button:hover {
+      background: #0D2038 !important;
+      transform: translateY(-1px);
+    }
+
+    #bookingModal .booking-modal-button:active {
+      transform: scale(.985);
+    }
+
+    /* มือถือ */
+    @media(max-width:600px) {
+      #submitButton {
+        min-height: 51px;
+        font-size: 14px !important;
+        border-radius: 10px !important;
+      }
+
+      #message.message {
+        padding: 11px 12px !important;
+        font-size: 12px !important;
+      }
+
+      #bookingModal {
+        padding: 14px !important;
+      }
+
+      #bookingModal .booking-modal-content {
+        max-width: 100% !important;
+        padding: 24px 17px 18px !important;
+        border-radius: 16px !important;
+      }
+
+      #bookingModal .booking-success-icon {
+        width: 60px;
+        height: 60px;
+        font-size: 31px !important;
+      }
+
+      #bookingModal .booking-modal-title {
+        font-size: 18px !important;
+      }
+
+      #bookingModal #bookingModalDetail {
+        padding: 12px !important;
+        font-size: 12px !important;
+      }
+    }
+
+    /* =========================================
+      BOOKING — FINAL RESPONSIVE POLISH
+    ========================================= */
+
+    /* การแสดงผลข้อความยาว */
+    .container,
+    #bookingForm,
+    #bookingForm > *,
+    .passenger-list,
+    .trip-card,
+    .vehicle-card {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    /* ระยะห่างและความชัดเจนของป้ายกำกับ */
+    #bookingForm > label {
+      display: block;
+      margin: 15px 0 8px;
+      color: #34485F;
+      font-size: 13px;
+      font-weight: 750;
+      line-height: 1.6;
+    }
+
+    /* กรอบ Focus สำหรับการใช้งานด้วยคีย์บอร์ด */
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid rgba(50,133,209,.28);
+      outline-offset: 2px;
+    }
+
+    /* ป้องกันข้อความและองค์ประกอบล้นจอ */
+    #bookingForm button,
+    #bookingForm input,
+    #bookingForm select,
+    #bookingForm textarea {
+      max-width: 100%;
+    }
+
+    /* ปรับ Footer */
+    .developer-signature {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 760px;
+      margin: 15px auto 3px !important;
+      padding: 10px 5px 3px !important;
+      color: #8A99AA !important;
+      border-top: 1px solid #E8EDF3;
+      text-align: right;
+      line-height: 1.6;
+    }
+
+    .developer-signature-name {
+      color: #3285D1 !important;
+      font-weight: 800;
+    }
+
+    .developer-signature-caption {
+      color: #8A99AA !important;
+      font-size: 10px;
+    }
+
+    /* ลดการเคลื่อนไหวสำหรับผู้ใช้ที่ตั้งค่าไว้ */
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
+    /* มือถือจอเล็ก */
+    @media(max-width:400px) {
+      .container {
+        padding: 11px !important;
+      }
+
+      .section-title {
+        font-size: 14px !important;
+      }
+
+      #bookingForm > label {
+        font-size: 12px;
+      }
+
+      .developer-signature {
+        padding-right: 3px !important;
+      }
+    }
+
+    /* จอแคบมาก */
+    @media(max-width:350px) {
+      body {
+        padding: 7px 5px !important;
+      }
+
+      .container {
+        padding: 9px !important;
+      }
+
+      .header h2 {
+        font-size: 18px !important;
+      }
+
+      .booking-type-card {
+        gap: 4px;
+        padding: 8px 4px !important;
+      }
+
+      .booking-type-name {
+        font-size: 10px !important;
+      }
+
+      .trip-cards,
+      .vehicle-cards {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
 
   </style>
 </head>
