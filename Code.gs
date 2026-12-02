@@ -3915,17 +3915,7 @@ function saveDriverAssignment(token, data) {
       return timeToMinutes(String(value || '').trim());
     }
 
-    // ตรวจสอบรอบเดียวกันซ้ำ
-    const duplicateTrip = rows.some(row =>
-      formatSavedDate(row[1]) === date &&
-      String(row[2]).trim() === tripId &&
-      String(row[8]).trim() === 'เปิดใช้งาน'
-    );
-
-    if (duplicateTrip) {
-      throw new Error('รอบนี้มีคนมอบหมายรถไปแล้ว');
-    }
-
+    
     // ตรวจสอบเวลาทับซ้อน
     rows.forEach(row => {
       if (
@@ -4210,11 +4200,6 @@ function updateDriverAssignment(token, data) {
 
       const oldVehicle = String(row[4]).trim();
       const oldDriver = String(row[5]).trim();
-
-      // ตรวจสอบรอบซ้ำ
-      if (String(row[2]).trim() === tripId) {
-        throw new Error('รอบนี้มีคนมอบหมายรถไปแล้ว');
-      }
 
       const oldStart = savedTimeToMinutes(row[6]);
       const oldEnd = savedTimeToMinutes(row[7]);
@@ -6335,10 +6320,6 @@ function saveOrUpdateAdminAssignment_(token, data, isUpdate) {
         String(row[8]).trim() !== 'เปิดใช้งาน'
       ) {
         return;
-      }
-
-      if (String(row[2]).trim() === tripId) {
-        throw new Error('รอบนี้มีการมอบหมายรถอยู่แล้ว');
       }
 
       const oldStart = savedTimeToMinutes(row[6]);
