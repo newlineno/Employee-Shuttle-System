@@ -1163,6 +1163,57 @@
       }
     }
 
+    /* =========================================
+      ROUTE MANAGER — DRAG & DROP
+    ========================================= */
+
+    .route-manager-item {
+      cursor: grab;
+      transition:
+        transform .18s ease,
+        border-color .18s ease,
+        box-shadow .18s ease,
+        opacity .18s ease;
+      user-select: none;
+    }
+
+    .route-manager-item:active {
+      cursor: grabbing;
+    }
+
+    .route-manager-item.route-dragging {
+      opacity: .4;
+      border: 2px dashed #2589E8;
+      transform: scale(.98);
+    }
+
+    .route-manager-item.route-drag-over {
+      border-color: #2589E8;
+      background: #EAF4FF;
+      box-shadow: 0 0 0 3px rgba(37, 137, 232, .10);
+    }
+
+    .route-manager-drag-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      flex-shrink: 0;
+      color: #91A2B5;
+      font-size: 19px;
+      cursor: grab;
+    }
+
+    .route-manager-drag-handle:hover {
+      color: #2589E8;
+    }
+
+    @media (max-width: 700px) {
+      .route-manager-drag-handle {
+        display: none;
+      }
+    }
+
 
   </style>
 
@@ -4197,68 +4248,123 @@ document.getElementById('tripScheduleForm')
 
   });
 
+    /* ==========================================
+      ADMIN ROUTE SETTINGS
+      ROUTE MANAGER — LIST EDITOR
+    ========================================== */
+
+    let adminOutboundRouteAreas = [];
+    let adminInboundRouteAreas = [];
 
 
-/* ==========================================
-   ADMIN ROUTE SETTINGS
-   ROUTE MANAGER — LIST EDITOR
-========================================== */
-
-let adminOutboundRouteAreas = [];
-let adminInboundRouteAreas = [];
-
-
-// ดึงรายการตามทิศทาง
-function getAdminRouteAreaList(direction) {
-  return direction === 'outbound'
-    ? adminOutboundRouteAreas
-    : adminInboundRouteAreas;
-}
+    // ดึงรายการตามทิศทาง
+    function getAdminRouteAreaList(direction) {
+      return direction === 'outbound'
+        ? adminOutboundRouteAreas
+        : adminInboundRouteAreas;
+    }
 
 
-// บันทึกรายการลง textarea เดิม
-function syncAdminRouteAreaInputs() {
-  document.getElementById('adminOutboundAreas').value =
-    adminOutboundRouteAreas.join('\n');
+    // บันทึกรายการลง textarea เดิม
+    function syncAdminRouteAreaInputs() {
+      document.getElementById('adminOutboundAreas').value =
+        adminOutboundRouteAreas.join('\n');
 
-  document.getElementById('adminInboundAreas').value =
-    adminInboundRouteAreas.join('\n');
-}
+      document.getElementById('adminInboundAreas').value =
+        adminInboundRouteAreas.join('\n');
+    }
 
 
-// วาดรายการเส้นทาง
-function renderAdminRouteAreas(direction) {
+    // วาดรายการเส้นทาง
+    function renderAdminRouteAreas(direction) {
 
-  const areas = getAdminRouteAreaList(direction);
+      const areas = getAdminRouteAreaList(direction);
 
-  const listId = direction === 'outbound'
-    ? 'adminOutboundList'
-    : 'adminInboundList';
+      const listId = direction === 'outbound'
+        ? 'adminOutboundList'
+        : 'adminInboundList';
 
-  const countId = direction === 'outbound'
-    ? 'adminOutboundCount'
-    : 'adminInboundCount';
+      const countId = direction === 'outbound'
+        ? 'adminOutboundCount'
+        : 'adminInboundCount';
 
-  const list = document.getElementById(listId);
-  const count = document.getElementById(countId);
+      const list = document.getElementById(listId);
+      const count = document.getElementById(countId);
 
-  list.innerHTML = '';
+      list.innerHTML = '';
 
-  count.textContent = areas.length + ' พื้นที่';
+      count.textContent = areas.length + ' พื้นที่';
 
-  if (areas.length === 0) {
-    const empty = document.createElement('p');
-    empty.textContent = 'ยังไม่มีพื้นที่ กรุณากดเพิ่มพื้นที่';
-    empty.style.color = '#718096';
-    empty.style.fontSize = '13px';
-    list.appendChild(empty);
-    return;
-  }
+      if (areas.length === 0) {
+        const empty = document.createElement('p');
+        empty.textContent = 'ยังไม่มีพื้นที่ กรุณากดเพิ่มพื้นที่';
+        empty.style.color = '#718096';
+        empty.style.fontSize = '13px';
+        list.appendChild(empty);
+        return;
+      }
 
-  areas.forEach(function(area, index) {
+      areas.forEach(function(area, index) {
 
+        
     const item = document.createElement('div');
     item.className = 'route-manager-item';
+    item.draggable = true;
+    item.dataset.index = index;
+
+    item.addEventListener('dragstart', function(event) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(index));
+      item.classList.add('route-dragging');
+    });
+
+    item.addEventListener('dragend', function() {
+      item.classList.remove('route-dragging');
+
+      document.querySelectorAll(
+        '#' + listId + ' .route-manager-item'
+      ).forEach(function(row) {
+        row.classList.remove('route-drag-over');
+      });
+    });
+
+    item.addEventListener('dragover', function(event) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      item.classList.add('route-drag-over');
+    });
+
+    item.addEventListener('dragleave', function() {
+      item.classList.remove('route-drag-over');
+    });
+
+    item.addEventListener('drop', function(event) {
+      event.preventDefault();
+      item.classList.remove('route-drag-over');
+
+      const fromIndex = Number(
+        event.dataTransfer.getData('text/plain')
+      );
+
+      const toIndex = index;
+
+      if (
+        !Number.isInteger(fromIndex) ||
+        fromIndex < 0 ||
+        fromIndex >= areas.length ||
+        fromIndex === toIndex
+      ) {
+        return;
+      }
+
+      const movedArea = areas.splice(fromIndex, 1)[0];
+
+      areas.splice(toIndex, 0, movedArea);
+
+      renderAdminRouteAreas(direction);
+      syncAdminRouteAreaInputs();
+    });
+
 
     const number = document.createElement('div');
     number.className = 'route-manager-number';
@@ -4318,6 +4424,15 @@ function renderAdminRouteAreas(direction) {
     actions.appendChild(downButton);
     actions.appendChild(editButton);
     actions.appendChild(deleteButton);
+
+
+    const dragHandle = document.createElement('div');
+    dragHandle.className = 'route-manager-drag-handle';
+    dragHandle.textContent = '⠿';
+    dragHandle.title = 'ลากเพื่อเปลี่ยนลำดับ';
+
+    item.appendChild(dragHandle);
+
 
     item.appendChild(number);
     item.appendChild(name);
