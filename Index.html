@@ -1633,6 +1633,19 @@ function loadBookingPickupPoints() {
       }
 
       bookingPickupPoints = result.points || [];
+
+      // ตรวจสอบว่าผู้ใช้เลือกรอบรถไว้แล้วหรือไม่
+      const currentTripIndex = tripSelect.value;
+
+      // ถ้าเลือกรอบรถแล้ว ให้อัปเดตรายการจุดขึ้น-ลงอีกครั้ง
+      if (
+        currentTripIndex !== '' &&
+        availableTrips[currentTripIndex]
+      ) {
+        updateBookingPointOptions(
+          availableTrips[currentTripIndex]
+        );
+      }
     })
     .withFailureHandler(function(error) {
       console.error(
@@ -2226,6 +2239,25 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
       }
 
       const selectedTrip = availableTrips[selectedIndex];
+
+      const pickupValue = pickupSelect.value === OTHER_LOCATION_VALUE
+        ? pickupOther.value.trim()
+        : pickupSelect.value;
+
+      const dropoffValue = dropoffSelect.value === OTHER_LOCATION_VALUE
+        ? dropoffOther.value.trim()
+        : dropoffSelect.value;
+
+      if (!pickupValue) {
+        showMessage('กรุณาเลือกหรือกรอกจุดขึ้นรถ', 'error');
+        return;
+      }
+
+      if (!dropoffValue) {
+        showMessage('กรุณาเลือกหรือกรอกจุดลงรถ', 'error');
+        return;
+      }
+
       const selectedVehicleId = vehicleSelect.value;
       if (!selectedVehicleId) {
         showMessage('กรุณาเลือกรถที่ต้องการจอง', 'error');
@@ -2242,8 +2274,8 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
         travelDate: dateInput.value,
         trip: selectedTrip.id,
         vehicleId: selectedVehicleId,
-        pickup: document.getElementById('pickup').value.trim(),
-        dropoff: document.getElementById('dropoff').value.trim(),
+        pickup: pickupValue,
+        dropoff: dropoffValue,
         note: document.getElementById('note').value.trim()
       };
 
@@ -2286,8 +2318,14 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
           document.getElementById('fullName').value = '';
           document.getElementById('phone').value = '';
           document.getElementById('passengerCount').value = '1';
-          document.getElementById('pickup').value = '';
-          document.getElementById('dropoff').value = '';
+          pickupSelect.value = '';
+          dropoffSelect.value = '';
+
+          pickupOther.value = '';
+          dropoffOther.value = '';
+
+          pickupOther.style.display = 'none';
+          dropoffOther.style.display = 'none';
           document.getElementById('note').value = '';
           
           // โหลดรายชื่อใหม่ รวมรายการที่เพิ่งจอง
