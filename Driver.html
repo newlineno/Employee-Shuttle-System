@@ -609,6 +609,1161 @@
       font-size: 17px;
     }
   }
+
+
+    /* =========================================
+      DRIVER DASHBOARD — PREMIUM HEADER
+    ========================================= */
+
+    .header {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      min-height: 125px;
+      padding: 26px max(28px, calc((100% - 1180px) / 2));
+      color: #FFFFFF;
+      background:
+        linear-gradient(115deg, #0B1F36 0%, #142B4A 55%, #24527D 100%);
+      border-bottom: 1px solid rgba(255,255,255,0.10);
+      box-shadow: 0 7px 22px rgba(11,31,54,0.15);
+    }
+
+    .header::before,
+    .header::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: 50%;
+    }
+
+    .header::before {
+      width: 230px;
+      height: 230px;
+      top: -145px;
+      right: 12%;
+      background: rgba(91,169,235,0.12);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .header::after {
+      width: 150px;
+      height: 150px;
+      right: -45px;
+      bottom: -105px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .header h1 {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      color: #FFFFFF;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1.4;
+    }
+
+    .header p {
+      position: relative;
+      z-index: 1;
+      display: inline-block;
+      width: fit-content;
+      margin: 4px 0 0;
+      padding: 5px 10px;
+      color: #CFE5FA;
+      background: rgba(255,255,255,0.09);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 7px;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .header {
+        min-height: 105px;
+        padding: 20px 17px;
+      }
+
+      .header h1 {
+        font-size: 19px;
+      }
+
+      .header p {
+        font-size: 11px;
+      }
+    }
+
+    /* =========================================
+      DRIVER PROFILE — PREMIUM INFORMATION CARD
+    ========================================= */
+
+    #driverInfo {
+      display: block;
+      min-height: 62px;
+      margin: 0 0 16px;
+      padding: 15px 18px;
+      color: #203B5B;
+      background: linear-gradient(120deg, #F2F7FD, #EAF2FA);
+      border: 1px solid #DCE7F2;
+      border-left: 4px solid #3285D1;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.9;
+      overflow-wrap: anywhere;
+    }
+
+    #driverInfo::before {
+      content: "DRIVER PROFILE";
+      display: block;
+      margin-bottom: 4px;
+      color: #718096;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+    }
+
+    /* ปุ่มรีเฟรชข้อมูล */
+    #driverInfo + button {
+      min-height: 43px;
+      margin: 0 8px 0 0;
+      padding: 10px 18px;
+      color: #1D5688;
+      background: #EAF3FC;
+      border: 1px solid #D2E4F5;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    #driverInfo + button:hover {
+      background: #DCECFB;
+      box-shadow: 0 4px 12px rgba(50,133,209,0.12);
+    }
+
+    /* ปุ่มออกจากระบบ */
+    #driverInfo + button + button {
+      min-height: 43px;
+      margin: 0;
+      padding: 10px 18px;
+      color: #FFFFFF;
+      background: #D9535D;
+      border: 1px solid #D9535D;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    #driverInfo + button + button:hover {
+      background: #C9434D;
+      box-shadow: 0 4px 12px rgba(217,83,93,0.18);
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      #driverInfo {
+        padding: 14px;
+        margin-bottom: 13px;
+        font-size: 14px;
+      }
+
+      #driverInfo + button,
+      #driverInfo + button + button {
+        display: block;
+        width: 100%;
+        min-height: 45px;
+        margin: 8px 0 0;
+      }
+    }
+
+    /* =========================================
+      DRIVER DASHBOARD — TRIP SUMMARY CARDS
+    ========================================= */
+
+    .info-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .info {
+      position: relative;
+      overflow: hidden;
+      min-height: 125px;
+      padding: 21px;
+      background: linear-gradient(145deg, #FFFFFF, #F3F7FC);
+      border: 1px solid #DFE8F2;
+      border-radius: 15px;
+      box-shadow: 0 4px 13px rgba(20,43,74,0.045);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .info::after {
+      content: "";
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      right: -35px;
+      bottom: -45px;
+      background: rgba(50,133,209,0.07);
+      border: 1px solid rgba(50,133,209,0.08);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .info:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(20,43,74,0.08);
+    }
+
+    .info small {
+      position: relative;
+      z-index: 1;
+      display: block;
+      margin-bottom: 12px;
+      color: #718096;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .info strong {
+      position: relative;
+      z-index: 1;
+      display: block;
+      color: #142B4A;
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* การ์ดจำนวนผู้โดยสาร */
+    .info:has(#totalPassengers) {
+      background: linear-gradient(145deg, #F0F7FF, #E8F2FC);
+      border-color: #D5E6F7;
+    }
+
+    .info:has(#totalPassengers)::after {
+      background: rgba(22,166,122,0.08);
+      border-color: rgba(22,166,122,0.10);
+    }
+
+    .info:has(#totalPassengers) strong {
+      color: #087A59;
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      .info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .info {
+        min-height: 108px;
+        padding: 15px 12px;
+        border-radius: 12px;
+      }
+
+      .info small {
+        font-size: 11px;
+        margin-bottom: 10px;
+      }
+
+      .info strong {
+        font-size: 27px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* =========================================
+      DRIVER — VEHICLE ASSIGNMENT
+    ========================================= */
+
+    .assignment-section {
+      margin-top: 18px;
+      padding: 22px;
+      background: linear-gradient(145deg, #FFFFFF, #F7FAFE);
+      border: 1px solid #DFE8F2;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(20,43,74,0.035);
+    }
+
+    .assignment-section > h3 {
+      margin: 0 0 20px;
+      padding: 0 0 12px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+      border-left: 0;
+      border-bottom: 1px solid #E4EBF3;
+    }
+
+    .assignment-form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 17px;
+    }
+
+    .assignment-form > div {
+      min-width: 0;
+    }
+
+    .assignment-form label {
+      display: block;
+      margin: 0 0 7px;
+      color: #40546B;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .assignment-form input,
+    .assignment-form select,
+    .assignment-form textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 45px;
+      margin-top: 0;
+      padding: 10px 12px;
+      color: #26374A;
+      background: #FFFFFF;
+      border: 1px solid #DCE5EF;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .assignment-form input:focus,
+    .assignment-form select:focus,
+    .assignment-form textarea:focus {
+      border-color: #3285D1;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.11);
+    }
+
+    .assignment-form textarea {
+      min-height: 85px;
+      resize: vertical;
+    }
+
+    .assignment-form .full-width {
+      grid-column: 1 / -1;
+    }
+
+    #saveAssignmentBtn {
+      width: 100%;
+      min-height: 48px;
+      margin: 4px 0 0;
+      color: #FFFFFF;
+      background: linear-gradient(110deg, #142B4A, #24527D);
+      border: 0;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 5px 13px rgba(20,43,74,.14);
+    }
+
+    #saveAssignmentBtn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    #resetAssignmentBtn {
+      width: 100%;
+      min-height: 43px;
+      margin: 8px 0 0;
+      border-radius: 10px;
+    }
+
+    /* รายการมอบหมายรถ */
+    .assignment-card {
+      margin: 13px 0;
+      padding: 19px;
+      background: #FFFFFF;
+      border: 1px solid #E0E8F1;
+      border-left: 4px solid #3285D1;
+      border-radius: 13px;
+      box-shadow: 0 3px 12px rgba(20,43,74,.045);
+      overflow-wrap: anywhere;
+    }
+
+    .assignment-card h3 {
+      margin: 0 0 11px;
+      color: #142B4A;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .assignment-card p {
+      margin: 6px 0;
+      color: #536579;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .assignment-status {
+      margin-top: 10px;
+      padding: 5px 11px;
+      color: #087A59;
+      background: #E5F7F0;
+      border: 1px solid #C7EEDF;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .assignment-btn,
+    .assignment-card .edit-btn,
+    .assignment-card .cancel-btn {
+      min-height: 39px;
+      margin: 9px 6px 0 0;
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      .assignment-section {
+        padding: 15px;
+        border-radius: 13px;
+      }
+
+      .assignment-section > h3 {
+        margin-bottom: 15px;
+        font-size: 15px;
+      }
+
+      .assignment-form {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .assignment-form .full-width {
+        grid-column: auto;
+      }
+
+      .assignment-form input,
+      .assignment-form select {
+        min-height: 46px;
+      }
+
+      .assignment-card {
+        padding: 15px;
+      }
+
+      .assignment-card h3 {
+        font-size: 15px;
+      }
+
+      .assignment-btn,
+      .assignment-card .edit-btn,
+      .assignment-card .cancel-btn {
+        min-height: 42px;
+      }
+    }
+
+    /* =========================================
+      DRIVER — TRIP SCHEDULE MANAGEMENT
+    ========================================= */
+
+    #driverScheduleSection > p {
+      margin: 8px 0 15px;
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    #driverScheduleSection > .refresh {
+      min-height: 42px;
+      padding: 9px 15px;
+      color: #1D5688;
+      background: #EAF3FC;
+      border: 1px solid #D2E4F5;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    #driverScheduleSection > hr {
+      margin: 23px 0 !important;
+      border: 0;
+      border-top: 1px solid #E3EAF2;
+    }
+
+    #driverScheduleList {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px;
+      margin-top: 16px !important;
+    }
+
+    #driverScheduleList .assignment-card {
+      min-width: 0;
+      margin: 0 !important;
+      padding: 17px !important;
+      background: linear-gradient(145deg, #FFFFFF, #F8FAFD);
+      border: 1px solid #E0E8F1;
+      border-left: 4px solid #3285D1;
+      border-radius: 13px;
+      box-shadow: 0 3px 12px rgba(20,43,74,.045);
+    }
+
+    #driverScheduleList .assignment-card h3 {
+      margin-bottom: 12px !important;
+      color: #142B4A;
+      font-size: 16px !important;
+      font-weight: 800;
+    }
+
+    #driverScheduleList .assignment-card p {
+      margin: 6px 0 !important;
+      color: #536579;
+      font-size: 13px !important;
+      line-height: 1.7 !important;
+      overflow-wrap: anywhere;
+    }
+
+    #driverScheduleList .assignment-card p:nth-of-type(3) {
+      padding: 9px 10px;
+      color: #1D5688;
+      background: #EDF5FD;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    #driverScheduleList .assignment-card button {
+      min-height: 39px;
+      margin: 10px 6px 0 0 !important;
+      padding: 8px 13px !important;
+      border-radius: 9px !important;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Schedule form */
+    #driverScheduleFormTitle {
+      margin: 23px 0 15px !important;
+      padding: 0 0 12px !important;
+      color: #142B4A;
+      font-size: 19px !important;
+      font-weight: 800;
+      border-left: 0 !important;
+      border-bottom: 1px solid #E3EAF2;
+    }
+
+    #driverScheduleForm {
+      padding: 21px !important;
+      background: linear-gradient(145deg, #FFFFFF, #F7FAFE) !important;
+      border: 1px solid #DFE8F2 !important;
+      border-radius: 15px !important;
+    }
+
+    #driverScheduleForm label {
+      display: block;
+      margin: 0 0 7px;
+      color: #40546B;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #driverScheduleForm input:not([type="hidden"]),
+    #driverScheduleForm select,
+    #driverScheduleForm textarea {
+      box-sizing: border-box;
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      color: #26374A;
+      background: #FFFFFF;
+      border: 1px solid #DCE5EF;
+      border-radius: 9px;
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    #driverScheduleForm textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    #driverScheduleForm input:focus,
+    #driverScheduleForm select:focus,
+    #driverScheduleForm textarea:focus {
+      border-color: #3285D1;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.11);
+    }
+
+    #driverScheduleSaveButton {
+      min-height: 46px;
+      margin: 5px 8px 5px 0;
+      padding: 10px 19px;
+      color: #FFFFFF;
+      background: linear-gradient(110deg, #142B4A, #24527D);
+      border: 0;
+      border-radius: 10px;
+      font-weight: 800;
+    }
+
+    #driverScheduleForm button[type="button"] {
+      min-height: 44px;
+      margin: 5px 0;
+      padding: 9px 17px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      #driverScheduleList {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      #driverScheduleList .assignment-card {
+        padding: 15px !important;
+      }
+
+      #driverScheduleForm {
+        padding: 15px !important;
+      }
+
+      #driverScheduleFormTitle {
+        font-size: 17px !important;
+      }
+
+      #driverScheduleSaveButton,
+      #driverScheduleForm button[type="button"] {
+        width: 100%;
+        min-height: 45px;
+        margin: 5px 0;
+      }
+    }
+
+    /* =========================================
+      DRIVER — ANNOUNCEMENT MANAGEMENT
+    ========================================= */
+
+    #driverAnnouncementSection > p {
+      margin: 7px 0 14px;
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    #driverAnnouncementMessage {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 125px;
+      margin: 8px 0 14px !important;
+      padding: 14px !important;
+      color: #26374A;
+      background: #FFFFFF;
+      border: 1px solid #DCE5EF !important;
+      border-radius: 11px !important;
+      font: inherit !important;
+      font-size: 14px;
+      line-height: 1.7;
+      resize: vertical;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    #driverAnnouncementMessage:focus {
+      border-color: #3285D1 !important;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.11);
+    }
+
+    #driverAnnouncementSection > div[style*="display:flex"] {
+      gap: 9px !important;
+    }
+
+    #driverAnnouncementSection > div[style*="display:flex"] button {
+      min-height: 43px;
+      padding: 10px 17px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    #driverAnnouncementSection > div[style*="display:flex"] .primary {
+      background: linear-gradient(110deg, #142B4A, #24527D);
+      box-shadow: 0 4px 12px rgba(20,43,74,.13);
+    }
+
+    #driverAnnouncementSection > div[style*="display:flex"] button:last-child {
+      background: #FFF0F0 !important;
+      color: #C9434D !important;
+      border: 1px solid #F2D1D3;
+    }
+
+    #driverAnnouncementSection > hr {
+      margin: 21px 0 !important;
+      border: 0 !important;
+      border-top: 1px solid #E3EAF2 !important;
+    }
+
+    #driverAnnouncementSection > h3 {
+      margin: 0 0 13px;
+      color: #142B4A;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    #driverCurrentAnnouncement {
+      display: grid;
+      gap: 12px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    #driverCurrentAnnouncement > div {
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: 17px !important;
+      margin: 0 !important;
+      color: #26374A;
+      background: linear-gradient(145deg, #FFFFFF, #F7FAFE) !important;
+      border: 1px solid #DFE8F2 !important;
+      border-left: 4px solid #3285D1 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 3px 12px rgba(20,43,74,.045);
+    }
+
+    #driverCurrentAnnouncement > div > div:first-child {
+      color: #26374A;
+      font-size: 14px;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    #driverCurrentAnnouncement > div > p {
+      margin: 10px 0 !important;
+      color: #718096 !important;
+      font-size: 12px !important;
+      line-height: 1.6;
+    }
+
+    #driverCurrentAnnouncement > div > button {
+      min-height: 38px;
+      padding: 8px 13px !important;
+      color: #C9434D !important;
+      background: #FFF0F0 !important;
+      border: 1px solid #F2D1D3 !important;
+      border-radius: 9px !important;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      #driverAnnouncementMessage {
+        min-height: 115px;
+        padding: 12px !important;
+      }
+
+      #driverAnnouncementSection > div[style*="display:flex"] {
+        flex-direction: column;
+      }
+
+      #driverAnnouncementSection > div[style*="display:flex"] button {
+        width: 100%;
+        min-height: 44px;
+      }
+
+      #driverCurrentAnnouncement > div {
+        padding: 14px !important;
+      }
+    }
+
+    /* =========================================
+      DRIVER — ALL TRIPS & PASSENGER DETAILS
+    ========================================= */
+
+    #tripList {
+      display: grid;
+      gap: 16px;
+      margin-top: 16px;
+      min-width: 0;
+    }
+
+    .trip-card {
+      margin: 0 !important;
+      overflow: hidden;
+      background: #FFFFFF;
+      border: 1px solid #DFE8F2;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(20,43,74,.05);
+    }
+
+    .trip-head {
+      position: relative;
+      padding: 19px 20px !important;
+      background: linear-gradient(115deg, #EDF4FC, #F7FAFE) !important;
+      border-bottom: 1px solid #E1EAF3 !important;
+    }
+
+    .trip-head h3 {
+      margin: 0 0 7px !important;
+      color: #142B4A !important;
+      font-size: 17px !important;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .trip-head > div {
+      color: #718096;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .trip-head .count {
+      margin-top: 10px;
+      padding: 6px 11px;
+      color: #087A59;
+      background: #E5F7F0;
+      border: 1px solid #C7EEDF;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .trip-body {
+      padding: 19px !important;
+    }
+
+    .trip-body > .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 0;
+    }
+
+    .trip-body > .info-grid > .info {
+      min-width: 0;
+      min-height: 76px;
+      padding: 12px !important;
+      background: #F7FAFE;
+      border: 1px solid #E5ECF3;
+      border-radius: 10px;
+      box-shadow: none;
+    }
+
+    .trip-body > .info-grid > .info::after {
+      display: none;
+    }
+
+    .trip-body > .info-grid > .info small {
+      margin-bottom: 6px;
+      color: #718096;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .trip-body > .info-grid > .info strong {
+      color: #203B5B;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .trip-body > h3 {
+      margin: 23px 0 8px !important;
+      padding-bottom: 11px;
+      color: #142B4A;
+      font-size: 16px;
+      font-weight: 800;
+      border-bottom: 1px solid #E3EAF2;
+    }
+
+    .passenger {
+      padding: 16px !important;
+      margin-top: 10px;
+      background: #FFFFFF;
+      border: 1px solid #E1E9F2 !important;
+      border-left: 3px solid #3285D1 !important;
+      border-radius: 11px;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    .passenger:first-child {
+      border-top: 1px solid #E1E9F2 !important;
+    }
+
+    .passenger > strong {
+      display: block;
+      margin-bottom: 7px;
+      color: #142B4A !important;
+      font-size: 15px !important;
+      font-weight: 800;
+    }
+
+    .passenger > div:not(.route) {
+      margin-top: 4px;
+      color: #536579;
+      font-size: 13px;
+    }
+
+    .passenger .route {
+      margin-top: 11px;
+      padding: 11px 13px;
+      color: #1D5688;
+      background: #EDF5FD;
+      border: 1px solid #DCEAF8;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .passenger .route > div {
+      overflow-wrap: anywhere;
+    }
+
+    #tripList:empty {
+      display: none;
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      #tripList {
+        gap: 12px;
+      }
+
+      .trip-head {
+        padding: 15px !important;
+      }
+
+      .trip-head h3 {
+        font-size: 15px !important;
+      }
+
+      .trip-body {
+        padding: 14px !important;
+      }
+
+      .trip-body > .info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .trip-body > .info-grid > .info {
+        min-height: 70px;
+        padding: 10px !important;
+      }
+
+      .trip-body > .info-grid > .info small {
+        font-size: 10px;
+      }
+
+      .trip-body > .info-grid > .info strong {
+        font-size: 13px;
+      }
+
+      .passenger {
+        padding: 13px !important;
+      }
+
+      .passenger > strong {
+        font-size: 14px !important;
+      }
+
+      .passenger > div:not(.route),
+      .passenger .route {
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      .trip-body > .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* =========================================
+      DRIVER — FINAL LAYOUT POLISH
+    ========================================= */
+
+    /* Main layout */
+    .container {
+      max-width: 1240px;
+      margin: 28px auto;
+      padding: 0 25px;
+    }
+
+    #dashboardSection {
+      min-width: 0;
+    }
+
+    #dashboardSection > .panel {
+      margin-bottom: 19px;
+      padding: 23px;
+      border-radius: 15px;
+    }
+
+    #dashboardSection > .panel > h2 {
+      margin-bottom: 17px;
+    }
+
+    /* Login */
+    #loginSection {
+      max-width: 430px;
+      margin: 65px auto;
+      padding: 31px;
+      background: linear-gradient(145deg, #FFFFFF, #F7FAFE);
+      border: 1px solid #DFE8F2;
+      border-radius: 18px;
+      box-shadow: 0 12px 35px rgba(20,43,74,.09);
+    }
+
+    #loginSection > h2 {
+      margin-bottom: 25px;
+      padding: 0 0 15px;
+      color: #142B4A;
+      font-size: 21px;
+      font-weight: 800;
+      text-align: center;
+      border-left: 0;
+      border-bottom: 2px solid #E3EAF2;
+    }
+
+    #loginSection label {
+      display: block;
+      margin: 13px 0 6px;
+      color: #40546B;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    #loginSection input {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 48px;
+      margin: 0 0 8px;
+      padding: 12px 14px;
+      color: #26374A;
+      background: #FFFFFF;
+      border: 1px solid #DCE5EF;
+      border-radius: 10px;
+      font-size: 15px;
+    }
+
+    #loginSection input:focus {
+      border-color: #3285D1;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.11);
+    }
+
+    #loginSection button.primary {
+      min-height: 49px;
+      margin-top: 15px;
+      background: linear-gradient(110deg, #142B4A, #24527D);
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 5px 14px rgba(20,43,74,.15);
+    }
+
+    #loginMessage {
+      margin-top: 13px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    /* Message and empty states */
+    .message {
+      overflow-wrap: anywhere;
+    }
+
+    #assignmentMessage,
+    #driverScheduleMessage {
+      margin-top: 12px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    /* Tablet */
+    @media (max-width: 800px) {
+      .container {
+        padding: 0 17px;
+      }
+
+      #dashboardSection > .panel {
+        padding: 19px;
+      }
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      .container {
+        margin: 16px auto;
+        padding: 0 12px;
+      }
+
+      #dashboardSection > .panel {
+        margin-bottom: 15px;
+        padding: 16px;
+        border-radius: 13px;
+      }
+
+      #dashboardSection > .panel > h2 {
+        font-size: 16px;
+      }
+
+      #loginSection {
+        margin: 32px auto;
+        padding: 22px 18px;
+        border-radius: 15px;
+      }
+
+      #loginSection > h2 {
+        font-size: 19px;
+      }
+
+      #loginSection input {
+        min-height: 47px;
+        font-size: 16px;
+      }
+
+      #loginSection button.primary {
+        min-height: 48px;
+      }
+    }
+
+    @media (max-width: 350px) {
+      .container {
+        padding: 0 9px;
+      }
+
+      #dashboardSection > .panel {
+        padding: 13px;
+      }
+
+      #loginSection {
+        padding: 19px 14px;
+      }
+    }
+
+
   </style>
 
 </head>
