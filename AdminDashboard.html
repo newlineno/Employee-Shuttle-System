@@ -4841,36 +4841,6 @@ function addAdminRouteArea(direction) {
   openAdminRouteAreaModal(direction, -1);
 }
 
-  const areas = getAdminRouteAreaList(direction);
-
-  if (areas.length >= 30) {
-    alert('กำหนดพื้นที่ได้ไม่เกิน 30 พื้นที่ต่อเส้นทาง');
-    return;
-  }
-
-  const name = prompt('กรุณากรอกชื่อพื้นที่');
-
-  if (name === null) return;
-
-  const cleaned = name.trim();
-
-  if (!cleaned) {
-    alert('กรุณากรอกชื่อพื้นที่');
-    return;
-  }
-
-  if (isDuplicateAdminRouteArea(direction, cleaned, -1)) {
-    alert('มีชื่อพื้นที่นี้อยู่แล้ว');
-    return;
-  }
-
-  areas.push(cleaned);
-
-  renderAdminRouteAreas(direction);
-  syncAdminRouteAreaInputs();
-
-}
-
 
 // แก้ไขชื่อพื้นที่
 function editAdminRouteArea(direction, index) {
