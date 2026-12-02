@@ -3365,6 +3365,18 @@ function loadAdminPickupPoints() {
           deleteAdminPickupPoint(point, deleteButton);
         });
 
+        // ปุ่มลบถาวร
+      const permanentDeleteButton = document.createElement('button');
+      permanentDeleteButton.type = 'button';
+      permanentDeleteButton.textContent = 'ลบถาวร';
+      permanentDeleteButton.style.marginTop = '8px';
+      permanentDeleteButton.style.marginLeft = '8px';
+      permanentDeleteButton.style.background = '#8B1E1E';
+
+      permanentDeleteButton.addEventListener('click', function() {
+        deleteAdminPickupPointPermanent(point, permanentDeleteButton);
+      });
+
         card.appendChild(title);
         card.appendChild(direction);
         card.appendChild(area);
@@ -3372,6 +3384,7 @@ function loadAdminPickupPoints() {
         card.appendChild(status);
         card.appendChild(editButton);
         card.appendChild(deleteButton);
+        card.appendChild(permanentDeleteButton);
 
         list.appendChild(card);
       });
@@ -3576,6 +3589,44 @@ function deleteAdminPickupPointPermanent(token, pointId) {
       lock.releaseLock();
     }
   }
+}
+
+
+// ลบจุดขึ้น-ลงถาวร
+function deleteAdminPickupPointPermanent(point, button) {
+
+  const confirmed = confirm(
+    'ยืนยันการลบจุดขึ้น-ลงถาวรใช่หรือไม่?\n\n' +
+    point.name +
+    '\n\nรายการนี้จะถูกลบออกจากชีตจุดขึ้น-ลง\n' +
+    'ข้อมูลการจองย้อนหลังจะไม่ถูกลบ'
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      button.disabled = false;
+
+      if (!result || !result.success) {
+        alert(result ? result.message : 'ไม่สามารถลบถาวรได้');
+        return;
+      }
+
+      alert(result.message);
+      loadAdminPickupPoints();
+
+    })
+    .withFailureHandler(function(error) {
+
+      button.disabled = false;
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+
+    })
+    .deleteAdminPickupPointPermanent(token, point.id);
 }
 
 

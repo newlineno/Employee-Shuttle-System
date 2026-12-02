@@ -7182,3 +7182,80 @@ function deleteAdminPickupPoint(token, pointId) {
     };
   }
 }
+
+
+// ==========================================
+// ลบจุดขึ้น-ลงถาวร (เฉพาะผู้ดูแลระบบ)
+// ==========================================
+function deleteAdminPickupPointPermanent(token, pointId) {
+
+  const lock = LockService.getScriptLock();
+
+  try {
+
+    lock.waitLock(10000);
+
+    // ตรวจสอบสิทธิ์แอดมิน
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('ไม่มีสิทธิ์ลบจุดขึ้น-ลง');
+    }
+
+    pointId = String(pointId || '').trim();
+
+    if (!pointId) {
+      throw new Error('ไม่พบรหัสจุดที่ต้องการลบ');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('จุดขึ้น-ลง');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตจุดขึ้น-ลง');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      throw new Error('ไม่พบรายการจุดขึ้น-ลง');
+    }
+
+    // ค้นหารหัสจุดจากคอลัมน์ A
+    const ids = sheet.getRange(
+      2, 1, lastRow - 1, 1
+    ).getDisplayValues();
+
+    const index = ids.findIndex(function(row) {
+      return String(row[0] || '').trim() === pointId;
+    });
+
+    if (index === -1) {
+      throw new Error('ไม่พบจุดขึ้น-ลงที่ต้องการลบ');
+    }
+
+    // ลบเฉพาะแถวในชีตจุดขึ้น-ลง
+    const targetRow = index + 2;
+    sheet.deleteRow(targetRow);
+
+    return {
+      success: true,
+      message: 'ลบจุดขึ้น-ลงถาวรเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+
+  }
+}
+
