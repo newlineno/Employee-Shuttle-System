@@ -130,6 +130,64 @@
     resize: vertical;
   }
 
+
+/* =====================================
+   การ์ดจุดขึ้นรถ - จุดลงรถ
+   Clean Corporate
+===================================== */
+
+.route-point-card {
+  margin: 18px 0;
+  padding: 16px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(20, 43, 74, 0.05);
+}
+
+.route-point-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.route-point-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--sky-light);
+  color: var(--sky);
+  font-size: 19px;
+}
+
+.route-point-title {
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.route-point-description {
+  margin: 0 0 12px 46px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.route-point-card select,
+.route-point-card input {
+  margin: 8px 0 10px;
+}
+
+.route-point-card select:last-child,
+.route-point-card input:last-child {
+  margin-bottom: 0;
+}
+
+
   button {
     min-height: 45px;
     padding: 12px 16px;
@@ -1527,46 +1585,72 @@
 </div>
 
 
-      <label>จุดขึ้นรถ</label>
-<select id="pickup" required>
-  <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
-</select>
+    
+<!-- การ์ดจุดขึ้นรถ -->
+<div class="route-point-card">
+
+  <div class="route-point-heading">
+    <div class="route-point-icon">📍</div>
+    <div class="route-point-title">จุดขึ้นรถ</div>
+  </div>
+
+  <p class="route-point-description">
+    เลือกพื้นที่และสถานที่ที่ต้องการขึ้นรถ
+  </p>
+
+  <select id="pickup" required>
+    <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
+  </select>
+
+  <select
+    id="pickupOtherArea"
+    style="display:none; margin-top:8px; width:100%;"
+  >
+    <option value="">-- เลือกพื้นที่จุดขึ้นรถ --</option>
+  </select>
+
+  <input
+    type="text"
+    id="pickupOther"
+    placeholder="กรอกสถานที่ขึ้นรถ"
+    style="display:none; margin-top:8px;"
+  >
+
+</div>
 
 
-<select
-  id="pickupOtherArea"
-  style="display:none; margin-top:8px; width:100%;"
->
-  <option value="">-- เลือกพื้นที่จุดขึ้นรถ --</option>
-</select>
+<!-- การ์ดจุดลงรถ -->
+<div class="route-point-card">
 
-<input
-  type="text"
-  id="pickupOther"
-  placeholder="กรอกสถานที่ขึ้นรถ"
-  style="display:none; margin-top:8px;"
->
+  <div class="route-point-heading">
+    <div class="route-point-icon">🏁</div>
+    <div class="route-point-title">จุดลงรถ</div>
+  </div>
 
+  <p class="route-point-description">
+    เลือกสถานที่ปลายทางที่อยู่ถัดจากจุดขึ้นรถ
+  </p>
 
-<label>จุดลงรถ</label>
-<select id="dropoff" required>
-  <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
-</select>
+  <select id="dropoff" required>
+    <option value="">-- กรุณาเลือกรอบรถก่อน --</option>
+  </select>
 
+  <select
+    id="dropoffOtherArea"
+    style="display:none; margin-top:8px; width:100%;"
+  >
+    <option value="">-- เลือกพื้นที่จุดลงรถ --</option>
+  </select>
 
-<select
-  id="dropoffOtherArea"
-  style="display:none; margin-top:8px; width:100%;"
->
-  <option value="">-- เลือกพื้นที่จุดลงรถ --</option>
-</select>
+  <input
+    type="text"
+    id="dropoffOther"
+    placeholder="กรอกสถานที่ลงรถ"
+    style="display:none; margin-top:8px;"
+  >
 
-<input
-  type="text"
-  id="dropoffOther"
-  placeholder="กรอกสถานที่ลงรถ"
-  style="display:none; margin-top:8px;"
->
+</div>
+
 
       <label>หมายเหตุเพิ่มเติม (ถ้ามี)</label>
       <textarea id="note"
@@ -1909,9 +1993,7 @@ pickupSelect.addEventListener('change', function() {
   dropoffOtherArea.style.display = 'none';
 
   // สร้างรายการจุดลงรถใหม่ตามจุดขึ้นรถ
-  const selectedTrip = availableTrips.find(function(trip) {
-    return trip.id === tripSelect.value;
-  });
+  const selectedTrip = availableTrips[tripSelect.value];
 
   fillDropoffPoints(selectedTrip);
 });
@@ -1929,9 +2011,7 @@ pickupOtherArea.addEventListener('change', function() {
   dropoffOtherArea.style.display = 'none';
 
   // ค้นหาเที่ยวรถที่เลือกอยู่
-  const selectedTrip = availableTrips.find(function(trip) {
-    return trip.id === tripSelect.value;
-  });
+  const selectedTrip = availableTrips[tripSelect.value];
 
   // สร้างรายการจุดลงรถตามพื้นที่ขึ้นรถใหม่
   fillDropoffPoints(selectedTrip);

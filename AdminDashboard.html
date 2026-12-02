@@ -392,6 +392,778 @@
       padding: 9px 8px;
     }
   }
+    
+    /* =========================================
+      ADMIN DASHBOARD — CORPORATE REDESIGN
+      เพิ่มเติมจากธีมเดิม ไม่เปลี่ยน Logic
+    ========================================= */
+
+    /* การ์ดหลัก */
+    .welcome {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 5px 22px rgba(20, 43, 74, 0.055);
+      transition: box-shadow .2s ease, transform .2s ease;
+    }
+
+    .welcome > h2 {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      letter-spacing: .1px;
+    }
+
+    /* ส่วนต้อนรับ */
+    .container > .welcome:first-child {
+      background:
+        linear-gradient(115deg, #FFFFFF 0%, #F2F8FF 100%);
+      border-color: #D8E9FA;
+      padding: 28px;
+    }
+
+    .container > .welcome:first-child > h2 {
+      border-bottom: 0;
+      margin-bottom: 6px;
+      padding-bottom: 0;
+      font-size: 22px;
+    }
+
+    .container > .welcome:first-child > p {
+      margin-bottom: 0;
+    }
+
+    /* หัวข้อย่อย */
+    .welcome h3 {
+      margin-top: 24px;
+      padding-left: 12px;
+      border-left-width: 4px;
+    }
+
+    /* เมนูจัดการ */
+    .menu {
+      gap: 16px;
+      margin-top: 22px;
+    }
+
+    .menu-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-height: 185px;
+      padding: 22px;
+      border-radius: 15px;
+      transition: transform .2s ease, box-shadow .2s ease,
+        border-color .2s ease;
+    }
+
+    .menu-item:hover {
+      transform: translateY(-3px);
+      border-color: #B8D8F8;
+      box-shadow: 0 10px 26px rgba(20, 43, 74, 0.10);
+    }
+
+    .menu-item h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .menu-item p {
+      flex: 1;
+      margin: 0 0 16px;
+      line-height: 1.6;
+    }
+
+    .menu-item button {
+      margin-top: auto;
+    }
+
+    /* ปุ่ม */
+    button {
+      border-radius: 10px;
+      font-weight: 700;
+      letter-spacing: .1px;
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(37, 137, 232, .25);
+      outline-offset: 2px;
+    }
+
+    /* ช่องกรอกข้อมูล */
+    input:not([type="hidden"]),
+    select,
+    textarea {
+      border-radius: 10px;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      box-shadow: 0 0 0 3px rgba(37, 137, 232, .13);
+    }
+
+    /* ตารางข้อมูล */
+    .welcome table {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .welcome th {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .welcome td {
+      overflow-wrap: anywhere;
+    }
+
+    /* เส้นแบ่ง */
+    .welcome hr {
+      margin-top: 22px;
+      margin-bottom: 22px;
+      border-top-color: var(--border);
+    }
+
+    /* มือถือ */
+    @media (max-width: 600px) {
+      .container > .welcome:first-child {
+        padding: 20px;
+      }
+
+      .container > .welcome:first-child > h2 {
+        font-size: 19px;
+      }
+
+      .menu {
+        gap: 12px;
+      }
+
+      .menu-item {
+        min-height: 155px;
+        padding: 18px;
+      }
+
+      .welcome h3 {
+        margin-top: 20px;
+      }
+    }
+
+    /* ADMIN HERO HEADER */
+
+    .admin-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 155px;
+      padding: 28px !important;
+      color: #FFFFFF;
+      background: linear-gradient(120deg, #0D2038, #142B4A 65%, #1D4C78) !important;
+      border: 0 !important;
+      border-radius: 18px !important;
+      box-shadow: 0 10px 28px rgba(13, 32, 56, .16) !important;
+    }
+
+    .admin-hero-content {
+      min-width: 0;
+    }
+
+    .admin-hero-label {
+      margin-bottom: 8px;
+      color: #91C9FF;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .admin-hero > .admin-hero-content > h2 {
+      margin: 0 0 8px;
+      padding: 0;
+      color: #FFFFFF;
+      font-size: 24px;
+      border: 0;
+    }
+
+    .admin-hero > .admin-hero-content > p {
+      margin: 0;
+      color: #D5E5F5;
+      font-size: 14px;
+    }
+
+    .admin-hero-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 76px;
+      height: 76px;
+      flex-shrink: 0;
+      color: #FFFFFF;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 20px;
+      font-size: 36px;
+    }
+
+    @media (max-width: 600px) {
+      .admin-hero {
+        min-height: 130px;
+        padding: 20px !important;
+      }
+
+      .admin-hero > .admin-hero-content > h2 {
+        font-size: 19px;
+      }
+
+      .admin-hero-icon {
+        width: 54px;
+        height: 54px;
+        font-size: 27px;
+        border-radius: 15px;
+      }
+    }
+
+    /* =========================================
+      ADMIN MENU — MODERN NAVIGATION CARDS
+    ========================================= */
+
+    .menu-item {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, #FFFFFF, #F7FAFE);
+      border: 1px solid #E1EAF5;
+    }
+
+    .menu-item::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: linear-gradient(180deg, #2589E8, #65B5FF);
+      opacity: .85;
+    }
+
+    .menu-item h3 {
+      color: #142B4A;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .menu-item p {
+      color: #718096;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .menu-item button {
+      min-height: 40px;
+      padding: 9px 16px;
+      border-radius: 9px;
+    }
+
+    .menu-item button:disabled {
+      background: #E9EEF5;
+      color: #8996A7;
+      border: 1px solid #DDE5EF;
+      opacity: 1;
+      cursor: not-allowed;
+    }
+
+    .menu-item:hover h3 {
+      color: #2589E8;
+    }
+
+    @media (max-width: 600px) {
+      .menu-item {
+        min-height: 145px;
+        padding: 17px;
+      }
+
+      .menu-item h3 {
+        font-size: 15px;
+      }
+
+      .menu-item p {
+        font-size: 12px;
+      }
+
+      .menu-item button {
+        width: 100%;
+      }
+    }
+
+    /* =========================================
+      ADMIN SECTIONS — DASHBOARD PANELS
+    ========================================= */
+
+    /* กล่องจัดการแต่ละส่วน */
+    .container > section.welcome:not(.admin-hero) {
+      position: relative;
+      margin-bottom: 22px;
+      padding: 24px;
+      background: #FFFFFF;
+      border: 1px solid #E3EAF3;
+      border-radius: 16px;
+      box-shadow: 0 5px 18px rgba(20, 43, 74, .045);
+    }
+
+    /* หัวข้อหลักของแต่ละกล่อง */
+    .container > section.welcome:not(.admin-hero) > h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 20px;
+      padding: 0 0 14px;
+      color: #142B4A;
+      font-size: 19px;
+      font-weight: 800;
+      border-bottom: 1px solid #E8EEF5;
+    }
+
+    /* หัวข้อย่อย */
+    .container > section.welcome:not(.admin-hero) h3 {
+      color: #203B5B;
+      font-size: 16px;
+      font-weight: 750;
+    }
+
+    /* ข้อความอธิบาย */
+    .container > section.welcome:not(.admin-hero) p {
+      line-height: 1.7;
+    }
+
+    /* ช่องกรอกข้อมูลในกล่องจัดการ */
+    .container > section.welcome:not(.admin-hero) input:not([type="hidden"]),
+    .container > section.welcome:not(.admin-hero) select,
+    .container > section.welcome:not(.admin-hero) textarea {
+      max-width: 100%;
+      border: 1px solid #DCE5EF;
+      background: #FFFFFF;
+    }
+
+    /* ตารางในกล่องจัดการ */
+    .container > section.welcome:not(.admin-hero) table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      background: #FFFFFF;
+    }
+
+    /* หัวตาราง */
+    .container > section.welcome:not(.admin-hero) th {
+      background: #F0F6FD;
+      color: #294766;
+      padding: 12px;
+      text-align: left;
+    }
+
+    /* เนื้อหาตาราง */
+    .container > section.welcome:not(.admin-hero) td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #EDF1F6;
+    }
+
+    /* มือถือ */
+    @media (max-width: 600px) {
+      .container > section.welcome:not(.admin-hero) {
+        padding: 17px;
+        margin-bottom: 16px;
+        border-radius: 13px;
+      }
+
+      .container > section.welcome:not(.admin-hero) > h2 {
+        font-size: 17px;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+      }
+
+      .container > section.welcome:not(.admin-hero) th,
+      .container > section.welcome:not(.admin-hero) td {
+        padding: 9px;
+        font-size: 12px;
+      }
+    }
+
+
+    /* =========================================
+      ADMIN FORM & BUTTON POLISH
+    ========================================= */
+
+    /* ปุ่มทั่วไป */
+    .container button {
+      min-height: 38px;
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform .15s ease, box-shadow .15s ease,
+        background .15s ease;
+    }
+
+    .container button:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(20, 43, 74, .12);
+    }
+
+    .container button:disabled {
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ช่องกรอกข้อมูล */
+    .container input:not([type="hidden"]),
+    .container select,
+    .container textarea {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      min-height: 42px;
+      padding: 10px 12px;
+      color: #26374A;
+      background: #FFFFFF;
+      border: 1px solid #DCE5EF;
+      border-radius: 9px;
+      font-size: 14px;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+    /* ช่องข้อความหลายบรรทัด */
+    .container textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    /* เมื่อเลือกช่องกรอกข้อมูล */
+    .container input:focus,
+    .container select:focus,
+    .container textarea:focus {
+      outline: none;
+      border-color: #2589E8;
+      box-shadow: 0 0 0 3px rgba(37, 137, 232, .12);
+    }
+
+    /* ป้ายกำกับช่องกรอก */
+    .container label {
+      display: inline-block;
+      margin-bottom: 6px;
+      color: #294766;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* มือถือ */
+    @media (max-width: 600px) {
+      .container button {
+        min-height: 40px;
+        padding: 10px 12px;
+      }
+
+      .container input:not([type="hidden"]),
+      .container select,
+      .container textarea {
+        font-size: 16px;
+      }
+    }
+
+
+    /* =========================================
+      ADMIN TABLE — MOBILE RESPONSIVE
+    ========================================= */
+
+    @media (max-width: 700px) {
+
+      .container > section.welcome:not(.admin-hero) table {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+        border-collapse: separate;
+      }
+
+      .container > section.welcome:not(.admin-hero) th,
+      .container > section.welcome:not(.admin-hero) td {
+        white-space: nowrap;
+        min-width: 75px;
+      }
+
+      .container > section.welcome:not(.admin-hero) table button {
+        white-space: nowrap;
+      }
+    }
+
+
+    /* =========================================
+      ADMIN TOP BAR — NAVIGATION POLISH
+    ========================================= */
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+      padding: 12px 24px;
+      background: linear-gradient(110deg, #0D2038, #142B4A);
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      box-shadow: 0 4px 16px rgba(13, 32, 56, .16);
+    }
+
+    .header h2 {
+      margin: 0;
+      color: #FFFFFF;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: .2px;
+    }
+
+    .header .logout {
+      flex-shrink: 0;
+      min-height: 38px;
+      padding: 8px 15px;
+      color: #FFFFFF;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .header .logout:hover {
+      background: rgba(255,255,255,.19);
+      box-shadow: none;
+    }
+
+    @media (max-width: 600px) {
+      .header {
+        min-height: 58px;
+        padding: 10px 14px;
+        gap: 10px;
+      }
+
+      .header h2 {
+        font-size: 15px;
+      }
+
+      .header .logout {
+        min-height: 36px;
+        padding: 7px 11px;
+        font-size: 12px;
+      }
+    }
+
+
+    /* =========================================
+      ROUTE MANAGER — MODERN DESIGN
+    ========================================= */
+
+    #adminRouteSettingsSection {
+      overflow: hidden;
+    }
+
+    #adminRouteSettingsSection .route-manager-intro {
+      color: #718096;
+      font-size: 13px;
+      margin: -8px 0 22px;
+    }
+
+    .route-manager-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin: 20px 0;
+    }
+
+    .route-manager-card {
+      min-width: 0;
+      padding: 18px;
+      background: #F7FAFE;
+      border: 1px solid #E1EAF5;
+      border-radius: 15px;
+    }
+
+    .route-manager-card.outbound {
+      border-top: 4px solid #2589E8;
+    }
+
+    .route-manager-card.inbound {
+      border-top: 4px solid #16A67A;
+    }
+
+    .route-manager-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .route-manager-card-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #142B4A;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .route-manager-count {
+      padding: 5px 10px;
+      color: #52677F;
+      background: #EAF1F8;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .route-manager-description {
+      margin: 0 0 16px;
+      color: #718096;
+      font-size: 12px;
+    }
+
+    .route-manager-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 80px;
+    }
+
+    .route-manager-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px;
+      background: #FFFFFF;
+      border: 1px solid #E1E9F2;
+      border-radius: 11px;
+    }
+
+    .route-manager-number {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      color: #2589E8;
+      background: #EAF4FF;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .route-manager-name {
+      flex: 1;
+      min-width: 0;
+      color: #26374A;
+      font-size: 14px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .route-manager-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .route-manager-actions button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      min-height: 32px;
+      padding: 0;
+      color: #52677F;
+      background: #F1F5F9;
+      border: 0;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .route-manager-actions button:hover {
+      color: #2589E8;
+      background: #EAF4FF;
+    }
+
+    .route-manager-actions button.route-delete {
+      color: #D9535D;
+      background: #FFF0F0;
+    }
+
+    .route-manager-actions button:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    .route-manager-add {
+      width: 100%;
+      margin-top: 13px;
+      min-height: 42px;
+      color: #2589E8;
+      background: #FFFFFF;
+      border: 1px dashed #9CC8F2;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    .route-manager-add:hover {
+      background: #EAF4FF;
+    }
+
+    .route-manager-save {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .route-manager-save button {
+      min-height: 44px;
+      padding: 10px 20px;
+    }
+
+    #adminRouteSettingsMessage {
+      padding: 0;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 700px) {
+      .route-manager-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .route-manager-card {
+        padding: 15px;
+      }
+
+      .route-manager-save {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .route-manager-save button {
+        width: 100%;
+      }
+    }
+
+
   </style>
 
 </head>
@@ -405,10 +1177,25 @@
 
   <main class="container">
 
-    <section class="welcome">
-      <h2>ยินดีต้อนรับผู้ดูแลระบบ</h2>
-      <p id="adminName">กำลังตรวจสอบบัญชี...</p>
-    </section>
+    
+    <section class="welcome admin-hero">
+      <div class="admin-hero-content">
+        <div class="admin-hero-label">
+          ADMIN CONTROL PANEL
+        </div>
+
+        <h2>ยินดีต้อนรับผู้ดูแลระบบ</h2>
+
+        <p id="adminName">
+          กำลังตรวจสอบบัญชี...
+        </p>
+      </div>
+
+      <div class="admin-hero-icon">
+        🛡️
+      </div>
+  </section>
+  
 
     <section class="welcome" id="announcementManagementSection">
   <h2>📢 จัดการประกาศข่าวสาร</h2>
@@ -1128,98 +1915,110 @@
 <!-- จัดการลำดับเส้นทางมาตรฐาน -->
 <!-- ===================================== -->
 
+
 <section class="welcome" id="adminRouteSettingsSection">
 
-  <h2>จัดการลำดับเส้นทางมาตรฐาน</h2>
+  <h2>🛣️ จัดการลำดับเส้นทางมาตรฐาน</h2>
 
-  <p>
-    กำหนดพื้นที่และลำดับการเดินทางสำหรับขาไปและขากลับ
-    หนึ่งพื้นที่ต่อหนึ่งบรรทัด
+  <p class="route-manager-intro">
+    เพิ่ม แก้ไข ลบ และจัดลำดับพื้นที่สำหรับเส้นทางขาไปและขากลับ
   </p>
 
-  <div style="
-    background:#F0F7FF;
-    border:1px solid #C9DDF5;
-    border-radius:12px;
-    padding:14px;
-    margin:15px 0;
-  ">
-    <strong>วิธีจัดการลำดับ</strong>
-    <p style="margin:6px 0 0;">
-      เพิ่มพื้นที่โดยขึ้นบรรทัดใหม่
-      ลบพื้นที่โดยลบบรรทัด
-      และเปลี่ยนลำดับโดยย้ายข้อความขึ้นหรือลง
-    </p>
+  <!-- ข้อมูลเส้นทางเดิม ใช้เชื่อมกับระบบบันทึก -->
+  <textarea id="adminOutboundAreas" hidden></textarea>
+  <textarea id="adminInboundAreas" hidden></textarea>
+
+  <div class="route-manager-grid">
+
+    <!-- เส้นทางขาไป -->
+    <div class="route-manager-card outbound">
+
+      <div class="route-manager-card-header">
+        <div class="route-manager-card-title">
+          <span>🔵</span>
+          <span>เส้นทางขาไป</span>
+        </div>
+
+        <span class="route-manager-count" id="adminOutboundCount">
+          0 พื้นที่
+        </span>
+      </div>
+
+      <p class="route-manager-description">
+        กำหนดลำดับพื้นที่จากจุดเริ่มต้นไปยังปลายทาง
+      </p>
+
+      <div
+        class="route-manager-list"
+        id="adminOutboundList"
+      >
+        <p>กำลังเตรียมรายการ...</p>
+      </div>
+
+      <button
+        type="button"
+        class="route-manager-add"
+        onclick="addAdminRouteArea('outbound')"
+      >
+        ＋ เพิ่มพื้นที่ขาไป
+      </button>
+
+    </div>
+
+    <!-- เส้นทางขากลับ -->
+    <div class="route-manager-card inbound">
+
+      <div class="route-manager-card-header">
+        <div class="route-manager-card-title">
+          <span>🟢</span>
+          <span>เส้นทางขากลับ</span>
+        </div>
+
+        <span class="route-manager-count" id="adminInboundCount">
+          0 พื้นที่
+        </span>
+      </div>
+
+      <p class="route-manager-description">
+        กำหนดลำดับพื้นที่จากปลายทางกลับสู่จุดเริ่มต้น
+      </p>
+
+      <div
+        class="route-manager-list"
+        id="adminInboundList"
+      >
+        <p>กำลังเตรียมรายการ...</p>
+      </div>
+
+      <button
+        type="button"
+        class="route-manager-add"
+        onclick="addAdminRouteArea('inbound')"
+      >
+        ＋ เพิ่มพื้นที่ขากลับ
+      </button>
+
+    </div>
+
   </div>
 
-  <div style="margin-bottom:20px;">
-    <label for="adminOutboundAreas">
-      <strong>เส้นทางขาไป</strong>
-    </label>
-
-    <p style="font-size:13px;color:#64748B;">
-      ตัวอย่าง: ลำปาง → แพร่ → น่าน → ลาว
-    </p>
-
-    <textarea
-      id="adminOutboundAreas"
-      rows="7"
-      placeholder="ลำปาง&#10;แพร่&#10;น่าน&#10;ลาว"
-      style="
-        width:100%;
-        box-sizing:border-box;
-        padding:12px;
-        margin-top:6px;
-        border:1px solid #CBD5E0;
-        border-radius:10px;
-        font-size:16px;
-        line-height:1.8;
-      "
-    ></textarea>
-  </div>
-
-  <div style="margin-bottom:20px;">
-    <label for="adminInboundAreas">
-      <strong>เส้นทางขากลับ</strong>
-    </label>
-
-    <p style="font-size:13px;color:#64748B;">
-      ตัวอย่าง: ลาว → น่าน → แพร่ → ลำปาง
-    </p>
-
-    <textarea
-      id="adminInboundAreas"
-      rows="7"
-      placeholder="ลาว&#10;น่าน&#10;แพร่&#10;ลำปาง"
-      style="
-        width:100%;
-        box-sizing:border-box;
-        padding:12px;
-        margin-top:6px;
-        border:1px solid #CBD5E0;
-        border-radius:10px;
-        font-size:16px;
-        line-height:1.8;
-      "
-    ></textarea>
-  </div>
-
-  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+  <!-- ปุ่มควบคุม -->
+  <div class="route-manager-save">
 
     <button
       type="button"
       onclick="loadAdminRouteSettings()"
     >
-      โหลดข้อมูลเส้นทาง
+      ↻ โหลดข้อมูลเส้นทาง
     </button>
 
     <button
       type="button"
       id="saveAdminRouteSettingsButton"
       onclick="saveAdminRouteSettings()"
-      style="background:#287A46;"
+      style="background:#168A65;"
     >
-      บันทึกลำดับเส้นทาง
+      💾 บันทึกลำดับเส้นทาง
     </button>
 
   </div>
@@ -1232,7 +2031,8 @@
 </section>
 
 
-    <!-- ===================================== -->
+
+<!-- ===================================== -->
 <!-- จัดการจุดขึ้น-ลง -->
 <!-- ===================================== -->
 
@@ -1334,34 +2134,33 @@
 </section>
 
     <section class="menu">
-
       
-    <div class="menu-item">
-      <h3>ข้อมูลการจอง</h3>
-      <p>ค้นหา ตรวจสอบ และจัดการข้อมูลการจองทุกสถานะ</p>
-      <button
-        type="button"
-      onclick="document.getElementById('adminBookingSection').scrollIntoView({behavior:'smooth'})"
-      >
-        จัดการข้อมูลการจอง
-      </button>
-    </div>
+      <div class="menu-item">
+        <h3>📋 ข้อมูลการจอง</h3>
+        <p>ค้นหา ตรวจสอบ และจัดการข้อมูลการจองทุกสถานะ</p>
+        <button
+          type="button"
+        onclick="document.getElementById('adminBookingSection').scrollIntoView({behavior:'smooth'})"
+        >
+          จัดการข้อมูลการจอง
+        </button>
+      </div>
 
 
       <div class="menu-item">
-        <h3>รายชื่อพนักงาน</h3>
+        <h3>👥 รายชื่อพนักงาน</h3>
         <p>จัดการข้อมูลพนักงานในระบบ</p>
         <button disabled>เร็ว ๆ นี้</button>
       </div>
 
       <div class="menu-item">
-        <h3>ข้อมูลรถ</h3>
+        <h3>🚐 ข้อมูลรถ</h3>
         <p>จัดการรถตู้และข้อมูลคนขับ</p>
         <button disabled>เร็ว ๆ นี้</button>
       </div>
 
       <div class="menu-item">
-        <h3>รอบเดินรถ</h3>
+        <h3>🗓️ รอบเดินรถ</h3>
         <p>จัดการวัน เวลา และเส้นทางเดินรถ</p>
         <button onclick="document.getElementById('tripScheduleSection').scrollIntoView({behavior:'smooth'})">
         จัดการรอบรถ
@@ -1370,7 +2169,7 @@
 
 
       <div class="menu-item">
-        <h3>ลำดับเส้นทาง</h3>
+        <h3>🛣️ ลำดับเส้นทาง</h3>
         <p>กำหนดพื้นที่และลำดับการเดินทางขาไปและขากลับ</p>
         <button
           type="button"
@@ -1386,7 +2185,7 @@
 
 
       <div class="menu-item">
-        <h3>จุดขึ้น-ลง</h3>
+        <h3>📍 จุดขึ้น-ลง</h3>
         <p>เพิ่ม แก้ไข และจัดการจุดขึ้น-ลง แยกตามทิศทางการเดินรถ</p>
         <button
           type="button"
@@ -1401,7 +2200,7 @@
     </div>
 
       <div class="menu-item">
-        <h3>หน้าคนขับ</h3>
+        <h3>🧑‍✈️ หน้าคนขับ</h3>
         <p>เข้าสู่ระบบเพื่อดูรอบรถและรายชื่อผู้โดยสารทั้งหมดของบริษัท</p>
         <button onclick="openDriverPage()">
           เข้าสู่หน้าคนขับ
@@ -3399,49 +4198,304 @@ document.getElementById('tripScheduleForm')
   });
 
 
+
 /* ==========================================
    ADMIN ROUTE SETTINGS
-   จัดการลำดับเส้นทางขาไปและขากลับ
+   ROUTE MANAGER — LIST EDITOR
 ========================================== */
 
-// โหลดข้อมูลลำดับเส้นทาง
+let adminOutboundRouteAreas = [];
+let adminInboundRouteAreas = [];
+
+
+// ดึงรายการตามทิศทาง
+function getAdminRouteAreaList(direction) {
+  return direction === 'outbound'
+    ? adminOutboundRouteAreas
+    : adminInboundRouteAreas;
+}
+
+
+// บันทึกรายการลง textarea เดิม
+function syncAdminRouteAreaInputs() {
+  document.getElementById('adminOutboundAreas').value =
+    adminOutboundRouteAreas.join('\n');
+
+  document.getElementById('adminInboundAreas').value =
+    adminInboundRouteAreas.join('\n');
+}
+
+
+// วาดรายการเส้นทาง
+function renderAdminRouteAreas(direction) {
+
+  const areas = getAdminRouteAreaList(direction);
+
+  const listId = direction === 'outbound'
+    ? 'adminOutboundList'
+    : 'adminInboundList';
+
+  const countId = direction === 'outbound'
+    ? 'adminOutboundCount'
+    : 'adminInboundCount';
+
+  const list = document.getElementById(listId);
+  const count = document.getElementById(countId);
+
+  list.innerHTML = '';
+
+  count.textContent = areas.length + ' พื้นที่';
+
+  if (areas.length === 0) {
+    const empty = document.createElement('p');
+    empty.textContent = 'ยังไม่มีพื้นที่ กรุณากดเพิ่มพื้นที่';
+    empty.style.color = '#718096';
+    empty.style.fontSize = '13px';
+    list.appendChild(empty);
+    return;
+  }
+
+  areas.forEach(function(area, index) {
+
+    const item = document.createElement('div');
+    item.className = 'route-manager-item';
+
+    const number = document.createElement('div');
+    number.className = 'route-manager-number';
+    number.textContent = index + 1;
+
+    const name = document.createElement('div');
+    name.className = 'route-manager-name';
+    name.textContent = area;
+
+    const actions = document.createElement('div');
+    actions.className = 'route-manager-actions';
+
+    // เลื่อนขึ้น
+    const upButton = document.createElement('button');
+    upButton.type = 'button';
+    upButton.textContent = '↑';
+    upButton.title = 'เลื่อนขึ้น';
+    upButton.disabled = index === 0;
+
+    upButton.addEventListener('click', function() {
+      moveAdminRouteArea(direction, index, -1);
+    });
+
+    // เลื่อนลง
+    const downButton = document.createElement('button');
+    downButton.type = 'button';
+    downButton.textContent = '↓';
+    downButton.title = 'เลื่อนลง';
+    downButton.disabled = index === areas.length - 1;
+
+    downButton.addEventListener('click', function() {
+      moveAdminRouteArea(direction, index, 1);
+    });
+
+    // แก้ไข
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.textContent = '✎';
+    editButton.title = 'แก้ไขพื้นที่';
+
+    editButton.addEventListener('click', function() {
+      editAdminRouteArea(direction, index);
+    });
+
+    // ลบ
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.textContent = '×';
+    deleteButton.title = 'ลบพื้นที่';
+    deleteButton.className = 'route-delete';
+
+    deleteButton.addEventListener('click', function() {
+      deleteAdminRouteArea(direction, index);
+    });
+
+    actions.appendChild(upButton);
+    actions.appendChild(downButton);
+    actions.appendChild(editButton);
+    actions.appendChild(deleteButton);
+
+    item.appendChild(number);
+    item.appendChild(name);
+    item.appendChild(actions);
+
+    list.appendChild(item);
+
+  });
+
+}
+
+
+// ตรวจสอบชื่อพื้นที่ซ้ำ
+function isDuplicateAdminRouteArea(direction, name, ignoreIndex) {
+
+  const areas = getAdminRouteAreaList(direction);
+
+  return areas.some(function(area, index) {
+
+    if (index === ignoreIndex) {
+      return false;
+    }
+
+    return area.trim().toLowerCase() ===
+      name.trim().toLowerCase();
+
+  });
+
+}
+
+
+// เพิ่มพื้นที่
+function addAdminRouteArea(direction) {
+
+  const areas = getAdminRouteAreaList(direction);
+
+  if (areas.length >= 30) {
+    alert('กำหนดพื้นที่ได้ไม่เกิน 30 พื้นที่ต่อเส้นทาง');
+    return;
+  }
+
+  const name = prompt('กรุณากรอกชื่อพื้นที่');
+
+  if (name === null) return;
+
+  const cleaned = name.trim();
+
+  if (!cleaned) {
+    alert('กรุณากรอกชื่อพื้นที่');
+    return;
+  }
+
+  if (isDuplicateAdminRouteArea(direction, cleaned, -1)) {
+    alert('มีชื่อพื้นที่นี้อยู่แล้ว');
+    return;
+  }
+
+  areas.push(cleaned);
+
+  renderAdminRouteAreas(direction);
+  syncAdminRouteAreaInputs();
+
+}
+
+
+// แก้ไขชื่อพื้นที่
+function editAdminRouteArea(direction, index) {
+
+  const areas = getAdminRouteAreaList(direction);
+
+  const oldName = areas[index];
+
+  const name = prompt('แก้ไขชื่อพื้นที่', oldName);
+
+  if (name === null) return;
+
+  const cleaned = name.trim();
+
+  if (!cleaned) {
+    alert('กรุณากรอกชื่อพื้นที่');
+    return;
+  }
+
+  if (isDuplicateAdminRouteArea(direction, cleaned, index)) {
+    alert('มีชื่อพื้นที่นี้อยู่แล้ว');
+    return;
+  }
+
+  areas[index] = cleaned;
+
+  renderAdminRouteAreas(direction);
+  syncAdminRouteAreaInputs();
+
+}
+
+
+// ลบพื้นที่
+function deleteAdminRouteArea(direction, index) {
+
+  const areas = getAdminRouteAreaList(direction);
+
+  const name = areas[index];
+
+  if (!confirm('ต้องการลบพื้นที่ "' + name + '" ใช่หรือไม่?')) {
+    return;
+  }
+
+  areas.splice(index, 1);
+
+  renderAdminRouteAreas(direction);
+  syncAdminRouteAreaInputs();
+
+}
+
+
+// เปลี่ยนลำดับพื้นที่
+function moveAdminRouteArea(direction, index, offset) {
+
+  const areas = getAdminRouteAreaList(direction);
+
+  const newIndex = index + offset;
+
+  if (newIndex < 0 || newIndex >= areas.length) {
+    return;
+  }
+
+  const temp = areas[index];
+
+  areas[index] = areas[newIndex];
+  areas[newIndex] = temp;
+
+  renderAdminRouteAreas(direction);
+  syncAdminRouteAreaInputs();
+
+}
+
+
+// โหลดข้อมูลเส้นทางจาก Google Sheets
 function loadAdminRouteSettings() {
-
-  const outboundInput =
-    document.getElementById('adminOutboundAreas');
-
-  const inboundInput =
-    document.getElementById('adminInboundAreas');
 
   const message =
     document.getElementById('adminRouteSettingsMessage');
 
   message.textContent = 'กำลังโหลดข้อมูลเส้นทาง...';
+  message.style.color = '#718096';
 
   google.script.run
+
     .withSuccessHandler(function(result) {
 
       if (!result || !result.success) {
+
         message.textContent = result
           ? result.message
           : 'ไม่สามารถโหลดข้อมูลเส้นทางได้';
+
+        message.style.color = '#DC5252';
         return;
       }
 
-      outboundInput.value = (result.outbound || [])
+      adminOutboundRouteAreas = (result.outbound || [])
         .sort((a, b) => a.order - b.order)
-        .map(item => item.area)
-        .join('\n');
+        .map(item => item.area);
 
-      inboundInput.value = (result.inbound || [])
+      adminInboundRouteAreas = (result.inbound || [])
         .sort((a, b) => a.order - b.order)
-        .map(item => item.area)
-        .join('\n');
+        .map(item => item.area);
+
+      renderAdminRouteAreas('outbound');
+      renderAdminRouteAreas('inbound');
+
+      syncAdminRouteAreaInputs();
 
       message.textContent = 'โหลดข้อมูลเส้นทางเรียบร้อยแล้ว';
       message.style.color = '#16803C';
 
     })
+
     .withFailureHandler(function(error) {
 
       message.textContent =
@@ -3450,18 +4504,14 @@ function loadAdminRouteSettings() {
       message.style.color = '#DC5252';
 
     })
+
     .getAdminRouteSettings(token);
+
 }
 
 
 // บันทึกลำดับเส้นทาง
 function saveAdminRouteSettings() {
-
-  const outboundInput =
-    document.getElementById('adminOutboundAreas');
-
-  const inboundInput =
-    document.getElementById('adminInboundAreas');
 
   const message =
     document.getElementById('adminRouteSettingsMessage');
@@ -3469,17 +4519,11 @@ function saveAdminRouteSettings() {
   const button =
     document.getElementById('saveAdminRouteSettingsButton');
 
-  const outbound = outboundInput.value
-    .split('\n')
-    .map(area => area.trim())
-    .filter(area => area !== '');
-
-  const inbound = inboundInput.value
-    .split('\n')
-    .map(area => area.trim())
-    .filter(area => area !== '');
+  const outbound = [...adminOutboundRouteAreas];
+  const inbound = [...adminInboundRouteAreas];
 
   if (outbound.length < 2 || inbound.length < 2) {
+
     message.textContent =
       'แต่ละเส้นทางต้องมีพื้นที่อย่างน้อย 2 พื้นที่';
 
@@ -3502,12 +4546,14 @@ function saveAdminRouteSettings() {
   message.style.color = '#287A46';
 
   google.script.run
+
     .withSuccessHandler(function(result) {
 
       button.disabled = false;
-      button.textContent = 'บันทึกลำดับเส้นทาง';
+      button.textContent = '💾 บันทึกลำดับเส้นทาง';
 
       if (!result || !result.success) {
+
         message.textContent = result
           ? result.message
           : 'ไม่สามารถบันทึกข้อมูลได้';
@@ -3520,10 +4566,11 @@ function saveAdminRouteSettings() {
       message.style.color = '#16803C';
 
     })
+
     .withFailureHandler(function(error) {
 
       button.disabled = false;
-      button.textContent = 'บันทึกลำดับเส้นทาง';
+      button.textContent = '💾 บันทึกลำดับเส้นทาง';
 
       message.textContent =
         'เกิดข้อผิดพลาด: ' + error.message;
@@ -3531,12 +4578,14 @@ function saveAdminRouteSettings() {
       message.style.color = '#DC5252';
 
     })
+
     .saveAdminRouteSettings(token, {
       outbound: outbound,
       inbound: inbound
     });
 
 }
+
 
 
 /* ==========================================
