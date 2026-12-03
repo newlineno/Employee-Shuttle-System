@@ -2179,8 +2179,8 @@
       width: 100%;
       margin: 14px 0 !important;
       padding: 16px !important;
-      background: #FFFFFF !important;
-      border: 1px solid #DFE7F0 !important;
+      background: var(--white) !important;
+      border: 1px solid var(--border) !important;
       border-radius: 13px !important;
       box-shadow: 0 3px 12px rgba(20,43,74,.04) !important;
     }
@@ -2199,21 +2199,22 @@
       flex: 0 0 36px;
       width: 36px;
       height: 36px;
-      background: #EAF3FC !important;
-      border: 1px solid #D9E8F6;
+      color: var(--navy) !important;
+      background: var(--sky-light) !important;
+      border: 1px solid var(--sky) !important;
       border-radius: 10px;
       font-size: 17px !important;
     }
 
     .route-point-title {
-      color: #183B60 !important;
+      color: var(--navy) !important;
       font-size: 15px !important;
       font-weight: 800 !important;
     }
 
     .route-point-description {
       margin: 0 0 12px !important;
-      color: #8190A0 !important;
+      color: var(--muted) !important;
       font-size: 11px !important;
       line-height: 1.6;
     }
@@ -2228,9 +2229,9 @@
       min-height: 47px;
       margin-top: 8px !important;
       padding: 10px 12px !important;
-      color: #26374A !important;
-      background: #F8FAFD !important;
-      border: 1px solid #DCE5EF !important;
+      color: var(--text) !important;
+      background: var(--cloud) !important;
+      border: 1px solid var(--border) !important;
       border-radius: 9px !important;
       outline: none;
       font-family: inherit;
@@ -2240,14 +2241,16 @@
 
     .route-point-card select:focus,
     .route-point-card input:focus {
-      background: #FFFFFF !important;
-      border-color: #3285D1 !important;
-      box-shadow: 0 0 0 3px rgba(50,133,209,.09);
+      color: var(--text) !important;
+      background: var(--white) !important;
+      border-color: var(--sky) !important;
+      box-shadow: 0 0 0 3px rgba(50,133,209,.16) !important;
     }
 
     /* Additional location input */
     .route-point-card input::placeholder {
-      color: #9AA8B8;
+      color: var(--muted) !important;
+      opacity: 0.8;
     }
 
     /* Note field */
@@ -2258,9 +2261,9 @@
       min-height: 95px;
       margin: 8px 0 17px;
       padding: 12px 13px;
-      color: #26374A;
-      background: #F8FAFD;
-      border: 1px solid #DCE5EF;
+      color: var(--text);
+      background: var(--cloud);
+      border: 1px solid var(--border);
       border-radius: 10px;
       outline: none;
       font-family: inherit;
@@ -2270,13 +2273,15 @@
     }
 
     #note:focus {
-      background: #FFFFFF;
-      border-color: #3285D1;
-      box-shadow: 0 0 0 3px rgba(50,133,209,.09);
+      color: var(--text);
+      background: var(--white);
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(50,133,209,.16);
     }
 
     #note::placeholder {
-      color: #9AA8B8;
+      color: var(--muted);
+      opacity: 0.8;
     }
 
     /* Mobile */
