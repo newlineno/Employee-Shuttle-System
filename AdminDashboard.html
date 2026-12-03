@@ -1597,6 +1597,86 @@
       font-weight: 700;
     }
 
+    /* ADMIN BOOKING — TWO COLUMN GRID */
+    #adminBookingList {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    #adminBookingList > div {
+      min-width: 0;
+      margin-bottom: 0 !important;
+    }
+
+    /* หน้าจอมือถือขนาดเล็ก */
+    @media (max-width: 480px) {
+      #adminBookingList {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    /* ADMIN BOOKING DETAIL POPUP */
+    #adminBookingDetailModal[hidden] {
+      display: none !important;
+    }
+
+    #adminBookingDetailModal {
+      overflow-y: auto;
+      box-sizing: border-box;
+    }
+
+    .admin-booking-detail-panel {
+      max-width: 560px !important;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 22px !important;
+    }
+
+    .admin-booking-detail-content {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .admin-booking-detail-item {
+      min-width: 0;
+      padding: 11px;
+      border: 1px solid #E1E8F0;
+      border-radius: 10px;
+      background: #F8FAFC;
+      overflow-wrap: anywhere;
+    }
+
+    .admin-booking-detail-label {
+      display: block;
+      margin-bottom: 5px;
+      color: #718096;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .admin-booking-detail-value {
+      display: block;
+      color: #142B4A;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 480px) {
+      .admin-booking-detail-panel {
+        padding: 16px !important;
+      }
+
+      .admin-booking-detail-content {
+        grid-template-columns: 1fr;
+      }
+    }
+
     /* การ์ดข้อมูลการจอง */
     #adminBookingList > div {
       box-sizing: border-box;
@@ -4898,6 +4978,53 @@
 
 </section>
 
+    <!-- หน้าต่างแสดงรายละเอียดการจอง -->
+    <div id="adminBookingDetailModal" class="route-area-modal" hidden>
+
+      <div
+        class="route-area-modal-backdrop"
+        onclick="closeAdminBookingDetailModal()"
+      ></div>
+
+      <div
+        class="route-area-modal-panel admin-booking-detail-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="adminBookingDetailTitle"
+      >
+
+        <div class="route-area-modal-header">
+          <div>
+            <span class="route-area-modal-label">BOOKING DETAILS</span>
+            <h3 id="adminBookingDetailTitle">รายละเอียดการจอง</h3>
+            <p>ข้อมูลการเดินทางของผู้จอง</p>
+          </div>
+
+          <button
+            type="button"
+            class="route-area-modal-close"
+            onclick="closeAdminBookingDetailModal()"
+            aria-label="ปิดหน้าต่าง"
+          >×</button>
+        </div>
+
+        <div
+          id="adminBookingDetailContent"
+          class="admin-booking-detail-content"
+        ></div>
+
+        <button
+          type="button"
+          class="route-manager-add"
+          onclick="closeAdminBookingDetailModal()"
+          style="width:100%;margin-top:18px;"
+        >
+          ปิดหน้าต่าง
+        </button>
+
+      </div>
+    </div>
+
 
 <!-- ===================================== -->
 <!-- จัดการลำดับเส้นทางมาตรฐาน -->
@@ -5752,45 +5879,47 @@ function loadAdminBookings(loadTripOptions) {
 
       result.bookings.forEach(function(booking) {
 
-        const card = document.createElement('div');
+      const card = document.createElement('div');
+      card.className = 'admin-booking-compact-card';
 
-        card.style.padding = '14px';
-        card.style.marginBottom = '12px';
-        card.style.border = '1px solid #ddd';
-        card.style.borderRadius = '10px';
-        card.style.background = '#fafafa';
+      // ชื่อผู้จอง
+      const title = document.createElement('button');
 
-        const title = document.createElement('strong');
-        title.textContent =
-          booking.fullName || 'ไม่ระบุชื่อ';
+      title.type = 'button';
+      title.className = 'admin-booking-name';
+      title.textContent = booking.fullName || 'ไม่ระบุชื่อ';
 
-        const details = [
-          'รหัสการจอง: ' + booking.bookingId,
-          'ประเภทผู้จอง: ' + booking.bookingType,
-          'เบอร์โทรศัพท์: ' + booking.phone,
-          'วันที่เดินทาง: ' + booking.travelDate,
-          'รอบรถ: ' + booking.tripName + ' (' + booking.tripId + ')',
-          'จุดขึ้นรถ: ' + booking.pickup,
-          'จุดลงรถ: ' + booking.dropoff,
-          'จำนวนผู้โดยสาร: ' + booking.passengerCount + ' คน',
-          'รถที่เลือก: ' + (booking.vehicleId || 'ไม่ระบุ'),
-          'สถานะ: ' + booking.status,
-          'หมายเหตุ: ' + (booking.note || '-'),
-          'เวลาจอง: ' + booking.bookingTime
-        ];
+      title.style.display = 'block';
+      title.style.width = '100%';
+      title.style.padding = '0';
+      title.style.border = 'none';
+      title.style.background = 'transparent';
+      title.style.color = '#142B4A';
+      title.style.fontSize = '15px';
+      title.style.fontWeight = '800';
+      title.style.textAlign = 'left';
+      title.style.cursor = 'pointer';
+      title.style.textDecoration = 'underline';
+      title.style.textUnderlineOffset = '3px';
 
+      title.addEventListener('click', function() {
+        openAdminBookingDetailModal(booking);
+      });
         card.appendChild(title);
 
-        
-      details.forEach(function(value) {
-        const p = document.createElement('p');
-        p.textContent = value;
-        p.style.margin = '7px 0';
-        p.style.fontSize = '14px';
-        card.appendChild(p);
-      });
+      // วันที่เดินทาง
+      const date = document.createElement('p');
+      date.className = 'admin-booking-info';
+      date.textContent = 'วันที่เดินทาง: ' + (booking.travelDate || '-');
+      card.appendChild(date);
 
-      // ปุ่มลบรายการจอง
+      // เบอร์โทรศัพท์
+      const phone = document.createElement('p');
+      phone.className = 'admin-booking-info';
+      phone.textContent = 'โทร: ' + (booking.phone || '-');
+      card.appendChild(phone);
+
+      // ปุ่มลบรายการจอง — คงการทำงานเดิมไว้
       const deleteButton = document.createElement('button');
 
       deleteButton.type = 'button';
@@ -5798,26 +5927,23 @@ function loadAdminBookings(loadTripOptions) {
       deleteButton.style.background = '#dc3545';
       deleteButton.style.color = '#fff';
       deleteButton.style.border = 'none';
-      deleteButton.style.padding = '10px 16px';
+      deleteButton.style.padding = '9px 12px';
       deleteButton.style.borderRadius = '7px';
-      deleteButton.style.marginTop = '10px';
+      deleteButton.style.marginTop = '8px';
       deleteButton.style.width = '100%';
       deleteButton.style.cursor = 'pointer';
 
-    deleteButton.addEventListener('click', function() {
-      deleteAdminBooking(
-        booking.bookingId,
-        booking.fullName
-      );
-    });
-
-card.appendChild(deleteButton);
-
-list.appendChild(card);
-
-
+      deleteButton.addEventListener('click', function() {
+        deleteAdminBooking(
+          booking.bookingId,
+          booking.fullName
+        );
       });
 
+      card.appendChild(deleteButton);
+      list.appendChild(card);
+
+    });
     })
     .withFailureHandler(function(error) {
       summary.textContent =
@@ -5845,6 +5971,96 @@ function searchAdminBookings() {
   loadAdminBookings(needLoadTripOptions);
 }
 
+// เปิดหน้าต่างรายละเอียดการจอง
+function openAdminBookingDetailModal(booking) {
+
+  const modal = document.getElementById('adminBookingDetailModal');
+  const title = document.getElementById('adminBookingDetailTitle');
+  const content = document.getElementById('adminBookingDetailContent');
+
+  if (!modal || !title || !content || !booking) {
+    return;
+  }
+
+  title.textContent = booking.fullName || 'รายละเอียดการจอง';
+  content.innerHTML = '';
+
+  const details = [
+    ['รหัสการจอง', booking.bookingId],
+    ['ประเภทผู้จอง', booking.bookingType],
+    ['ชื่อผู้จอง', booking.fullName],
+    ['เบอร์โทรศัพท์', booking.phone],
+    ['วันที่เดินทาง', booking.travelDate],
+    ['รอบรถ', (booking.tripName || '-') + ' (' + (booking.tripId || '-') + ')'],
+    ['จุดขึ้นรถ', booking.pickup],
+    ['จุดลงรถ', booking.dropoff],
+    ['จำนวนผู้โดยสาร', (booking.passengerCount || '-') + ' คน'],
+    ['รถที่เลือก', booking.vehicleId || 'ไม่ระบุ'],
+    ['สถานะ', booking.status],
+    ['หมายเหตุ', booking.note || '-'],
+    ['เวลาที่จอง', booking.bookingTime]
+  ];
+
+  details.forEach(function(item) {
+
+    const box = document.createElement('div');
+    box.className = 'admin-booking-detail-item';
+
+    const label = document.createElement('span');
+    label.className = 'admin-booking-detail-label';
+    label.textContent = item[0];
+
+    const value = document.createElement('span');
+    value.className = 'admin-booking-detail-value';
+    value.textContent =
+      item[1] === undefined || item[1] === null || item[1] === ''
+        ? '-'
+        : String(item[1]);
+
+    box.appendChild(label);
+    box.appendChild(value);
+    content.appendChild(box);
+
+  });
+
+  modal.hidden = false;
+
+  const closeButton = modal.querySelector('.route-area-modal-close');
+  if (closeButton) {
+    closeButton.focus();
+  }
+
+  document.addEventListener(
+    'keydown',
+    adminBookingDetailEscapeHandler
+  );
+}
+
+
+// ปิดหน้าต่างรายละเอียดการจอง
+function closeAdminBookingDetailModal() {
+
+  const modal = document.getElementById('adminBookingDetailModal');
+
+  if (modal) {
+    modal.hidden = true;
+  }
+
+  document.removeEventListener(
+    'keydown',
+    adminBookingDetailEscapeHandler
+  );
+}
+
+
+// ปิด Popup เมื่อกดปุ่ม Escape
+function adminBookingDetailEscapeHandler(event) {
+
+  if (event.key === 'Escape') {
+    closeAdminBookingDetailModal();
+  }
+
+}
 
 // ลบรายการจองโดยแอดมิน
 function deleteAdminBooking(bookingId, fullName) {

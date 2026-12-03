@@ -326,6 +326,36 @@
     overflow-wrap: anywhere;
   }
 
+  /* PASSENGER TWO-COLUMN GRID */
+  .passenger-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+    min-width: 0;
+  }
+
+  .passenger-grid .passenger {
+    box-sizing: border-box;
+    min-width: 0;
+    margin-top: 0 !important;
+    padding: 12px !important;
+    border: 1px solid #E1E9F2 !important;
+    border-left: 3px solid #3285D1 !important;
+    border-radius: 11px;
+    background: #FFFFFF;
+  }
+
+  .passenger-grid .passenger:first-child {
+    border-top: 1px solid #E1E9F2 !important;
+  }
+
+    @media (max-width: 340px) {
+      .passenger-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
   /* PASSENGERS */
 
   .passenger {
@@ -2394,6 +2424,11 @@ function deleteDriverAnnouncement(announcementId) {
       passengerTitle.style.marginTop = '22px';
 
       body.appendChild(passengerTitle);
+
+      const passengerGrid = document.createElement('div');
+      passengerGrid.className = 'passenger-grid';
+
+      body.appendChild(passengerGrid);
 
       trip.passengers.forEach(function(person, personIndex) {
   const passenger = document.createElement('div');
