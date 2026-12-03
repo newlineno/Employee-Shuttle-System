@@ -482,6 +482,15 @@
   margin-bottom: 15px;
 }
 
+.vehicle-card-top {
+  gap: 8px !important;
+  margin-bottom: 8px !important;
+}
+
+.vehicle-card-status {
+  padding: 4px 8px !important;
+}
+
 .vehicle-card-plate {
   font-size: 19px;
   font-weight: 850;
@@ -1990,16 +1999,21 @@
     }
 
     /* Trip card */
+    
+    /* Compact trip cards */
     .trip-card {
       box-sizing: border-box;
+      width: 100%;
       min-width: 0;
-      padding: 13px !important;
+      min-height: 0;
+      padding: 10px !important;
       background: var(--white) !important;
       border: 1px solid var(--border) !important;
-      border-radius: 12px !important;
-      box-shadow: 0 3px 10px rgba(20,43,74,.035) !important;
+      border-radius: 11px !important;
+      box-shadow: 0 2px 8px rgba(20,43,74,.035) !important;
       transition: all .2s ease;
     }
+
 
     .trip-card:hover:not(:disabled) {
       border-color: var(--sky) !important;
@@ -2027,12 +2041,14 @@
     .trip-card-route {
       color: var(--text) !important;
       font-size: 12px !important;
-      line-height: 1.6;
+      line-height: 1.35 !important;
+      margin: 5px 0 !important;
     }
 
     .trip-card-details {
       color: var(--muted) !important;
-      font-size: 11px !important;
+      font-size: 10px !important;
+      line-height: 1.4 !important;
     }
 
     .trip-card-status {
@@ -2049,14 +2065,17 @@
       margin: 9px 0 17px !important;
     }
     
+    /* Compact vehicle cards */
     .vehicle-card {
       box-sizing: border-box;
+      width: 100%;
       min-width: 0;
-      padding: 13px !important;
+      min-height: 0;
+      padding: 10px !important;
       background: var(--white) !important;
       border: 1px solid var(--border) !important;
-      border-radius: 11px !important;
-      box-shadow: 0 3px 10px rgba(20,43,74,.035) !important;
+      border-radius: 10px !important;
+      box-shadow: 0 2px 8px rgba(20,43,74,.035) !important;
       transition: all .2s ease;
     }
 
@@ -2084,8 +2103,9 @@
 
     .vehicle-card-info {
       color: var(--muted) !important;
-      font-size: 11px !important;
-      line-height: 1.7;
+      font-size: 10px !important;
+      line-height: 1.4 !important;
+      margin-top: 4px !important;
     }
 
     .vehicle-card-status {
@@ -2166,7 +2186,22 @@
       font-size: 11px !important;
       line-height: 1.7;
     }
-
+    
+    /* Individual co-traveler cards */
+    .passenger-card {
+      box-sizing: border-box;
+      width: 100%;
+      margin: 0 !important;
+      padding: 13px 14px !important;
+      color: var(--text) !important;
+      background: var(--white) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 11px !important;
+      box-shadow: 0 2px 8px rgba(20, 43, 74, .035) !important;
+      font-size: 13px;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
 
     #passengerItems {
       display: grid;
@@ -2213,10 +2248,10 @@
     }
 
     .route-point-description {
-      margin: 0 0 12px !important;
+      margin: 0 0 14px 46px !important;
       color: var(--muted) !important;
-      font-size: 11px !important;
-      line-height: 1.6;
+      font-size: 12px !important;
+      line-height: 1.7;
     }
 
     /* Pickup and dropoff fields */
@@ -2227,7 +2262,7 @@
       width: 100% !important;
       min-width: 0;
       min-height: 47px;
-      margin-top: 8px !important;
+      margin: 8px 0 10px !important;
       padding: 10px 12px !important;
       color: var(--text) !important;
       background: var(--cloud) !important;
