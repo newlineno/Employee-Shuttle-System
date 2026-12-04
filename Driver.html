@@ -1832,7 +1832,7 @@
       -webkit-overflow-scrolling: touch;
     }
 
-    .driver-quick-nav a {
+    .driver-quick-nav button {
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
@@ -1845,18 +1845,19 @@
       border-radius: 10px;
       font-size: 13px;
       font-weight: 700;
-      text-decoration: none;
+      font-family: inherit;
+      cursor: pointer;
       transition: .2s ease;
     }
 
-    .driver-quick-nav a:hover,
-    .driver-quick-nav a[aria-current="location"] {
+    .driver-quick-nav button:hover,
+    .driver-quick-nav button[aria-current="location"] {
       color: #FFFFFF;
       background: linear-gradient(135deg, var(--sky), var(--navy));
       box-shadow: 0 3px 10px rgba(50, 133, 209, .2);
     }
 
-    .driver-quick-nav a:focus-visible {
+    .driver-quick-nav button:focus-visible {
       outline: 3px solid var(--sky);
       outline-offset: 2px;
     }
@@ -1876,7 +1877,7 @@
         padding: 8px;
       }
 
-      .driver-quick-nav a {
+      .driver-quick-nav button {
         min-height: 40px;
         padding: 8px 12px;
         font-size: 12px;
@@ -1919,14 +1920,14 @@
     <div id="dashboardSection" class="hidden">
 
     <nav class="driver-quick-nav" id="driverQuickNav"
-        aria-label="เมนูทางลัดคนขับ">
+     aria-label="เมนูทางลัดคนขับ">
 
-      <a href="#driverInfoSection" aria-current="location">👤 ข้อมูลคนขับ</a>
-      <a href="#driverAnnouncementSection">📢 ประกาศ</a>
-      <a href="#driverOverviewSection">📊 ภาพรวม</a>
-      <a href="#driverAssignmentSection">🚐 มอบหมายรถ</a>
-      <a href="#driverScheduleSection">🗓️ จัดการรอบรถ</a>
-      <a href="#driverPassengerSection">👥 ผู้โดยสาร</a>
+      <button type="button" data-target="driverInfoSection" aria-current="location">👤 ข้อมูลคนขับ</button>
+      <button type="button" data-target="driverAnnouncementSection">📢 ประกาศ</button>
+      <button type="button" data-target="driverOverviewSection">📊 ภาพรวม</button>
+      <button type="button" data-target="driverAssignmentSection">🚐 มอบหมายรถ</button>
+      <button type="button" data-target="driverScheduleSection">🗓️ จัดการรอบรถ</button>
+      <button type="button" data-target="driverPassengerSection">👥 ผู้โดยสาร</button>
 
     </nav>
 
@@ -3435,17 +3436,35 @@ function cancelAssignment(assignmentId) {
     }
     </script>
 
+<script>
 
     document.addEventListener('DOMContentLoaded', function () {
       const nav = document.getElementById('driverQuickNav');
       if (!nav) return;
 
-      const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+      const buttons = Array.from(
+        nav.querySelectorAll('button[data-target]')
+      );
 
-      const sections = links
-        .map(link => document.querySelector(link.getAttribute('href')))
+      const sections = buttons
+        .map(button => document.getElementById(button.dataset.target))
         .filter(Boolean);
 
+      // กดแท็บแล้วเลื่อนไปยังหัวข้อ โดยไม่เปลี่ยน URL
+      buttons.forEach(button => {
+        button.addEventListener('click', function () {
+          const target = document.getElementById(this.dataset.target);
+
+          if (target) {
+            target.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start'
+            });
+          }
+        });
+      });
+
+      // เปลี่ยนสีแท็บตามหัวข้อที่กำลังแสดง
       if (!('IntersectionObserver' in window)) return;
 
       const observer = new IntersectionObserver(function (entries) {
@@ -3459,16 +3478,11 @@ function cancelAssignment(assignmentId) {
 
         const currentId = visible[0].target.id;
 
-        links.forEach(link => {
-          if (link.getAttribute('href') === '#' + currentId) {
-            link.setAttribute('aria-current', 'location');
-            link.scrollIntoView({
-              behavior: 'smooth',
-              block: 'nearest',
-              inline: 'nearest'
-            });
+        buttons.forEach(button => {
+          if (button.dataset.target === currentId) {
+            button.setAttribute('aria-current', 'location');
           } else {
-            link.removeAttribute('aria-current');
+            button.removeAttribute('aria-current');
           }
         });
       }, {
@@ -3478,7 +3492,6 @@ function cancelAssignment(assignmentId) {
 
       sections.forEach(section => observer.observe(section));
     });
-
-
+</script>
 </body>
 </html>

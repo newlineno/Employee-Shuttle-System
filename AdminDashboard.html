@@ -4255,7 +4255,7 @@
       -webkit-overflow-scrolling: touch;
     }
 
-    .admin-quick-nav a {
+    .admin-quick-nav button {
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
@@ -4268,18 +4268,19 @@
       border-radius: 10px;
       font-size: 13px;
       font-weight: 700;
-      text-decoration: none;
+      font-family: inherit;
+      cursor: pointer;
       transition: .2s ease;
     }
 
-    .admin-quick-nav a:hover,
-    .admin-quick-nav a[aria-current="location"] {
+    .admin-quick-nav button:hover,
+    .admin-quick-nav button[aria-current="location"] {
       color: #FFFFFF;
       background: linear-gradient(135deg, var(--sky), var(--navy));
       box-shadow: 0 3px 10px rgba(50, 133, 209, .2);
     }
 
-    .admin-quick-nav a:focus-visible {
+    .admin-quick-nav button:focus-visible {
       outline: 3px solid var(--sky);
       outline-offset: 2px;
     }
@@ -4307,7 +4308,7 @@
         border-radius: 11px;
       }
 
-      .admin-quick-nav a {
+      .admin-quick-nav button {
         min-height: 40px;
         padding: 8px 12px;
         font-size: 12px;
@@ -4345,26 +4346,23 @@
       <div class="admin-hero-icon">
         🛡️
       </div>
-  </section>
-  
+  </section>า
 
     <nav class="admin-quick-nav" id="adminQuickNav"
-        aria-label="เมนูทางลัดแอดมิน">
-
-      <a href="#adminOverviewSection" aria-current="location">🏠 ภาพรวม</a>
-      <a href="#adminBookingSection">📋 การจอง</a>
-      <a href="#tripScheduleSection">🗓️ รอบรถ</a>
-      <a href="#adminAssignmentSection">🚐 มอบหมายรถ</a>
-      <a href="#vehicleManagementSection">🚘 ข้อมูลรถ</a>
-      <a href="#driverManagementSection">🧑‍✈️ คนขับ</a>
-      <a href="#announcementManagementSection">📢 ประกาศ</a>
-      <a href="#bannerManagementSection">🖼️ Banner</a>
-      <a href="#warningSection">🔔 แจ้งเตือน</a>
-      <a href="#adminRouteSettingsSection">🛣️ เส้นทาง</a>
-      <a href="#adminPickupPointSection">📍 จุดขึ้น-ลง</a>
+     aria-label="เมนูทางลัดแอดมิน">
+      <button type="button" data-target="adminOverviewSection" aria-current="location">🏠 ภาพรวม</button>
+      <button type="button" data-target="adminBookingSection">📋 การจอง</button>
+      <button type="button" data-target="tripScheduleSection">🗓️ รอบรถ</button>
+      <button type="button" data-target="adminAssignmentSection">🚐 มอบหมายรถ</button>
+      <button type="button" data-target="vehicleManagementSection">🚘 ข้อมูลรถ</button>
+      <button type="button" data-target="driverManagementSection">🧑‍✈️ คนขับ</button>
+      <button type="button" data-target="announcementManagementSection">📢 ประกาศ</button>
+      <button type="button" data-target="bannerManagementSection">🖼️ Banner</button>
+      <button type="button" data-target="warningSection">🔔 แจ้งเตือน</button>
+      <button type="button" data-target="adminRouteSettingsSection">🛣️ เส้นทาง</button>
+      <button type="button" data-target="adminPickupPointSection">📍 จุดขึ้น-ลง</button>
 
     </nav>
-
 
     <section class="welcome" id="announcementManagementSection">
   <h2>📢 จัดการประกาศข่าวสาร</h2>
@@ -6805,6 +6803,113 @@ function toggleAssignmentWarnings() {
     .getAdminAlerts(token);
 }
 
+    // ==========================================
+    // ADMIN DASHBOARD SUMMARY
+    // สรุปตัวเลขสำหรับการ์ดภาพรวม
+    // ==========================================
+    function getAdminDashboardSummary(token) {
+      try {
+        const admin = checkAdminSession(token);
+
+        if (!admin || !admin.success) {
+          throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+        }
+
+        const timezone = 'Asia/Vientiane';
+
+        const today = Utilities.formatDate(
+          new Date(),
+          timezone,
+          'yyyy-MM-dd'
+        );
+
+        const weekday = new Date(
+          today + 'T00:00:00Z'
+        ).getUTCDay();
+
+        // 1. ดึงรายการจองที่สำเร็จของวันนี้
+        const bookingResult = getAdminBookingManagementData(
+          token,
+          {
+            travelDate: today,
+            status: 'จองสำเร็จ'
+          }
+        );
+
+        if (!bookingResult || !bookingResult.success) {
+          throw new Error(
+            bookingResult
+              ? bookingResult.message
+              : 'ไม่สามารถโหลดข้อมูลการจองได้'
+          );
+        }
+
+        const bookings = bookingResult.bookings || [];
+
+        const totalPassengers = bookings.reduce(
+          function(total, booking) {
+            return total + (Number(booking.passengerCount) || 0);
+          },
+          0
+        );
+
+        // 2. นับรอบรถที่เปิดใช้งานในวันนี้
+        const scheduleResult = getTripScheduleManagementData(token);
+
+        if (!scheduleResult || !scheduleResult.success) {
+          throw new Error(
+            scheduleResult
+              ? scheduleResult.message
+              : 'ไม่สามารถโหลดข้อมูลรอบรถได้'
+          );
+        }
+
+        const todayTrips = (scheduleResult.trips || []).filter(
+          function(trip) {
+            if (trip.status !== 'เปิดใช้งาน') {
+              return false;
+            }
+
+            if (trip.type === 'regular') {
+              return Number(trip.weekday) === weekday;
+            }
+
+            if (trip.type === 'special') {
+              return trip.travelDate === today;
+            }
+
+            return false;
+          }
+        );
+
+        // 3. นับรอบที่ยังขาดรถหรือคนขับใน 30 วัน
+        const warningResult = getUnassignedTripWarnings(token);
+
+        if (!warningResult || !warningResult.success) {
+          throw new Error(
+            warningResult
+              ? warningResult.message
+              : 'ไม่สามารถตรวจสอบรอบรถได้'
+          );
+        }
+
+        return {
+          success: true,
+          date: today,
+          bookings: bookings.length,
+          passengers: totalPassengers,
+          trips: todayTrips.length,
+          warnings: Number(warningResult.count) || 0
+        };
+
+      } catch (error) {
+        return {
+          success: false,
+          message: error.message
+        };
+      }
+    }
+
 // ==========================================
 // จัดการบัญชีคนขับ
 // ==========================================
@@ -8463,16 +8568,34 @@ function openDriverPage() {
   </script>
 
 
+  <script>
     document.addEventListener('DOMContentLoaded', function () {
       const nav = document.getElementById('adminQuickNav');
       if (!nav) return;
 
-      const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+      const buttons = Array.from(
+        nav.querySelectorAll('button[data-target]')
+      );
 
-      const sections = links
-        .map(link => document.querySelector(link.getAttribute('href')))
+      const sections = buttons
+        .map(button => document.getElementById(button.dataset.target))
         .filter(Boolean);
 
+      // กดแท็บแล้วเลื่อนไปยังหัวข้อ โดยไม่เปลี่ยน URL
+      buttons.forEach(button => {
+        button.addEventListener('click', function () {
+          const target = document.getElementById(this.dataset.target);
+
+          if (target) {
+            target.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start'
+            });
+          }
+        });
+      });
+
+      // เปลี่ยนสีแท็บตามหัวข้อที่กำลังแสดง
       if (!('IntersectionObserver' in window)) return;
 
       const observer = new IntersectionObserver(function (entries) {
@@ -8486,16 +8609,11 @@ function openDriverPage() {
 
         const currentId = visible[0].target.id;
 
-        links.forEach(link => {
-          if (link.getAttribute('href') === '#' + currentId) {
-            link.setAttribute('aria-current', 'location');
-            link.scrollIntoView({
-              behavior: 'smooth',
-              block: 'nearest',
-              inline: 'nearest'
-            });
+        buttons.forEach(button => {
+          if (button.dataset.target === currentId) {
+            button.setAttribute('aria-current', 'location');
           } else {
-            link.removeAttribute('aria-current');
+            button.removeAttribute('aria-current');
           }
         });
       }, {
@@ -8505,7 +8623,7 @@ function openDriverPage() {
 
       sections.forEach(section => observer.observe(section));
     });
-
+    </script>
 
 </body>
 </html>
