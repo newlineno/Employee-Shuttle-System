@@ -2655,11 +2655,11 @@ function getAvailableTrips(dateString) {
 // ตรวจสอบรอบที่ยังไม่ได้กำหนดรถหรือคนขับ
 function getUnassignedTripWarnings(token) {
   try {
-    const session = checkAdminSession(token);
-
-    if (!session.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์ดูการแจ้งเตือนการมอบหมายรถ
+    const session = requireAdminPermission_(
+      token,
+      'assignment.view'
+    );
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const timezone = 'Asia/Vientiane';
@@ -3633,12 +3633,11 @@ function createDriverAccount(token, data) {
 
 function getDriverManagementData(token) {
   try {
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('ไม่มีสิทธิ์เข้าถึง กรุณาเข้าสู่ระบบใหม่');
-    }
-
+    // ตรวจสอบสิทธิ์ดูข้อมูลคนขับ
+    const admin = requireAdminPermission_(
+      token,
+      'driver.view'
+    );
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const accountSheet = ss.getSheetByName('บัญชีคนขับ');
     const vehicleSheet = ss.getSheetByName('ข้อมูลรถ');
@@ -3694,11 +3693,11 @@ function updateDriverPhone(token, username, phone) {
     lock.waitLock(10000);
 
     // ตรวจสอบสิทธิ์แอดมิน
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('ไม่มีสิทธิ์แก้ไขข้อมูล กรุณาเข้าสู่ระบบใหม่');
-    }
+    // ตรวจสอบสิทธิ์แก้ไขข้อมูลคนขับ
+    const admin = requireAdminPermission_(
+      token,
+      'driver.manage'
+    );
 
     username = String(username || '').trim();
     phone = String(phone || '').trim();
