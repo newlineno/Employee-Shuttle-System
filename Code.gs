@@ -295,6 +295,11 @@ function doGet(e) {
       .setTitle('ระบบจัดการรถตู้บริษัท');
   }
 
+    if (page === 'superAdmin') {
+    return HtmlService.createHtmlOutputFromFile('SuperAdmin')
+      .setTitle('ผู้ดูแลระบบหลัก');
+  }
+
   if (page === 'driver') {
   return HtmlService.createHtmlOutputFromFile('Driver')
     .setTitle('ระบบสำหรับคนขับรถ');
@@ -1682,6 +1687,141 @@ function getSubAdminAccounts(token) {
       accounts: []
     };
 
+  }
+}
+
+
+// ==========================================
+// CREATE SUB ADMIN ACCOUNT
+// สร้างบัญชีผู้ดูแลระบบย่อย
+// ==========================================
+
+function createSubAdminAccount(token, data) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const actor = requireSuperAdminSession_(token);
+
+    data = data || {};
+
+    const username = String(data.username || '')
+      .trim()
+      .toLowerCase();
+
+    const adminName = String(data.adminName || '').trim();
+    const password = String(data.password || '');
+
+    // ตรวจสอบชื่อผู้ใช้
+    if (!/^[a-zA-Z0-9_]{4,30}$/.test(username)) {
+      throw new Error(
+        'ชื่อผู้ใช้ต้องมี 4-30 ตัว ใช้ภาษาอังกฤษ ตัวเลข หรือ _'
+      );
+    }
+
+    // ตรวจสอบชื่อผู้ดูแล
+    if (!adminName || adminName.length > 100) {
+      throw new Error('กรุณากรอกชื่อผู้ดูแลให้ถูกต้อง');
+    }
+
+    // ตรวจสอบรหัสผ่าน
+    if (password.length < 12 || password.length > 128) {
+      throw new Error('รหัสผ่านต้องมีความยาว 12-128 ตัวอักษร');
+    }
+
+    const props = PropertiesService.getScriptProperties();
+    const pepper = props.getProperty('ADMIN_PASSWORD_PEPPER');
+
+    if (!pepper) {
+      throw new Error('ระบบเข้ารหัสรหัสผ่านยังไม่พร้อม');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตบัญชีผู้ดูแล');
+    }
+
+    // ป้องกันชื่อผู้ใช้ซ้ำ
+    if (sheet.getLastRow() >= 2) {
+      const existingUsers = sheet.getRange(
+        2, 1, sheet.getLastRow() - 1, 1
+      ).getValues();
+
+      const duplicated = existingUsers.some(row =>
+        String(row[0] || '').trim().toLowerCase() === username
+      );
+
+      if (duplicated) {
+        throw new Error('ชื่อผู้ใช้นี้มีอยู่ในระบบแล้ว');
+      }
+    }
+
+    // สร้าง Salt และเข้ารหัสรหัสผ่าน
+    const salt = Utilities.getUuid() + Utilities.getUuid();
+
+    const passwordHash = hashAdminPassword_(
+      password,
+      salt,
+      pepper
+    );
+
+    const accountId = 'ADM-' +
+      Utilities.getUuid()
+        .replace(/-/g, '')
+        .substring(0, 12)
+        .toUpperCase();
+
+    // เพิ่มบัญชี Sub Admin
+    sheet.appendRow([
+      username,
+      adminName,
+      salt,
+      passwordHash,
+      'SUB_ADMIN',
+      'เปิดใช้งาน',
+      new Date(),
+      '',
+      accountId,
+      ''
+    ]);
+
+    // บันทึกประวัติความปลอดภัย
+    logAdminSecurityEvent_(
+      actor,
+      'CREATE_SUB_ADMIN',
+      {
+        accountId: accountId,
+        username: username
+      },
+      'สร้างบัญชี Sub Admin ใหม่'
+    );
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'สร้างบัญชี Sub Admin เรียบร้อยแล้ว',
+      account: {
+        accountId: accountId,
+        username: username,
+        adminName: adminName,
+        status: 'เปิดใช้งาน'
+      }
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
   }
 }
 
