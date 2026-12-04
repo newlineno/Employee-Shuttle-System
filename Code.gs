@@ -3332,6 +3332,7 @@ function archiveBookingRows_(rows) {
 
 
 
+
 function cleanupOldBookings() {
   const lock = LockService.getScriptLock();
 
@@ -3350,19 +3351,13 @@ function cleanupOldBookings() {
       return 'ไม่มีข้อมูลการจองให้ตรวจสอบ';
     }
 
-    // คำนวณวันที่ย้อนหลัง 7 วัน
-    const timeZone = ss.getSpreadsheetTimeZone();
+    const timeZone = 'Asia/Vientiane';
+
+    // ใช้วันที่ปัจจุบันตามเวลาเวียงจันทน์
     const todayText = Utilities.formatDate(
-      new Date(), timeZone, 'yyyy-MM-dd'
-    );
-
-    const parts = todayText.split('-').map(Number);
-    const cutoffDate = new Date(
-      Date.UTC(parts[0], parts[1] - 1, parts[2] - 7)
-    );
-
-    const cutoffText = Utilities.formatDate(
-      cutoffDate, 'UTC', 'yyyy-MM-dd'
+      new Date(),
+      timeZone,
+      'yyyy-MM-dd'
     );
 
     const lastRow = bookingSheet.getLastRow();
@@ -3374,69 +3369,159 @@ function cleanupOldBookings() {
     const rowsToArchive = [];
     const sheetRowsToDelete = [];
 
+    // เลือกรายการที่วันเดินทางผ่านไปแล้วเท่านั้น
+    // ไม่จำกัดสถานะการจอง
     rows.forEach((row, index) => {
       const travelDate = row[5];
 
-      if (!(travelDate instanceof Date) || isNaN(travelDate.getTime())) {
+      if (!(travelDate instanceof Date) ||
+          isNaN(travelDate.getTime())) {
         return;
       }
 
       const travelDateText = Utilities.formatDate(
-        travelDate, timeZone, 'yyyy-MM-dd'
+        travelDate,
+        timeZone,
+        'yyyy-MM-dd'
       );
 
-      if (travelDateText <= cutoffText) {
+      if (travelDateText < todayText) {
         rowsToArchive.push(row);
         sheetRowsToDelete.push(index + 2);
       }
     });
 
     if (rowsToArchive.length === 0) {
-      return 'ยังไม่มีข้อมูลที่ครบกำหนดลบ 7 วัน';
+      return 'ยังไม่มีรายการที่พ้นวันที่เดินทาง';
     }
 
-   // สำรองข้อมูลก่อนลบ
-const archiveResult = archiveBookingRows_(rowsToArchive);
+    // สำรองข้อมูลก่อนลบ
+    const archiveResult = archiveBookingRows_(rowsToArchive);
 
-// ลบจากล่างขึ้นบน เพื่อไม่ให้เลขแถวคลาดเคลื่อน
-sheetRowsToDelete.reverse().forEach(rowNumber => {
-  bookingSheet.deleteRow(rowNumber);
-});
+    // ต้องตรวจสอบข้อมูลสำรองให้ครบทุกแถวก่อน
+    if (
+      !archiveResult ||
+      archiveResult.verified !== rowsToArchive.length
+    ) {
+      throw new Error(
+        'ตรวจสอบข้อมูลสำรองไม่ครบ จึงยกเลิกการลบต้นฉบับ'
+      );
+    }
 
-// บันทึกประวัติการล้างข้อมูล
-writeBookingCleanupLog_({
-  cutoffDate: cutoffText,
-  eligible: rowsToArchive.length,
-  backedUp: archiveResult.newlyArchived,
-  verified: archiveResult.verified,
-  deleted: sheetRowsToDelete.length,
-  result: 'สำเร็จ',
-  details: 'สำรองข้อมูลและลบข้อมูลเก่าเรียบร้อย'
-});
+    // ตรวจสอบข้อมูลสำรองและบันทึกวันที่สำรองในคอลัมน์ O
+    archiveSheet.getRange(1, 15)
+      .setValue('วันที่สำรอง');
 
-return 'สำรองและลบข้อมูลเก่าเรียบร้อย จำนวน ' +
-  rowsToArchive.length + ' รายการ';
+    const archiveLastRow = archiveSheet.getLastRow();
+
+    const archivedRows = archiveSheet.getRange(
+      2, 1, archiveLastRow - 1, 15
+    ).getValues();
+
+    function normalizeValue(value) {
+      if (value instanceof Date && !isNaN(value.getTime())) {
+        return 'DATE:' + Utilities.formatDate(
+          value,
+          timeZone,
+          "yyyy-MM-dd'T'HH:mm:ss.SSS"
+        );
+      }
+
+      if (value === null || value === '') {
+        return '';
+      }
+
+      return typeof value + ':' + String(value);
+    }
+
+    function rowsMatch(a, b) {
+      for (let col = 0; col < 14; col++) {
+        if (
+          normalizeValue(a[col]) !==
+          normalizeValue(b[col])
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    }
+
+    const archiveRowsToTimestamp = [];
+
+    rowsToArchive.forEach(originalRow => {
+      const bookingId = String(originalRow[1] || '').trim();
+
+      const index = archivedRows.findIndex(archivedRow =>
+        String(archivedRow[1] || '').trim() === bookingId &&
+        rowsMatch(originalRow, archivedRow)
+      );
+
+      if (index === -1) {
+        throw new Error(
+          'ไม่พบข้อมูลสำรองที่ตรงกับต้นฉบับ: ' + bookingId
+        );
+      }
+
+      if (
+        !(archivedRows[index][14] instanceof Date) ||
+        isNaN(archivedRows[index][14].getTime())
+      ) {
+        archiveRowsToTimestamp.push(index + 2);
+      }
+    });
+
+    // บันทึกวันสำรองให้ครบก่อนลบต้นฉบับ
+    archiveRowsToTimestamp.forEach(rowNumber => {
+      archiveSheet.getRange(rowNumber, 15).setValue(new Date());
+    });
+
+    SpreadsheetApp.flush();
+
+    // ลบจากล่างขึ้นบน หลังสำรองและตรวจสอบเรียบร้อยแล้วเท่านั้น
+    sheetRowsToDelete.reverse().forEach(rowNumber => {
+      bookingSheet.deleteRow(rowNumber);
+    });
+
+    SpreadsheetApp.flush();
+
+    // บันทึกประวัติการล้างข้อมูล
+    writeBookingCleanupLog_({
+      cutoffDate: todayText,
+      eligible: rowsToArchive.length,
+      backedUp: archiveResult.newlyArchived,
+      verified: archiveResult.verified,
+      deleted: rowsToArchive.length,
+      result: 'สำเร็จ',
+      details: 'สำรองและลบรายการที่พ้นวันที่เดินทางแล้วเรียบร้อย'
+    });
+
+    return 'สำรองและลบรายการที่พ้นวันที่เดินทางแล้ว จำนวน ' +
+      rowsToArchive.length + ' รายการ';
 
   } catch (error) {
 
-  // บันทึกประวัติกรณีล้างข้อมูลไม่สำเร็จ
-  try {
-    writeBookingCleanupLog_({
-      result: 'ไม่สำเร็จ',
-      details: error.message
-    });
-  } catch (logError) {
-    Logger.log('บันทึกประวัติข้อผิดพลาดไม่สำเร็จ: ' + logError.message);
-  }
+    try {
+      writeBookingCleanupLog_({
+        result: 'ไม่สำเร็จ',
+        details: error.message
+      });
+    } catch (logError) {
+      Logger.log(
+        'บันทึกประวัติข้อผิดพลาดไม่สำเร็จ: ' +
+        logError.message
+      );
+    }
 
-  throw new Error('ล้างข้อมูลไม่สำเร็จ: ' + error.message);
+    throw new Error('ล้างข้อมูลไม่สำเร็จ: ' + error.message);
 
-} finally {
+  } finally {
     if (lock.hasLock()) {
       lock.releaseLock();
     }
   }
 }
+
 
 function installBookingCleanupTrigger() {
   // ลบ Trigger เก่าและใหม่ เพื่อป้องกันการทำงานซ้ำ
@@ -3835,8 +3920,8 @@ function saveDriverAssignment(token, data) {
     const dayDifference =
       Math.round((selected.getTime() - today.getTime()) / 86400000);
 
-    if (dayDifference < 0 || dayDifference > 7) {
-      throw new Error('เลือกวันที่ได้ตั้งแต่วันนี้ถึง 7 วันข้างหน้าเท่านั้น');
+    if (dayDifference < 0 || dayDifference > 14) {
+      throw new Error('เลือกวันที่ได้ตั้งแต่วันนี้ถึง 14 วันข้างหน้าเท่านั้น');
     }
 
     // ตรวจสอบเวลา
