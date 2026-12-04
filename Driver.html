@@ -2964,8 +2964,8 @@ function loadAssignmentData() {
       ).toISOString().split("T")[0];
 
       const lastDate = new Date(today);
-      lastDate.setDate(lastDate.getDate() + 7);
-
+     lastDate.setDate(lastDate.getDate() + 14);
+     
       const localLastDate = new Date(
         lastDate.getTime() - lastDate.getTimezoneOffset() * 60000
       ).toISOString().split("T")[0];

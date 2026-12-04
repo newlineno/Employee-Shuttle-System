@@ -4159,8 +4159,8 @@ function updateDriverAssignment(token, data) {
       (selected.getTime() - today.getTime()) / 86400000
     );
 
-    if (dayDifference < 0 || dayDifference > 7) {
-      throw new Error('เลือกวันที่ได้ตั้งแต่วันนี้ถึง 7 วันข้างหน้าเท่านั้น');
+    if (dayDifference < 0 || dayDifference > 14) {
+      throw new Error('เลือกวันที่ได้ตั้งแต่วันนี้ถึง 14 วันข้างหน้าเท่านั้น');
     }
 
     function timeToMinutes(value) {
