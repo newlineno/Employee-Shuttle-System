@@ -4232,6 +4232,89 @@
     }
 
 
+    /* =====================================
+      ADMIN QUICK NAVIGATION
+    ===================================== */
+    .admin-quick-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      margin: 0 0 20px;
+      padding: 11px 12px;
+      overflow-x: auto;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      box-shadow: 0 5px 18px rgba(11, 31, 54, 0.10);
+      backdrop-filter: blur(12px);
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-quick-nav a {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 9px 15px;
+      color: var(--navy);
+      background: #F1F5FA;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: .2s ease;
+    }
+
+    .admin-quick-nav a:hover,
+    .admin-quick-nav a[aria-current="location"] {
+      color: #FFFFFF;
+      background: linear-gradient(135deg, var(--sky), var(--navy));
+      box-shadow: 0 3px 10px rgba(50, 133, 209, .2);
+    }
+
+    .admin-quick-nav a:focus-visible {
+      outline: 3px solid var(--sky);
+      outline-offset: 2px;
+    }
+
+    #adminOverviewSection,
+    #announcementManagementSection,
+    #bannerManagementSection,
+    #warningSection,
+    #capacityAlertSection,
+    #driverManagementSection,
+    #vehicleManagementSection,
+    #adminAssignmentSection,
+    #tripScheduleSection,
+    #adminBookingSection,
+    #adminRouteSettingsSection,
+    #adminPickupPointSection {
+      scroll-margin-top: 82px;
+    }
+
+    @media (max-width: 600px) {
+      .admin-quick-nav {
+        gap: 6px;
+        margin-bottom: 15px;
+        padding: 8px;
+        border-radius: 11px;
+      }
+
+      .admin-quick-nav a {
+        min-height: 40px;
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+    }
+
+
   </style>
 
 </head>
@@ -4246,7 +4329,7 @@
   <main class="container">
 
     
-    <section class="welcome admin-hero">
+    <section class="welcome admin-hero" id="adminOverviewSection">
       <div class="admin-hero-content">
         <div class="admin-hero-label">
           ADMIN CONTROL PANEL
@@ -4264,6 +4347,24 @@
       </div>
   </section>
   
+
+    <nav class="admin-quick-nav" id="adminQuickNav"
+        aria-label="เมนูทางลัดแอดมิน">
+
+      <a href="#adminOverviewSection" aria-current="location">🏠 ภาพรวม</a>
+      <a href="#adminBookingSection">📋 การจอง</a>
+      <a href="#tripScheduleSection">🗓️ รอบรถ</a>
+      <a href="#adminAssignmentSection">🚐 มอบหมายรถ</a>
+      <a href="#vehicleManagementSection">🚘 ข้อมูลรถ</a>
+      <a href="#driverManagementSection">🧑‍✈️ คนขับ</a>
+      <a href="#announcementManagementSection">📢 ประกาศ</a>
+      <a href="#bannerManagementSection">🖼️ Banner</a>
+      <a href="#warningSection">🔔 แจ้งเตือน</a>
+      <a href="#adminRouteSettingsSection">🛣️ เส้นทาง</a>
+      <a href="#adminPickupPointSection">📍 จุดขึ้น-ลง</a>
+
+    </nav>
+
 
     <section class="welcome" id="announcementManagementSection">
   <h2>📢 จัดการประกาศข่าวสาร</h2>
@@ -8360,6 +8461,51 @@ function openDriverPage() {
 
     checkLogin();
   </script>
+
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const nav = document.getElementById('adminQuickNav');
+      if (!nav) return;
+
+      const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+
+      const sections = links
+        .map(link => document.querySelector(link.getAttribute('href')))
+        .filter(Boolean);
+
+      if (!('IntersectionObserver' in window)) return;
+
+      const observer = new IntersectionObserver(function (entries) {
+        const visible = entries
+          .filter(entry => entry.isIntersecting)
+          .sort((a, b) =>
+            a.boundingClientRect.top - b.boundingClientRect.top
+          );
+
+        if (!visible.length) return;
+
+        const currentId = visible[0].target.id;
+
+        links.forEach(link => {
+          if (link.getAttribute('href') === '#' + currentId) {
+            link.setAttribute('aria-current', 'location');
+            link.scrollIntoView({
+              behavior: 'smooth',
+              block: 'nearest',
+              inline: 'nearest'
+            });
+          } else {
+            link.removeAttribute('aria-current');
+          }
+        });
+      }, {
+        rootMargin: '-100px 0px -65% 0px',
+        threshold: 0
+      });
+
+      sections.forEach(section => observer.observe(section));
+    });
+
 
 </body>
 </html>

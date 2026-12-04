@@ -1809,6 +1809,80 @@
       }
     }
 
+    /* =====================================
+      DRIVER QUICK NAVIGATION
+    ===================================== */
+    .driver-quick-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      margin: 0 0 18px;
+      padding: 10px;
+      overflow-x: auto;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, .96);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      box-shadow: 0 5px 18px rgba(11, 31, 54, .10);
+      backdrop-filter: blur(12px);
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .driver-quick-nav a {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 9px 14px;
+      color: var(--navy);
+      background: #F1F5FA;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: .2s ease;
+    }
+
+    .driver-quick-nav a:hover,
+    .driver-quick-nav a[aria-current="location"] {
+      color: #FFFFFF;
+      background: linear-gradient(135deg, var(--sky), var(--navy));
+      box-shadow: 0 3px 10px rgba(50, 133, 209, .2);
+    }
+
+    .driver-quick-nav a:focus-visible {
+      outline: 3px solid var(--sky);
+      outline-offset: 2px;
+    }
+
+    #driverInfoSection,
+    #driverAnnouncementSection,
+    #driverOverviewSection,
+    #driverAssignmentSection,
+    #driverScheduleSection,
+    #driverPassengerSection {
+      scroll-margin-top: 82px;
+    }
+
+    @media (max-width: 600px) {
+      .driver-quick-nav {
+        gap: 6px;
+        padding: 8px;
+      }
+
+      .driver-quick-nav a {
+        min-height: 40px;
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+    }
+
 
   </style>
 
@@ -1844,7 +1918,19 @@
     <!-- DASHBOARD -->
     <div id="dashboardSection" class="hidden">
 
-      <div class="panel">
+    <nav class="driver-quick-nav" id="driverQuickNav"
+        aria-label="เมนูทางลัดคนขับ">
+
+      <a href="#driverInfoSection" aria-current="location">👤 ข้อมูลคนขับ</a>
+      <a href="#driverAnnouncementSection">📢 ประกาศ</a>
+      <a href="#driverOverviewSection">📊 ภาพรวม</a>
+      <a href="#driverAssignmentSection">🚐 มอบหมายรถ</a>
+      <a href="#driverScheduleSection">🗓️ จัดการรอบรถ</a>
+      <a href="#driverPassengerSection">👥 ผู้โดยสาร</a>
+
+    </nav>
+
+      <div class="panel" id="driverInfoSection">
         <h2>ข้อมูลคนขับ</h2>
         <p id="driverInfo"></p>
 
@@ -1896,7 +1982,7 @@
   </div>
 </div>
 
-      <div class="panel">
+      <div class="panel" id="driverOverviewSection">
         <h2>ภาพรวมการเดินรถ</h2>
         <div class="info-grid">
           <div class="info">
@@ -1915,7 +2001,7 @@
      ระบบมอบหมายรถ
 ================================== -->
 
-<div class="panel">
+<div class="panel" id="driverAssignmentSection">
   <h2>ระบบมอบหมายรถ</h2>
 
   <div class="assignment-section">
@@ -2118,7 +2204,7 @@
 
 </div>
 
-      <div class="panel">
+      <div class="panel" id="driverPassengerSection">
         <h2>รายการเดินรถทั้งหมด</h2>
         <div id="tripList">กำลังโหลดข้อมูล...</div>
       </div>
@@ -3319,35 +3405,80 @@ function cancelAssignment(assignmentId) {
     })
     .cancelDriverAssignment(driverToken, assignmentId);
 }
-// ==================================
-// ล้างแบบฟอร์มมอบหมายรถ
-// ==================================
+    // ==================================
+    // ล้างแบบฟอร์มมอบหมายรถ
+    // ==================================
 
-function resetAssignmentForm() {
+    function resetAssignmentForm() {
 
-  editingAssignmentId = "";
+      editingAssignmentId = "";
 
-  document.getElementById("assignmentDate").value = "";
+      document.getElementById("assignmentDate").value = "";
 
-  document.getElementById("assignmentTrip").innerHTML =
-    '<option value="">กรุณาเลือกวันที่ก่อน</option>';
+      document.getElementById("assignmentTrip").innerHTML =
+        '<option value="">กรุณาเลือกวันที่ก่อน</option>';
 
-  document.getElementById("assignmentVehicle").value = "";
+      document.getElementById("assignmentVehicle").value = "";
 
-  document.getElementById("assignmentDeparture").value = "";
+      document.getElementById("assignmentDeparture").value = "";
 
-  document.getElementById("assignmentArrival").value = "";
+      document.getElementById("assignmentArrival").value = "";
 
-  document.getElementById("assignmentNote").value = "";
+      document.getElementById("assignmentNote").value = "";
 
-  document.getElementById("saveAssignmentBtn").textContent =
-    "บันทึกการมอบหมายรถ";
+      document.getElementById("saveAssignmentBtn").textContent =
+        "บันทึกการมอบหมายรถ";
 
-  document.getElementById("resetAssignmentBtn").classList.add("hidden");
+      document.getElementById("resetAssignmentBtn").classList.add("hidden");
 
-  document.getElementById("assignmentMessage").textContent = "";
-}
-</script>
+      document.getElementById("assignmentMessage").textContent = "";
+    }
+    </script>
+
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const nav = document.getElementById('driverQuickNav');
+      if (!nav) return;
+
+      const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+
+      const sections = links
+        .map(link => document.querySelector(link.getAttribute('href')))
+        .filter(Boolean);
+
+      if (!('IntersectionObserver' in window)) return;
+
+      const observer = new IntersectionObserver(function (entries) {
+        const visible = entries
+          .filter(entry => entry.isIntersecting)
+          .sort((a, b) =>
+            a.boundingClientRect.top - b.boundingClientRect.top
+          );
+
+        if (!visible.length) return;
+
+        const currentId = visible[0].target.id;
+
+        links.forEach(link => {
+          if (link.getAttribute('href') === '#' + currentId) {
+            link.setAttribute('aria-current', 'location');
+            link.scrollIntoView({
+              behavior: 'smooth',
+              block: 'nearest',
+              inline: 'nearest'
+            });
+          } else {
+            link.removeAttribute('aria-current');
+          }
+        });
+      }, {
+        rootMargin: '-100px 0px -65% 0px',
+        threshold: 0
+      });
+
+      sections.forEach(section => observer.observe(section));
+    });
+
 
 </body>
 </html>
