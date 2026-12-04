@@ -4293,6 +4293,7 @@
     #driverManagementSection,
     #vehicleManagementSection,
     #adminAssignmentSection,
+    #adminTravelHistorySection,
     #tripScheduleSection,
     #adminBookingSection,
     #adminRouteSettingsSection,
@@ -4431,6 +4432,7 @@
       <button type="button" data-target="adminBookingSection">📋 การจอง</button>
       <button type="button" data-target="tripScheduleSection">🗓️ รอบรถ</button>
       <button type="button" data-target="adminAssignmentSection">🚐 มอบหมายรถ</button>
+      <button type="button" data-target="adminTravelHistorySection">📜 ประวัติเดินทาง</button>
       <button type="button" data-target="vehicleManagementSection">🚘 ข้อมูลรถ</button>
       <button type="button" data-target="driverManagementSection">🧑‍✈️ คนขับ</button>
       <button type="button" data-target="announcementManagementSection">📢 ประกาศ</button>
@@ -4955,6 +4957,82 @@
 
   <div
     id="adminAssignmentList"
+    style="margin-top:15px;"
+  >
+    กำลังโหลดข้อมูล...
+  </div>
+
+</section>
+
+
+<!-- ===================================== -->
+<!-- ประวัติการเดินทาง -->
+<!-- ===================================== -->
+
+<section class="welcome" id="adminTravelHistorySection">
+
+  <h2>📜 ประวัติการเดินทาง</h2>
+
+  <p>
+    ตรวจสอบประวัติการเดินทางย้อนหลัง
+    โดยระบบจะเก็บข้อมูลไว้ไม่เกิน 7 วัน
+  </p>
+
+  <div style="
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    margin:18px 0;
+  ">
+
+    <div>
+      <div style="font-size:13px;color:#718096;">
+        จำนวนประวัติที่จัดเก็บ
+      </div>
+
+      <strong
+        id="adminTravelHistoryTotal"
+        style="font-size:25px;color:#142B4A;"
+      >0 รายการ</strong>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+
+      <button
+        type="button"
+        onclick="loadAdminTravelHistory()"
+      >
+        ↻ รีเฟรช
+      </button>
+
+      <button
+        type="button"
+        id="adminTravelHistoryToggleButton"
+        onclick="toggleAdminTravelHistory()"
+        style="background:#142B4A;"
+      >
+        ดูทั้งหมด
+      </button>
+
+    </div>
+
+  </div>
+
+  <div
+    id="adminTravelHistoryMessage"
+    style="
+      margin:10px 0;
+      color:#718096;
+      font-size:13px;
+    "
+  >
+    กำลังเตรียมข้อมูลประวัติการเดินทาง...
+  </div>
+
+  <div
+    id="adminTravelHistoryList"
     style="margin-top:15px;"
   >
     กำลังโหลดข้อมูล...

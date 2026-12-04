@@ -4544,11 +4544,11 @@ function updateCompletedDriverAssignments_() {
     });
 
     // 3. อ่านรายการจอง 14 คอลัมน์
-    if (bookingSheet.getLastRow() < 2) return;
-
-    const bookings = bookingSheet.getRange(
+    const bookings = bookingSheet.getLastRow() >= 2
+    ? bookingSheet.getRange(
       2, 1, bookingSheet.getLastRow() - 1, 14
-    ).getValues();
+    ).getValues()
+    : [];
 
     // 4. ตรวจสอบสถานะการจองแต่ละรายการ
     bookings.forEach((row, index) => {
@@ -4616,6 +4616,13 @@ function updateCompletedDriverAssignments_() {
           .setValue('เดินทางเสร็จสิ้น');
       }
     });
+
+      // 5. บันทึกประวัติการเดินทางของรถที่เสร็จสิ้น
+      SpreadsheetApp.flush();
+      saveCompletedDriverAssignmentHistory_();
+
+      // 6. ลบประวัติการเดินทางที่เกิน 7 วัน
+      cleanupTravelHistoryAfter7Days_();
 
   } finally {
     if (lock.hasLock()) {
@@ -4771,6 +4778,410 @@ function installBookingStatusTrigger_() {
 function testUpdateCompletedDriverAssignments() {
   updateCompletedDriverAssignments_();
 }
+
+
+
+function saveCompletedDriverAssignmentHistory_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const timezone = 'Asia/Vientiane';
+
+  const assignmentSheet = ss.getSheetByName('มอบหมายรถ');
+  const bookingSheet = ss.getSheetByName('ข้อมูลการจอง');
+  const regularSheet = ss.getSheetByName('รอบเดินรถ');
+  const specialSheet = ss.getSheetByName('รอบพิเศษ');
+  const historySheet = ss.getSheetByName('ประวัติการเดินทาง');
+
+  if (
+    !assignmentSheet ||
+    !bookingSheet ||
+    !regularSheet ||
+    !specialSheet ||
+    !historySheet
+  ) {
+    throw new Error('ไม่พบชีตที่จำเป็นสำหรับจัดการประวัติการเดินทาง');
+  }
+
+  const today = Utilities.formatDate(
+    new Date(), timezone, 'yyyy-MM-dd'
+  );
+
+  function dateText(value) {
+    if (value instanceof Date && !isNaN(value.getTime())) {
+      return Utilities.formatDate(value, timezone, 'yyyy-MM-dd');
+    }
+
+    const valueText = String(value || '').trim();
+
+    return /^\d{4}-\d{2}-\d{2}$/.test(valueText)
+      ? valueText
+      : '';
+  }
+
+  function timeText(value) {
+    if (value instanceof Date && !isNaN(value.getTime())) {
+      return Utilities.formatDate(value, timezone, 'HH:mm');
+    }
+
+    return String(value || '').trim();
+  }
+
+  function makeSpecialKey(date, tripId) {
+    return date + '|' + tripId;
+  }
+
+  const assignmentRows = assignmentSheet.getLastRow() >= 2
+    ? assignmentSheet.getRange(
+        2, 1, assignmentSheet.getLastRow() - 1, 10
+      ).getValues()
+    : [];
+
+  const bookingRows = bookingSheet.getLastRow() >= 2
+    ? bookingSheet.getRange(
+        2, 1, bookingSheet.getLastRow() - 1, 14
+      ).getValues()
+    : [];
+
+  const regularRows = regularSheet.getLastRow() >= 2
+    ? regularSheet.getRange(
+        2, 1, regularSheet.getLastRow() - 1, 13
+      ).getValues()
+    : [];
+
+  const specialRows = specialSheet.getLastRow() >= 2
+    ? specialSheet.getRange(
+        2, 1, specialSheet.getLastRow() - 1, 12
+      ).getValues()
+    : [];
+
+  // อ่านรหัสประวัติที่มีอยู่แล้ว ป้องกันการบันทึกซ้ำ
+  const existingIds = new Set(
+    historySheet.getLastRow() >= 2
+      ? historySheet.getRange(
+          2, 1, historySheet.getLastRow() - 1, 1
+        ).getValues().flat().map(id => String(id).trim())
+      : []
+  );
+
+  // เก็บรายการที่บันทึกประวัติแล้วและพร้อมลบ
+  const assignmentIdsToDelete = [];
+  const specialTripsToCheck = new Set();
+
+  let savedCount = 0;
+  let deletedAssignmentCount = 0;
+  let deletedSpecialCount = 0;
+
+  assignmentRows.forEach(row => {
+    const assignmentId = String(row[0] || '').trim();
+    const status = String(row[8] || '').trim();
+
+    if (!assignmentId || status !== 'เสร็จสิ้น') return;
+
+    const travelDate = dateText(row[1]);
+    const tripId = String(row[2] || '').trim();
+    const tripName = String(row[3] || '').trim();
+    const vehicleId = String(row[4] || '').trim();
+    const driverName = String(row[5] || '').trim();
+    const departure = timeText(row[6]);
+    const arrival = timeText(row[7]);
+
+    if (!travelDate || !tripId || !vehicleId) {
+      throw new Error(
+        'ข้อมูลการมอบหมายไม่ครบถ้วน: ' + assignmentId
+      );
+    }
+
+    // ตรวจสอบประเภทและข้อมูลรอบรถ
+    const regularTrip = regularRows.find(item =>
+      String(item[0] || '').trim() === tripId
+    );
+
+    const specialTrip = specialRows.find(item =>
+      String(item[0] || '').trim() === tripId &&
+      dateText(item[1]) === travelDate
+    );
+
+    let tripType = '';
+    let direction = '';
+
+    if (regularTrip) {
+      tripType = 'รอบประจำ';
+      direction = String(regularTrip[4] || '').trim();
+    } else if (specialTrip) {
+      tripType = 'รอบพิเศษ';
+      direction = String(specialTrip[3] || '').trim();
+    } else {
+      throw new Error(
+        'ไม่พบข้อมูลรอบรถของรายการมอบหมาย: ' + assignmentId
+      );
+    }
+
+    // ถ้ายังไม่มีประวัติ ให้สร้างประวัติก่อน
+    if (!existingIds.has(assignmentId)) {
+      const passengers = bookingRows.filter(booking =>
+        dateText(booking[5]) === travelDate &&
+        String(booking[6] || '').trim() === tripId &&
+        String(booking[13] || '').trim() === vehicleId &&
+        String(booking[11] || '').trim() !== 'ยกเลิก'
+      );
+
+      let passengerCount = 0;
+
+      const passengerNames = passengers.map(booking => {
+        const name = String(booking[3] || '').trim();
+        const count = Number(booking[10]) || 0;
+
+        passengerCount += count;
+
+        return name
+          ? (count > 1 ? name + ' (' + count + ' คน)' : name)
+          : '';
+      }).filter(name => name !== '');
+
+      const historyRow = [
+        assignmentId,
+        travelDate,
+        tripType,
+        tripId,
+        tripName,
+        driverName,
+        direction,
+        passengerCount,
+        passengerNames.join('\n'),
+        departure,
+        arrival,
+        new Date()
+      ];
+
+      historySheet.appendRow(historyRow);
+      SpreadsheetApp.flush();
+
+      // ตรวจสอบว่าข้อมูลถูกบันทึกจริง
+      const lastRow = historySheet.getLastRow();
+      const savedId = String(
+        historySheet.getRange(lastRow, 1).getValue() || ''
+      ).trim();
+
+      if (savedId !== assignmentId) {
+        throw new Error(
+          'ตรวจสอบการบันทึกประวัติไม่สำเร็จ: ' + assignmentId
+        );
+      }
+
+      existingIds.add(assignmentId);
+      savedCount++;
+    }
+
+    // ตรวจสอบอีกครั้งว่ามีประวัติของรายการนี้จริง
+    if (!existingIds.has(assignmentId)) {
+      throw new Error(
+        'ไม่พบประวัติที่ยืนยันแล้ว จึงไม่ลบรายการ: ' + assignmentId
+      );
+    }
+
+    if (tripType === 'รอบประจำ') {
+      // รอบประจำ: ลบเฉพาะรายการมอบหมายรถเมื่อเดินทางเสร็จ
+      assignmentIdsToDelete.push(assignmentId);
+
+    } else {
+      // รอบพิเศษ: รอจนถึงวันถัดไปจึงลบ
+      if (today > travelDate) {
+        assignmentIdsToDelete.push(assignmentId);
+
+        specialTripsToCheck.add(
+          makeSpecialKey(travelDate, tripId)
+        );
+      }
+    }
+  });
+
+  // ลบรายการมอบหมายรถ หลังยืนยันว่ามีประวัติแล้วเท่านั้น
+  assignmentIdsToDelete.forEach(id => {
+    const lastRow = assignmentSheet.getLastRow();
+
+    if (lastRow < 2) return;
+
+    const currentRows = assignmentSheet.getRange(
+      2, 1, lastRow - 1, 10
+    ).getValues();
+
+    const matches = [];
+
+    currentRows.forEach((row, index) => {
+      if (String(row[0] || '').trim() === id) {
+        matches.push(index + 2);
+      }
+    });
+
+    if (matches.length > 1) {
+      throw new Error(
+        'พบรหัสรายการมอบหมายซ้ำ ไม่สามารถลบได้: ' + id
+      );
+    }
+
+    if (matches.length === 1) {
+      assignmentSheet.deleteRow(matches[0]);
+      deletedAssignmentCount++;
+    }
+  });
+
+  SpreadsheetApp.flush();
+
+  // ลบรอบพิเศษเฉพาะเมื่อไม่มีรายการมอบหมายที่ยังค้างอยู่
+  specialTripsToCheck.forEach(key => {
+    const parts = key.split('|');
+    const travelDate = parts[0];
+    const tripId = parts[1];
+
+    const remainingRows = assignmentSheet.getLastRow() >= 2
+      ? assignmentSheet.getRange(
+          2, 1, assignmentSheet.getLastRow() - 1, 10
+        ).getValues()
+      : [];
+
+    const hasRemainingAssignment = remainingRows.some(row =>
+      dateText(row[1]) === travelDate &&
+      String(row[2] || '').trim() === tripId &&
+      ['เปิดใช้งาน', 'เสร็จสิ้น'].includes(
+        String(row[8] || '').trim()
+      )
+    );
+
+    if (hasRemainingAssignment) return;
+
+    const currentSpecialRows = specialSheet.getLastRow() >= 2
+      ? specialSheet.getRange(
+          2, 1, specialSheet.getLastRow() - 1, 12
+        ).getValues()
+      : [];
+
+    const matches = [];
+
+    currentSpecialRows.forEach((row, index) => {
+      if (
+        String(row[0] || '').trim() === tripId &&
+        dateText(row[1]) === travelDate
+      ) {
+        matches.push(index + 2);
+      }
+    });
+
+    if (matches.length > 1) {
+      throw new Error(
+        'พบรอบพิเศษซ้ำ ไม่สามารถลบได้: ' + tripId
+      );
+    }
+
+    if (matches.length === 1) {
+      specialSheet.deleteRow(matches[0]);
+      deletedSpecialCount++;
+    }
+  });
+
+  SpreadsheetApp.flush();
+
+  return {
+    success: true,
+    savedCount: savedCount,
+    deletedAssignmentCount: deletedAssignmentCount,
+    deletedSpecialCount: deletedSpecialCount
+  };
+}
+
+/**
+ * ลบประวัติการเดินทางที่เก่ากว่า 7 วัน
+ * ใช้วันที่เดินทางในคอลัมน์ B เป็นเกณฑ์
+ */
+function cleanupTravelHistoryAfter7Days_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('ประวัติการเดินทาง');
+
+  if (!sheet) {
+    throw new Error('ไม่พบชีตประวัติการเดินทาง');
+  }
+
+  const timezone = 'Asia/Vientiane';
+
+  // วันที่ปัจจุบันตามเขตเวลา
+  const todayText = Utilities.formatDate(
+    new Date(),
+    timezone,
+    'yyyy-MM-dd'
+  );
+
+  // คำนวณวันที่ย้อนหลัง 7 วัน
+  const todayParts = todayText.split('-').map(Number);
+
+  const todayUtc = Date.UTC(
+    todayParts[0],
+    todayParts[1] - 1,
+    todayParts[2]
+  );
+
+  const cutoffUtc = todayUtc - (7 * 24 * 60 * 60 * 1000);
+
+  const cutoffDate = Utilities.formatDate(
+    new Date(cutoffUtc),
+    'UTC',
+    'yyyy-MM-dd'
+  );
+
+  const lastRow = sheet.getLastRow();
+
+  // ไม่มีข้อมูลให้ลบ
+  if (lastRow < 2) {
+    return {
+      success: true,
+      deletedCount: 0
+    };
+  }
+
+  // อ่านวันที่เดินทางจากคอลัมน์ B
+  const dates = sheet.getRange(
+    2, 2, lastRow - 1, 1
+  ).getValues();
+
+  const rowsToDelete = [];
+
+  dates.forEach((row, index) => {
+    const value = row[0];
+
+    let travelDate = '';
+
+    if (value instanceof Date && !isNaN(value.getTime())) {
+      travelDate = Utilities.formatDate(
+        value,
+        timezone,
+        'yyyy-MM-dd'
+      );
+    } else {
+      const textValue = String(value || '').trim();
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(textValue)) {
+        travelDate = textValue;
+      }
+    }
+
+    // ลบเฉพาะรายการที่เก่ากว่าวันย้อนหลัง 7 วัน
+    if (travelDate && travelDate < cutoffDate) {
+      rowsToDelete.push(index + 2);
+    }
+  });
+
+  // ลบจากแถวล่างขึ้นบน ป้องกันเลขแถวเลื่อน
+  rowsToDelete.reverse().forEach(rowNumber => {
+    sheet.deleteRow(rowNumber);
+  });
+
+  SpreadsheetApp.flush();
+
+  return {
+    success: true,
+    deletedCount: rowsToDelete.length
+  };
+}
+
+
+
 
 function installBookingStatusTrigger_() {
   const triggers = ScriptApp.getProjectTriggers();
@@ -6217,6 +6628,107 @@ function getAdminAssignmentManagementData(token) {
   } catch (error) {
     return {
       success: false,
+      message: error.message
+    };
+  }
+}
+
+
+// ==========================================
+// ADMIN : ประวัติการเดินทาง
+// ==========================================
+
+function getAdminTravelHistory(token) {
+  try {
+    // ตรวจสอบสิทธิ์ผู้ดูแล
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('ประวัติการเดินทาง');
+    const timezone = 'Asia/Vientiane';
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตประวัติการเดินทาง');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      return {
+        success: true,
+        history: [],
+        total: 0,
+        message: 'ยังไม่มีประวัติการเดินทาง'
+      };
+    }
+
+    // อ่านข้อมูลประวัติทั้ง 12 คอลัมน์
+    const rows = sheet.getRange(
+      2, 1, lastRow - 1, 12
+    ).getValues();
+
+    function formatDate(value) {
+      if (value instanceof Date && !isNaN(value.getTime())) {
+        return Utilities.formatDate(
+          value,
+          timezone,
+          'yyyy-MM-dd'
+        );
+      }
+
+      return String(value || '').trim();
+    }
+
+    const history = rows
+      .map((row, index) => ({
+        rowNumber: index + 2,
+        assignmentId: String(row[0] || '').trim(),
+        travelDate: formatDate(row[1]),
+        tripType: String(row[2] || '').trim(),
+        tripId: String(row[3] || '').trim(),
+        tripName: String(row[4] || '').trim(),
+        driverName: String(row[5] || '').trim(),
+        direction: String(row[6] || '').trim(),
+        passengerCount: Number(row[7]) || 0,
+        passengerNames: String(row[8] || '').trim()
+      }))
+      .filter(item =>
+        item.assignmentId && item.travelDate
+      )
+      .sort((a, b) => {
+        if (a.travelDate !== b.travelDate) {
+          return b.travelDate.localeCompare(a.travelDate);
+        }
+
+        return b.rowNumber - a.rowNumber;
+      })
+      .map(item => ({
+        assignmentId: item.assignmentId,
+        travelDate: item.travelDate,
+        tripType: item.tripType,
+        tripName: item.tripName,
+        driverName: item.driverName,
+        direction: item.direction,
+        passengerCount: item.passengerCount,
+        passengerNames: item.passengerNames
+      }));
+
+    return {
+      success: true,
+      history: history,
+      total: history.length,
+      message: 'โหลดประวัติการเดินทางเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      history: [],
+      total: 0,
       message: error.message
     };
   }
