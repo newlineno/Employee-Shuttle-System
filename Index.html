@@ -3698,7 +3698,15 @@ function renderVehicleCards(vehicles) {
 
 
 // โหลดรายชื่อผู้จองในรอบที่เลือก
-function loadTripPassengers(travelDate, tripId) {
+
+function loadTripPassengers(travelDate, tripId, vehicleId) {
+  if (!travelDate || !tripId || !vehicleId) {
+    passengerList.style.display = 'none';
+    passengerItems.innerHTML = '';
+    passengerSummary.textContent = 'กรุณาเลือกวันที่ รอบรถ และรถที่ต้องการ';
+    return;
+  }
+
   passengerList.style.display = 'block';
   passengerSummary.textContent = 'กำลังโหลดรายชื่อผู้ร่วมเดินทาง...';
   passengerItems.innerHTML = '';
@@ -3714,12 +3722,12 @@ function loadTripPassengers(travelDate, tripId) {
       const passengers = result.passengers || [];
 
       passengerSummary.textContent =
-        'มีผู้จอง ' + result.bookingCount +
+        'ผู้ร่วมเดินทางรถคันนี้: ' + result.bookingCount +
         ' รายการ รวม ' + result.totalPassengers + ' คน';
 
       if (passengers.length === 0) {
         passengerItems.innerHTML =
-          '<p>ยังไม่มีผู้จองรอบเดินทางนี้</p>';
+          '<p>ยังไม่มีผู้จองรถคันนี้</p>';
         return;
       }
 
@@ -3739,8 +3747,9 @@ function loadTripPassengers(travelDate, tripId) {
       passengerSummary.textContent =
         error.message || 'เกิดข้อผิดพลาดในการโหลดข้อมูล';
     })
-    .getTripPassengers(travelDate, tripId);
+    .getTripPassengers(travelDate, tripId, vehicleId);
 }
+
 
 
     // กำหนดวันที่ปัจจุบันเป็นวันแรกที่เลือกได้
@@ -3903,7 +3912,7 @@ if (vehicles.length === 0) {
 }
 
 
-loadTripPassengers(dateInput.value, trip.id);
+
 
 
       function updateSelectedVehicleInfo() {
@@ -3917,6 +3926,12 @@ loadTripPassengers(dateInput.value, trip.id);
 
   const selectedVehicle = (trip.vehicleOptions || []).find(
     vehicle => vehicle.vehicleId === vehicleSelect.value
+  );
+  // โหลดผู้ร่วมเดินทางเฉพาะรถที่เลือก
+  loadTripPassengers(
+    dateInput.value,
+    trip.id,
+    vehicleSelect.value
   );
 
   tripInfo.innerHTML = '';
@@ -4143,10 +4158,11 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
           dropoffOther.style.display = 'none';
           document.getElementById('note').value = '';
           
-          // โหลดรายชื่อใหม่ รวมรายการที่เพิ่งจอง
+          // โหลดรายชื่อใหม่เฉพาะรถที่เพิ่งจอง
           loadTripPassengers(
             dateInput.value,
-            selectedTrip.id
+            selectedTrip.id,
+            vehicleSelect.value
           );
           
           clearMessage();

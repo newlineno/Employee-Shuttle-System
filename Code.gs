@@ -798,10 +798,11 @@ if (overCapacity) {
 // ดึงรายชื่อผู้จองในวันและรอบรถเดียวกัน
 
 // ดึงรายชื่อผู้จองในวันและรอบรถเดียวกัน
-function getTripPassengers(travelDate, tripId) {
+
+function getTripPassengers(travelDate, tripId, vehicleId) {
   try {
-    if (!travelDate || !tripId) {
-      throw new Error('กรุณาเลือกวันที่และรอบรถ');
+    if (!travelDate || !tripId || !vehicleId) {
+      throw new Error('กรุณาเลือกวันที่ รอบรถ และรถที่ต้องการ');
     }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -833,13 +834,14 @@ function getTripPassengers(travelDate, tripId) {
 
       const savedTripId = String(row[6] || '').trim();
       const status = String(row[11] || '').trim();
+      const savedVehicleId = String(row[13] || '').trim();
 
-      // เลือกเฉพาะผู้จองวันและรอบเดียวกัน
-      // ไม่จำกัดรถที่เลือก
-      // ไม่นับรายการที่ยกเลิก
+      // กรองเฉพาะวัน รอบรถ และรถคันเดียวกัน
+      // ไม่แสดงรายการที่ยกเลิก
       if (
         savedDate !== String(travelDate).trim() ||
         savedTripId !== String(tripId).trim() ||
+        savedVehicleId !== String(vehicleId).trim() ||
         status !== 'จองสำเร็จ'
       ) {
         continue;
@@ -872,6 +874,7 @@ function getTripPassengers(travelDate, tripId) {
     };
   }
 }
+
 
 
 
@@ -1780,7 +1783,9 @@ function getUnassignedTripWarnings(token) {
     const specialRows = specialSheet.getDataRange().getValues();
 
     const todayString = Utilities.formatDate(
-      new Date(), timezone, 'yyyy-MM-dd'
+      new Date(),
+      timezone,
+      'yyyy-MM-dd'
     );
 
     const todayParts = todayString.split('-').map(Number);
@@ -1794,73 +1799,132 @@ function getUnassignedTripWarnings(token) {
     function formatDate(value) {
       if (value instanceof Date) {
         return Utilities.formatDate(
-          value, timezone, 'yyyy-MM-dd'
+          value,
+          timezone,
+          'yyyy-MM-dd'
         );
       }
 
-      return String(value || '').trim();
+      const text = String(value || '').trim();
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+        return text;
+      }
+
+      return '';
     }
 
     function isFutureOrToday(dateString) {
       const parts = dateString.split('-').map(Number);
 
-      if (parts.length !== 3 || parts.some(isNaN)) {
+      if (
+        parts.length !== 3 ||
+        parts.some(isNaN)
+      ) {
         return false;
       }
 
       const dateValue = Date.UTC(
-        parts[0], parts[1] - 1, parts[2]
+        parts[0],
+        parts[1] - 1,
+        parts[2]
       );
 
       return dateValue >= today;
     }
 
-    function findAssignment(date, tripId) {
-      return assignmentRows.find((row, index) => {
-        if (index === 0) return false;
-
-        return (
+    // ดึงรายการมอบหมายที่ยังเปิดใช้งานทั้งหมด
+    // ของวันที่และรอบที่ระบุ ไม่ใช้ find() เพราะอาจมีหลายคัน
+    function findAssignments(date, tripId) {
+      return assignmentRows
+        .slice(1)
+        .filter(row =>
           formatDate(row[1]) === date &&
-          String(row[2]).trim() === tripId &&
-          String(row[8]).trim() === 'เปิดใช้งาน'
+          String(row[2] || '').trim() === tripId &&
+          String(row[8] || '').trim() === 'เปิดใช้งาน'
         );
+    }
+
+    function addWarning(
+      date,
+      tripId,
+      tripName,
+      vehicleId,
+      driverName
+    ) {
+      const missingVehicle = !vehicleId;
+      const missingDriver = !driverName;
+
+      if (!missingVehicle && !missingDriver) {
+        return;
+      }
+
+      warnings.push({
+        date: date,
+        tripId: tripId,
+        tripName: tripName,
+        vehicleId: vehicleId || '',
+        driverName: driverName || '',
+        message: missingVehicle && missingDriver
+          ? 'ยังไม่ได้กำหนดรถและคนขับ'
+          : missingVehicle
+            ? 'ยังไม่ได้กำหนดรถ'
+            : 'ยังไม่ได้กำหนดคนขับ'
       });
     }
 
     function checkWarning(
-      date, tripId, tripName, defaultVehicle, defaultDriver
+      date,
+      tripId,
+      tripName,
+      defaultVehicle,
+      defaultDriver
     ) {
-      const assignment = findAssignment(date, tripId);
+      const assignments = findAssignments(date, tripId);
 
-      const vehicleId = assignment
-        ? String(assignment[4] || '').trim()
-        : String(defaultVehicle || '').trim();
+      if (assignments.length > 0) {
+        // ถ้ามีการมอบหมายหลายคัน ให้ตรวจทีละคัน
+        assignments.forEach(row => {
+          const vehicleId = String(row[4] || '').trim();
+          const driverName = String(row[5] || '').trim();
 
-      const driverName = assignment
-        ? String(assignment[5] || '').trim()
-        : String(defaultDriver || '').trim();
-
-      if (!vehicleId || !driverName) {
-        warnings.push({
-          date: date,
-          tripId: tripId,
-          tripName: tripName,
-          message: !vehicleId && !driverName
-            ? 'ยังไม่ได้กำหนดรถและคนขับ'
-            : !vehicleId
-              ? 'ยังไม่ได้กำหนดรถ'
-              : 'ยังไม่ได้กำหนดคนขับ'
+          addWarning(
+            date,
+            tripId,
+            tripName,
+            vehicleId,
+            driverName
+          );
         });
+
+        return;
       }
+
+      // ถ้ายังไม่มีรายการมอบหมายรถเลย
+      // ให้ตรวจข้อมูลรถและคนขับที่ตั้งไว้ในรอบต้นทาง
+      addWarning(
+        date,
+        tripId,
+        tripName,
+        String(defaultVehicle || '').trim(),
+        String(defaultDriver || '').trim()
+      );
     }
 
-    // ตรวจรอบประจำ 30 วัน
+    // ==================================
+    // ตรวจรอบประจำล่วงหน้า 30 วัน
+    // ==================================
+
     for (let i = 1; i < regularRows.length; i++) {
       const row = regularRows[i];
 
-      if (String(row[11]).trim() !== 'เปิดใช้งาน') {
+      if (String(row[11] || '').trim() !== 'เปิดใช้งาน') {
         continue;
       }
+
+      const tripId = String(row[0] || '').trim();
+
+      if (!tripId) continue;
 
       for (let d = 0; d < 30; d++) {
         const dateValue = new Date(
@@ -1880,23 +1944,29 @@ function getUnassignedTripWarnings(token) {
 
         checkWarning(
           dateString,
-          String(row[0]).trim(),
-          String(row[3]).trim(),
+          tripId,
+          String(row[3] || '').trim(),
           row[9],
           row[10]
         );
       }
     }
 
-    // ตรวจรอบพิเศษ เฉพาะวันนี้และวันข้างหน้า
+    // ==================================
+    // ตรวจรอบพิเศษตั้งแต่วันนี้เป็นต้นไป
+    // ==================================
+
     for (let i = 1; i < specialRows.length; i++) {
       const row = specialRows[i];
 
-      if (String(row[10]).trim() !== 'เปิดใช้งาน') {
+      if (String(row[10] || '').trim() !== 'เปิดใช้งาน') {
         continue;
       }
 
+      const tripId = String(row[0] || '').trim();
       const dateString = formatDate(row[1]);
+
+      if (!tripId || !dateString) continue;
 
       if (!isFutureOrToday(dateString)) {
         continue;
@@ -1904,8 +1974,8 @@ function getUnassignedTripWarnings(token) {
 
       checkWarning(
         dateString,
-        String(row[0]).trim(),
-        String(row[2]).trim(),
+        tripId,
+        String(row[2] || '').trim(),
         row[8],
         row[9]
       );
@@ -2220,6 +2290,7 @@ function getDriverDashboardData(token) {
     if (!session.success) {
       throw new Error('กรุณาเข้าสู่ระบบคนขับก่อน');
     }
+
     updateCompletedDriverAssignments_();
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -2244,37 +2315,44 @@ function getDriverDashboardData(token) {
     function formatDate(value) {
       if (value instanceof Date) {
         return Utilities.formatDate(
-          value, timezone, 'yyyy-MM-dd'
+          value,
+          timezone,
+          'yyyy-MM-dd'
         );
       }
 
       const text = String(value || '').trim();
 
-      if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-        return text;
-      }
-
-      return '';
+      return /^\d{4}-\d{2}-\d{2}$/.test(text)
+        ? text
+        : '';
     }
 
     function formatTime(value) {
       if (value instanceof Date) {
         return Utilities.formatDate(
-          value, timezone, 'HH:mm'
+          value,
+          timezone,
+          'HH:mm'
         );
       }
 
       return String(value || '').trim();
     }
 
+    // อ่านข้อมูลจากชีต
     const regularRows = tripSheet.getDataRange().getValues();
     const specialRows = specialSheet.getDataRange().getValues();
     const assignmentRows = assignmentSheet.getDataRange().getValues();
     const vehicleRows = vehicleSheet.getDataRange().getValues();
 
+    // สำคัญ: อ่านครบ 14 คอลัมน์ เพื่อให้ได้รหัสรถที่ผู้จองเลือก (คอลัมน์ N)
     const bookings = bookingSheet.getLastRow() >= 2
       ? bookingSheet.getRange(
-          2, 1, bookingSheet.getLastRow() - 1, 13
+          2,
+          1,
+          bookingSheet.getLastRow() - 1,
+          14
         ).getValues()
       : [];
 
@@ -2285,11 +2363,11 @@ function getDriverDashboardData(token) {
     const tripMap = {};
 
     regularRows.slice(1).forEach(row => {
-      const id = String(row[0] || '').trim();
+      const tripId = String(row[0] || '').trim();
 
-      if (!id) return;
+      if (!tripId) return;
 
-      tripMap[id] = {
+      tripMap[tripId] = {
         type: 'regular',
         name: String(row[3] || ''),
         direction: String(row[4] || ''),
@@ -2303,11 +2381,11 @@ function getDriverDashboardData(token) {
     });
 
     specialRows.slice(1).forEach(row => {
-      const id = String(row[0] || '').trim();
+      const tripId = String(row[0] || '').trim();
 
-      if (!id) return;
+      if (!tripId) return;
 
-      tripMap[id] = {
+      tripMap[tripId] = {
         type: 'special',
         name: String(row[2] || ''),
         direction: String(row[3] || ''),
@@ -2339,84 +2417,54 @@ function getDriverDashboardData(token) {
     });
 
     // ==================================
-    // 3. สร้างข้อมูลการมอบหมายรถ
-    // ==================================
-
-    const assignmentMap = {};
-
-    assignmentRows.slice(1).forEach(row => {
-      if (String(row[8]).trim() !== 'เปิดใช้งาน') return;
-
-      const date = formatDate(row[1]);
-      const tripId = String(row[2] || '').trim();
-
-      if (!date || !tripId) return;
-
-      const key = date + '|' + tripId;
-
-      assignmentMap[key] = {
-        vehicleId: String(row[4] || '').trim(),
-        driverName: String(row[5] || '').trim(),
-        departure: formatTime(row[6]),
-        arrival: formatTime(row[7])
-      };
-    });
-    // ==================================
-// กำหนดรอบที่คนขับคนนี้รับผิดชอบ
-// ==================================
-
-const myAssignmentKeys = new Set();
-
-assignmentRows.slice(1).forEach(row => {
-  if (String(row[8]).trim() !== 'เปิดใช้งาน') return;
-
-  const date = formatDate(row[1]);
-  const tripId = String(row[2] || '').trim();
-  const driverName = String(row[5] || '').trim();
-
-  if (!date || !tripId) return;
-
-  if (
-    driverName === String(session.driverName).trim()
-  ) {
-    myAssignmentKeys.add(date + '|' + tripId);
-  }
-});
-
-    // ==================================
-    // 4. สร้างกลุ่มรอบรถทั้งหมด
+    // 3. สร้างกลุ่มรอบจากการมอบหมายรถ
+    //    ใช้ วันที่ + รหัสรอบ + รหัสรถ
     // ==================================
 
     const tripGroups = {};
+    const groupsByTrip = {};
 
-    function addTrip(date, tripId, base, type) {
-      const key = date + '|' + tripId;
+    const myDriverName = String(
+      session.driverName || ''
+    ).trim();
 
-      const assignment = assignmentMap[key] || {};
+    assignmentRows.slice(1).forEach(row => {
+      if (String(row[8] || '').trim() !== 'เปิดใช้งาน') {
+        return;
+      }
 
-      const vehicleId =
-        assignment.vehicleId || base.vehicleId || '';
+      const date = formatDate(row[1]);
+      const tripId = String(row[2] || '').trim();
+      const vehicleId = String(row[4] || '').trim();
+      const driverName = String(row[5] || '').trim();
 
-      const driverName =
-        assignment.driverName || base.driverName || '';
+      if (!date || !tripId || !vehicleId) return;
 
+      // แสดงเฉพาะงานที่มอบหมายให้คนขับที่เข้าสู่ระบบ
+      if (driverName !== myDriverName) return;
+
+      // แยกรถแต่ละคันออกจากกัน
+      const key = date + '|' + tripId + '|' + vehicleId;
+
+      // ป้องกันรายการมอบหมายซ้ำของรถคันเดิมในรอบเดียวกัน
+      if (tripGroups[key]) return;
+
+      const base = tripMap[tripId] || {};
       const vehicle = vehicleMap[vehicleId] || {};
 
-      tripGroups[key] = {
+      const group = {
         date: date,
         tripId: tripId,
-        type: type || base.type || '',
-        typeName: (type || base.type) === 'regular'
+        type: base.type || '',
+        typeName: base.type === 'regular'
           ? 'รอบประจำ'
           : 'รอบพิเศษ',
-        tripName: base.name || '',
+        tripName: String(row[3] || base.name || ''),
         direction: base.direction || '',
         start: base.start || '',
         destination: base.destination || '',
-        departure:
-          assignment.departure || base.departure || '',
-        arrival:
-          assignment.arrival || base.arrival || '',
+        departure: formatTime(row[6]) || base.departure || '',
+        arrival: formatTime(row[7]) || base.arrival || '',
         vehicleId: vehicleId,
         plate: vehicle.plate || '',
         driverName: driverName || vehicle.driver || '',
@@ -2424,110 +2472,54 @@ assignmentRows.slice(1).forEach(row => {
         passengerCount: 0,
         passengers: []
       };
-    }
 
-    // ==================================
-    // 5. สร้างรอบประจำล่วงหน้า 30 วัน
-    // ==================================
+      tripGroups[key] = group;
 
-    for (let i = 0; i < 30; i++) {
-      const dateObject = new Date();
-      dateObject.setDate(dateObject.getDate() + i);
+      const tripKey = date + '|' + tripId;
 
-      const date = Utilities.formatDate(
-        dateObject, timezone, 'yyyy-MM-dd'
-      );
-
-      // วันประจำสัปดาห์ตาม JavaScript:
-      // 0 = อาทิตย์, 1 = จันทร์, ... 6 = เสาร์
-      const isoDay = Number(
-        Utilities.formatDate(dateObject, timezone, 'u')
-      );
-
-      const weekday = isoDay % 7;
-
-      regularRows.slice(1).forEach(row => {
-        const tripId = String(row[0] || '').trim();
-
-        if (!tripId) return;
-
-        if (String(row[11]).trim() !== 'เปิดใช้งาน') {
-          return;
-        }
-
-        if (Number(row[1]) !== weekday) {
-          return;
-        }
-
-        const base = {
-          name: String(row[3] || ''),
-          direction: String(row[4] || ''),
-          start: String(row[5] || ''),
-          destination: String(row[6] || ''),
-          departure: formatTime(row[7]),
-          arrival: formatTime(row[8]),
-          vehicleId: String(row[9] || '').trim(),
-          driverName: String(row[10] || '').trim()
-        };
-
-        addTrip(date, tripId, base, 'regular');
-      });
-    }
-
-    // ==================================
-    // 6. เพิ่มรอบพิเศษตามวันที่กำหนด
-    // ==================================
-
-    specialRows.slice(1).forEach(row => {
-      const tripId = String(row[0] || '').trim();
-      const date = formatDate(row[1]);
-
-      if (!tripId || !date) return;
-
-      if (String(row[10]).trim() !== 'เปิดใช้งาน') {
-        return;
+      if (!groupsByTrip[tripKey]) {
+        groupsByTrip[tripKey] = [];
       }
 
-      const base = {
-        name: String(row[2] || ''),
-        direction: String(row[3] || ''),
-        start: String(row[4] || ''),
-        destination: String(row[5] || ''),
-        departure: formatTime(row[6]),
-        arrival: formatTime(row[7]),
-        vehicleId: String(row[8] || '').trim(),
-        driverName: String(row[9] || '').trim()
-      };
-
-      const key = date + '|' + tripId;
-
-      // ถ้ามีรอบประจำในวันเดียวกันและรหัสเดียวกัน
-      // ให้ข้อมูลรอบพิเศษเป็นข้อมูลล่าสุด
-      addTrip(date, tripId, base, 'special');
+      groupsByTrip[tripKey].push(group);
     });
 
     // ==================================
-    // 7. นำข้อมูลการจองมาใส่ในแต่ละรอบ
+    // 4. นำผู้โดยสารเข้ากลุ่มรถที่เลือก
     // ==================================
 
     bookings.forEach(row => {
-      if (String(row[11]).trim() === 'ยกเลิก') return;
+      if (String(row[11] || '').trim() === 'ยกเลิก') {
+        return;
+      }
 
       const date = formatDate(row[5]);
       const tripId = String(row[6] || '').trim();
+      const bookingVehicleId = String(row[13] || '').trim();
 
       if (!date || !tripId) return;
 
-      const key = date + '|' + tripId;
+      const tripKey = date + '|' + tripId;
+      const matchingGroups = groupsByTrip[tripKey] || [];
 
-      // รองรับการจองที่อยู่นอกช่วง 30 วัน
-      if (!tripGroups[key]) {
-        const base = tripMap[tripId] || {};
+      if (!matchingGroups.length) return;
 
-        addTrip(date, tripId, base, base.type || '');
+      let group = null;
+
+      if (bookingVehicleId) {
+        // จับคู่กับรถที่ผู้จองเลือกโดยตรง
+        group = matchingGroups.find(item =>
+          item.vehicleId === bookingVehicleId
+        );
+      } else if (matchingGroups.length === 1) {
+        // รองรับข้อมูลจองเก่าที่ไม่มีรหัสรถ
+        // ใช้ได้เฉพาะกรณีที่วันและรอบนั้นมีรถที่ได้รับมอบหมายเพียงคันเดียว
+        group = matchingGroups[0];
       }
 
-      const group = tripGroups[key];
+      // หากไม่มีรถตรงกัน หรือมีหลายคันแต่ข้อมูลจองเก่าไม่มีรหัสรถ
+      // จะไม่เอาผู้โดยสารไปใส่ผิดคัน
+      if (!group) return;
 
       const count = Number(row[10]) || 0;
 
@@ -2547,32 +2539,27 @@ assignmentRows.slice(1).forEach(row => {
     });
 
     // ==================================
-    // 8. เรียงลำดับรอบรถตามวันที่และเวลา
+    // 5. เรียงลำดับรอบรถ
     // ==================================
 
-    const trips = Object.values(tripGroups)
-  .filter(trip =>
-    myAssignmentKeys.has(trip.date + '|' + trip.tripId)
-  )
-  .sort((a, b) => {
-    const dateCompare = a.date.localeCompare(b.date);
+    const trips = Object.values(tripGroups).sort((a, b) => {
+      const dateCompare = a.date.localeCompare(b.date);
 
-    if (dateCompare !== 0) return dateCompare;
+      if (dateCompare !== 0) return dateCompare;
 
-    return a.departure.localeCompare(b.departure);
-  });
+      return a.departure.localeCompare(b.departure);
+    });
 
-    // วันที่ปัจจุบันตามเขตเวลา Vientiane
     const today = Utilities.formatDate(
       new Date(),
       timezone,
       'yyyy-MM-dd'
     );
 
-    // เฉพาะรอบวันนี้ที่คนขับที่ล็อกอินได้รับมอบหมาย
-    const todayTrips = trips.filter(trip => trip.date === today);
+    const todayTrips = trips.filter(
+      trip => trip.date === today
+    );
 
-    // รวมผู้โดยสารเฉพาะรอบวันนี้
     const todayPassengers = todayTrips.reduce(
       (sum, trip) => sum + trip.passengerCount,
       0
@@ -2583,16 +2570,15 @@ assignmentRows.slice(1).forEach(row => {
       driverName: session.driverName,
       vehicleId: session.vehicleId,
 
-      // ข้อมูลเดิม เก็บไว้เพื่อไม่กระทบส่วนอื่น
       totalTrips: trips.length,
       totalPassengers: trips.reduce(
-        (sum, trip) => sum + trip.passengerCount, 0
+        (sum, trip) => sum + trip.passengerCount,
+        0
       ),
 
-      // ข้อมูลสรุปใหม่
       todayTrips: todayTrips,
       todayPassengers: todayPassengers,
-      totalAssignedTrips: myAssignmentKeys.size,
+      totalAssignedTrips: trips.length,
 
       trips: trips
     };
