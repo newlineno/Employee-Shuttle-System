@@ -6784,12 +6784,311 @@ function deleteAdminAssignment(assignmentId) {
 }
 
 
+// ==========================================
+// ADMIN : ประวัติการเดินทาง
+// ==========================================
+
+let adminTravelHistoryCache = [];
+let adminTravelHistoryExpanded = false;
+let adminTravelHistoryDetailsOpen = {};
+
+
+/**
+ * แปลงวันที่ yyyy-MM-dd เป็น dd/MM/yyyy
+ */
+function formatAdminTravelHistoryDate(dateText) {
+  const parts = String(dateText || '').split('-');
+
+  if (parts.length !== 3) {
+    return dateText || '-';
+  }
+
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+
+/**
+ * โหลดประวัติการเดินทางจาก Google Sheets
+ */
+function loadAdminTravelHistory() {
+  const token = sessionStorage.getItem('adminToken');
+
+  const message = document.getElementById(
+    'adminTravelHistoryMessage'
+  );
+
+  const list = document.getElementById(
+    'adminTravelHistoryList'
+  );
+
+  if (!token) {
+    if (message) {
+      message.textContent = 'กรุณาเข้าสู่ระบบผู้ดูแลก่อน';
+    }
+    return;
+  }
+
+  if (message) {
+    message.textContent = 'กำลังโหลดประวัติการเดินทาง...';
+  }
+
+  if (list) {
+    list.textContent = 'กำลังโหลดข้อมูล...';
+  }
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        if (message) {
+          message.textContent =
+            result?.message || 'ไม่สามารถโหลดประวัติได้';
+        }
+
+        if (list) {
+          list.textContent = 'โหลดข้อมูลไม่สำเร็จ';
+        }
+
+        return;
+      }
+
+      adminTravelHistoryCache = Array.isArray(result.history)
+        ? result.history
+        : [];
+
+      adminTravelHistoryDetailsOpen = {};
+
+      const total = document.getElementById(
+        'adminTravelHistoryTotal'
+      );
+
+      if (total) {
+        total.textContent =
+          `${adminTravelHistoryCache.length} รายการ`;
+      }
+
+      if (message) {
+        message.textContent =
+          'แสดงประวัติการเดินทางย้อนหลังไม่เกิน 7 วัน';
+      }
+
+      renderAdminTravelHistory();
+
+    })
+    .withFailureHandler(function(error) {
+
+      console.error('loadAdminTravelHistory:', error);
+
+      if (message) {
+        message.textContent =
+          'เกิดข้อผิดพลาด: ' +
+          (error?.message || 'ไม่สามารถเชื่อมต่อระบบได้');
+      }
+
+      if (list) {
+        list.textContent = 'ไม่สามารถโหลดข้อมูลได้';
+      }
+
+    })
+    .getAdminTravelHistory(token);
+}
+
+
+/**
+ * สลับระหว่าง 5 รายการล่าสุด กับประวัติทั้งหมด
+ */
+function toggleAdminTravelHistory() {
+  adminTravelHistoryExpanded = !adminTravelHistoryExpanded;
+
+  const button = document.getElementById(
+    'adminTravelHistoryToggleButton'
+  );
+
+  if (button) {
+    button.textContent = adminTravelHistoryExpanded
+      ? 'แสดงเฉพาะรายการล่าสุด'
+      : 'ดูทั้งหมด';
+  }
+
+  renderAdminTravelHistory();
+}
+
+
+/**
+ * แสดงรายการประวัติการเดินทาง
+ */
+function renderAdminTravelHistory() {
+  const list = document.getElementById(
+    'adminTravelHistoryList'
+  );
+
+  if (!list) return;
+
+  list.innerHTML = '';
+
+  if (!adminTravelHistoryCache.length) {
+    const empty = document.createElement('div');
+
+    empty.style.cssText = `
+      padding:25px;
+      text-align:center;
+      color:#718096;
+      background:#F7F9FC;
+      border-radius:12px;
+    `;
+
+    empty.textContent = 'ยังไม่มีประวัติการเดินทาง';
+
+    list.appendChild(empty);
+    return;
+  }
+
+  const items = adminTravelHistoryExpanded
+    ? adminTravelHistoryCache
+    : adminTravelHistoryCache.slice(0, 5);
+
+  items.forEach(function(item) {
+
+    const card = document.createElement('div');
+
+    card.style.cssText = `
+      border:1px solid #E2E8F0;
+      border-radius:12px;
+      padding:12px 15px;
+      margin-bottom:10px;
+      background:#FFFFFF;
+    `;
+
+    // แถววันที่และปุ่มรายละเอียด
+    const header = document.createElement('div');
+
+    header.style.cssText = `
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    `;
+
+    const date = document.createElement('strong');
+
+    date.style.cssText = `
+      color:#142B4A;
+      font-size:15px;
+    `;
+
+    date.textContent = formatAdminTravelHistoryDate(
+      item.travelDate
+    );
+
+    const detailButton = document.createElement('button');
+
+    detailButton.type = 'button';
+
+    detailButton.style.cssText = `
+      padding:6px 12px;
+      border:0;
+      border-radius:8px;
+      background:#E8EEF7;
+      color:#142B4A;
+      font-size:12px;
+      cursor:pointer;
+    `;
+
+    const isOpen = !!adminTravelHistoryDetailsOpen[
+      item.assignmentId
+    ];
+
+    detailButton.textContent = isOpen
+      ? 'ซ่อนรายละเอียด'
+      : 'รายละเอียด';
+
+    detailButton.addEventListener('click', function() {
+
+      adminTravelHistoryDetailsOpen[item.assignmentId] =
+        !adminTravelHistoryDetailsOpen[item.assignmentId];
+
+      renderAdminTravelHistory();
+
+    });
+
+    header.appendChild(date);
+    header.appendChild(detailButton);
+    card.appendChild(header);
+
+    // ส่วนรายละเอียด
+    if (isOpen) {
+
+      const detail = document.createElement('div');
+
+      detail.style.cssText = `
+        margin-top:12px;
+        padding-top:12px;
+        border-top:1px solid #E2E8F0;
+        font-size:13px;
+        color:#334155;
+        line-height:1.8;
+      `;
+
+      const fields = [
+        ['วันที่เดินทาง',
+          formatAdminTravelHistoryDate(item.travelDate)],
+
+        ['ประเภทรอบ',
+          item.tripType || '-'],
+
+        ['ชื่อคนขับ',
+          item.driverName || '-'],
+
+        ['ทิศทาง',
+          item.direction || '-'],
+
+        ['จำนวนผู้โดยสาร',
+          `${Number(item.passengerCount) || 0} คน`],
+
+        ['รายชื่อผู้โดยสาร',
+          item.passengerNames || '-']
+      ];
+
+      fields.forEach(function(field) {
+
+        const row = document.createElement('div');
+
+        row.style.cssText = `
+          margin-bottom:5px;
+        `;
+
+        const label = document.createElement('strong');
+        label.textContent = field[0] + ': ';
+
+        const value = document.createElement('span');
+        value.textContent = field[1];
+
+        if (field[0] === 'รายชื่อผู้โดยสาร') {
+          value.style.whiteSpace = 'pre-line';
+        }
+
+        row.appendChild(label);
+        row.appendChild(value);
+
+        detail.appendChild(row);
+
+      });
+
+      card.appendChild(detail);
+    }
+
+    list.appendChild(card);
+
+  });
+}
+
+
 // เปลี่ยนวันที่แล้วโหลดรอบรถใหม่
 document.getElementById('adminAssignmentDate')
   .addEventListener('change', function() {
     loadAdminAssignmentTrips();
   });
-
 
 
     function checkLogin() {
@@ -6807,7 +7106,7 @@ document.getElementById('adminAssignmentDate')
       }
 
       document.getElementById('adminName').textContent =
-  'ผู้ดูแล: ' + result.adminName;
+    'ผู้ดูแล: ' + result.adminName;
     loadAdminDashboardSummary();
     loadAssignmentWarnings();
     loadCapacityAlerts();
@@ -6815,6 +7114,7 @@ document.getElementById('adminAssignmentDate')
     loadVehicleManagementData();
     loadAdminAssignmentManagementData();
     loadTripScheduleManagementData();
+    loadAdminTravelHistory();
     
     document.getElementById('adminBookingSummary').textContent =
     'กรุณาเลือกวันที่เดินทางเพื่อค้นหารายการจอง';
