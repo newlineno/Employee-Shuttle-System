@@ -2290,6 +2290,7 @@ function getDriverDashboardData(token) {
       if (!id) return;
 
       tripMap[id] = {
+        type: 'regular',
         name: String(row[3] || ''),
         direction: String(row[4] || ''),
         start: String(row[5] || ''),
@@ -2307,6 +2308,7 @@ function getDriverDashboardData(token) {
       if (!id) return;
 
       tripMap[id] = {
+        type: 'special',
         name: String(row[2] || ''),
         direction: String(row[3] || ''),
         start: String(row[4] || ''),
@@ -2387,7 +2389,7 @@ assignmentRows.slice(1).forEach(row => {
 
     const tripGroups = {};
 
-    function addTrip(date, tripId, base) {
+    function addTrip(date, tripId, base, type) {
       const key = date + '|' + tripId;
 
       const assignment = assignmentMap[key] || {};
@@ -2403,6 +2405,10 @@ assignmentRows.slice(1).forEach(row => {
       tripGroups[key] = {
         date: date,
         tripId: tripId,
+        type: type || base.type || '',
+        typeName: (type || base.type) === 'regular'
+          ? 'รอบประจำ'
+          : 'รอบพิเศษ',
         tripName: base.name || '',
         direction: base.direction || '',
         start: base.start || '',
@@ -2464,7 +2470,7 @@ assignmentRows.slice(1).forEach(row => {
           driverName: String(row[10] || '').trim()
         };
 
-        addTrip(date, tripId, base);
+        addTrip(date, tripId, base, 'regular');
       });
     }
 
@@ -2497,7 +2503,7 @@ assignmentRows.slice(1).forEach(row => {
 
       // ถ้ามีรอบประจำในวันเดียวกันและรหัสเดียวกัน
       // ให้ข้อมูลรอบพิเศษเป็นข้อมูลล่าสุด
-      addTrip(date, tripId, base);
+      addTrip(date, tripId, base, 'special');
     });
 
     // ==================================
@@ -2518,7 +2524,7 @@ assignmentRows.slice(1).forEach(row => {
       if (!tripGroups[key]) {
         const base = tripMap[tripId] || {};
 
-        addTrip(date, tripId, base);
+        addTrip(date, tripId, base, base.type || '');
       }
 
       const group = tripGroups[key];
@@ -2528,16 +2534,16 @@ assignmentRows.slice(1).forEach(row => {
       group.passengerCount += count;
 
       group.passengers.push({
-  bookingId: String(row[1] || ''),
-  bookingType: String(row[2] || ''),
-  fullName: String(row[3] || ''),
-  phone: String(row[4] || ''),
-  pickup: String(row[8] || ''),
-  dropoff: String(row[9] || ''),
-  passengerCount: count,
-  status: String(row[11] || ''),
-  note: String(row[12] || '')
-});
+        bookingId: String(row[1] || ''),
+        bookingType: String(row[2] || ''),
+        fullName: String(row[3] || ''),
+        phone: String(row[4] || ''),
+        pickup: String(row[8] || ''),
+        dropoff: String(row[9] || ''),
+        passengerCount: count,
+        status: String(row[11] || ''),
+        note: String(row[12] || '')
+      });
     });
 
     // ==================================
@@ -7702,6 +7708,166 @@ function deleteAdminPickupPointPermanent(token, pointId) {
       lock.releaseLock();
     }
 
+  }
+}
+
+
+// ==========================================
+// ADMIN DASHBOARD SUMMARY
+// สรุปข้อมูลสำหรับการ์ดหน้า Admin 4 ใบ
+// ==========================================
+function getAdminDashboardSummary(token) {
+  try {
+    // ตรวจสอบสิทธิ์ผู้ดูแล
+    const admin = checkAdminSession(token);
+
+    if (!admin || !admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const timezone = 'Asia/Vientiane';
+
+    // วันที่ปัจจุบันตามเขตเวลาเวียงจันทน์
+    const today = Utilities.formatDate(
+      new Date(),
+      timezone,
+      'yyyy-MM-dd'
+    );
+
+    const todayWeekday = new Date(today + 'T00:00:00').getDay();
+
+    // ------------------------------------------
+    // 1. นับการจองและผู้โดยสารของวันนี้
+    // ------------------------------------------
+    const bookingSheet = ss.getSheetByName('ข้อมูลการจอง');
+
+    if (!bookingSheet) {
+      throw new Error('ไม่พบชีตข้อมูลการจอง');
+    }
+
+    let bookings = 0;
+    let passengers = 0;
+
+    const bookingLastRow = bookingSheet.getLastRow();
+
+    if (bookingLastRow >= 2) {
+      const bookingRows = bookingSheet.getRange(
+        2, 1, bookingLastRow - 1, 14
+      ).getValues();
+
+      bookingRows.forEach(function(row) {
+        let travelDate = '';
+
+        if (row[5] instanceof Date) {
+          travelDate = Utilities.formatDate(
+            row[5],
+            timezone,
+            'yyyy-MM-dd'
+          );
+        } else {
+          travelDate = String(row[5] || '').trim();
+        }
+
+        const status = String(row[11] || '').trim();
+
+        if (
+          travelDate === today &&
+          status !== 'ยกเลิก'
+        ) {
+          bookings++;
+          passengers += Number(row[10]) || 0;
+        }
+      });
+    }
+
+    // ------------------------------------------
+    // 2. นับรอบรถที่เปิดใช้งานในวันนี้
+    // ------------------------------------------
+    const regularSheet = ss.getSheetByName('รอบเดินรถ');
+    const specialSheet = ss.getSheetByName('รอบพิเศษ');
+
+    if (!regularSheet || !specialSheet) {
+      throw new Error('ไม่พบชีตรอบเดินรถหรือรอบพิเศษ');
+    }
+
+    let trips = 0;
+
+    const regularLastRow = regularSheet.getLastRow();
+
+    if (regularLastRow >= 2) {
+      const regularRows = regularSheet.getRange(
+        2, 1, regularLastRow - 1, 13
+      ).getValues();
+
+      regularRows.forEach(function(row) {
+        if (
+          Number(row[1]) === todayWeekday &&
+          String(row[11] || '').trim() === 'เปิดใช้งาน' &&
+          String(row[0] || '').trim() !== ''
+        ) {
+          trips++;
+        }
+      });
+    }
+
+    const specialLastRow = specialSheet.getLastRow();
+
+    if (specialLastRow >= 2) {
+      const specialRows = specialSheet.getRange(
+        2, 1, specialLastRow - 1, 12
+      ).getValues();
+
+      specialRows.forEach(function(row) {
+        let travelDate = '';
+
+        if (row[1] instanceof Date) {
+          travelDate = Utilities.formatDate(
+            row[1],
+            timezone,
+            'yyyy-MM-dd'
+          );
+        } else {
+          travelDate = String(row[1] || '').trim();
+        }
+
+        if (
+          travelDate === today &&
+          String(row[10] || '').trim() === 'เปิดใช้งาน' &&
+          String(row[0] || '').trim() !== ''
+        ) {
+          trips++;
+        }
+      });
+    }
+
+    // ------------------------------------------
+    // 3. นับรอบที่ต้องตรวจสอบภายใน 30 วัน
+    // ------------------------------------------
+    const warningResult = getUnassignedTripWarnings(token);
+
+    if (!warningResult || !warningResult.success) {
+      throw new Error(
+        warningResult
+          ? warningResult.message
+          : 'ไม่สามารถโหลดข้อมูลรอบที่ต้องตรวจสอบได้'
+      );
+    }
+
+    return {
+      success: true,
+      date: today,
+      bookings: bookings,
+      passengers: passengers,
+      trips: trips,
+      warnings: Number(warningResult.count) || 0
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
   }
 }
 
