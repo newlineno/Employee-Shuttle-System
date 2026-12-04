@@ -4315,6 +4315,83 @@
       }
     }
 
+  /* ADMIN SUMMARY CARDS */
+    .admin-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: 16px 0 22px;
+    }
+
+    .admin-summary-card {
+      position: relative;
+      min-width: 0;
+      padding: 17px 18px;
+      background: #fff;
+      border: 1px solid #E1E8F0;
+      border-radius: 15px;
+      box-shadow: 0 4px 14px rgba(20, 43, 74, .05);
+    }
+
+    .admin-summary-icon {
+      font-size: 22px;
+      margin-bottom: 12px;
+    }
+
+    .admin-summary-label {
+      color: #718096;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .admin-summary-value {
+      margin-top: 5px;
+      color: #142B4A;
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .admin-summary-unit {
+      margin-top: 4px;
+      color: #8291A3;
+      font-size: 12px;
+    }
+
+    .admin-summary-warning {
+      background: #FFFBF2;
+      border-color: #F1D59B;
+    }
+
+    .admin-summary-warning .admin-summary-value {
+      color: #C27A16;
+    }
+
+    @media (max-width: 900px) {
+      .admin-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 420px) {
+      .admin-summary-grid {
+        gap: 9px;
+      }
+
+      .admin-summary-card {
+        padding: 13px;
+        border-radius: 12px;
+      }
+
+      .admin-summary-value {
+        font-size: 26px;
+      }
+
+      .admin-summary-label {
+        font-size: 12px;
+      }
+    }
 
   </style>
 
@@ -4346,7 +4423,7 @@
       <div class="admin-hero-icon">
         🛡️
       </div>
-  </section>า
+  </section>
 
     <nav class="admin-quick-nav" id="adminQuickNav"
      aria-label="เมนูทางลัดแอดมิน">
@@ -4363,6 +4440,41 @@
       <button type="button" data-target="adminPickupPointSection">📍 จุดขึ้น-ลง</button>
 
     </nav>
+
+
+    <!-- ADMIN DASHBOARD SUMMARY CARDS -->
+    <section class="admin-summary-grid" id="adminSummaryGrid">
+
+      <div class="admin-summary-card">
+        <div class="admin-summary-icon">📋</div>
+        <div class="admin-summary-label">การจองวันนี้</div>
+        <div class="admin-summary-value" id="adminStatBookings">—</div>
+        <div class="admin-summary-unit">รายการ</div>
+      </div>
+
+      <div class="admin-summary-card">
+        <div class="admin-summary-icon">👥</div>
+        <div class="admin-summary-label">ผู้โดยสารวันนี้</div>
+        <div class="admin-summary-value" id="adminStatPassengers">—</div>
+        <div class="admin-summary-unit">คน</div>
+      </div>
+
+      <div class="admin-summary-card">
+        <div class="admin-summary-icon">🗓️</div>
+        <div class="admin-summary-label">รอบรถวันนี้</div>
+        <div class="admin-summary-value" id="adminStatTrips">—</div>
+        <div class="admin-summary-unit">รอบ</div>
+      </div>
+
+      <div class="admin-summary-card admin-summary-warning">
+        <div class="admin-summary-icon">⚠️</div>
+        <div class="admin-summary-label">รอบที่ต้องตรวจสอบ</div>
+        <div class="admin-summary-value" id="adminStatWarnings">—</div>
+        <div class="admin-summary-unit">รายการใน 30 วัน</div>
+      </div>
+
+    </section>
+
 
     <section class="welcome" id="announcementManagementSection">
   <h2>📢 จัดการประกาศข่าวสาร</h2>
@@ -6618,7 +6730,7 @@ document.getElementById('adminAssignmentDate')
 
       document.getElementById('adminName').textContent =
   'ผู้ดูแล: ' + result.adminName;
-
+    loadAdminDashboardSummary();
     loadAssignmentWarnings();
     loadCapacityAlerts();
     loadDriverManagementData();
@@ -6639,6 +6751,80 @@ document.getElementById('adminAssignmentDate')
     })
     .checkAdminSession(token);
 }
+
+// โหลดข้อมูลสรุปหน้า Admin Dashboard
+function loadAdminDashboardSummary() {
+
+  const bookingsEl = document.getElementById('adminStatBookings');
+  const passengersEl = document.getElementById('adminStatPassengers');
+  const tripsEl = document.getElementById('adminStatTrips');
+  const warningsEl = document.getElementById('adminStatWarnings');
+
+  const elements = [
+    bookingsEl,
+    passengersEl,
+    tripsEl,
+    warningsEl
+  ];
+
+  elements.forEach(function(el) {
+    if (el) el.textContent = '...';
+  });
+
+  google.script.run
+
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        elements.forEach(function(el) {
+          if (el) el.textContent = '—';
+        });
+
+        console.error(
+          'โหลด Dashboard ไม่สำเร็จ:',
+          result ? result.message : 'ไม่พบข้อมูล'
+        );
+        return;
+      }
+
+      if (bookingsEl) {
+        bookingsEl.textContent =
+          Number(result.bookings || 0).toLocaleString('th-TH');
+      }
+
+      if (passengersEl) {
+        passengersEl.textContent =
+          Number(result.passengers || 0).toLocaleString('th-TH');
+      }
+
+      if (tripsEl) {
+        tripsEl.textContent =
+          Number(result.trips || 0).toLocaleString('th-TH');
+      }
+
+      if (warningsEl) {
+        warningsEl.textContent =
+          Number(result.warnings || 0).toLocaleString('th-TH');
+      }
+
+    })
+
+    .withFailureHandler(function(error) {
+
+      elements.forEach(function(el) {
+        if (el) el.textContent = '—';
+      });
+
+      console.error(
+        'เกิดข้อผิดพลาดในการโหลด Dashboard:',
+        error ? error.message : error
+      );
+
+    })
+
+    .getAdminDashboardSummary(token);
+}
+
 let assignmentWarningsExpanded = false;
 let assignmentWarningsData = [];
 
