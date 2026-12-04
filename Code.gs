@@ -2051,11 +2051,11 @@ function saveSubAdminPermissions(
 // โหลดลำดับพื้นที่สำหรับหน้าแอดมิน
 function getAdminRouteSettings(token) {
   try {
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์ดูการตั้งค่าเส้นทาง
+    const admin = requireAdminPermission_(
+      token,
+      'route.view'
+    );
 
     const sheet = SpreadsheetApp
       .getActiveSpreadsheet()
@@ -2128,11 +2128,11 @@ function saveAdminRouteSettings(token, data) {
   try {
     lock.waitLock(10000);
 
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์แก้ไขการตั้งค่าเส้นทาง
+    const admin = requireAdminPermission_(
+      token,
+      'route.manage'
+    );
 
     data = data || {};
 
@@ -2950,11 +2950,11 @@ function upsertOverCapacityAlert_(
 }
 function getAdminAlerts(token) {
   try {
-    const session = checkAdminSession(token);
-
-    if (!session.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์ดูการแจ้งเตือน
+    const session = requireAdminPermission_(
+      token,
+      'alerts.view'
+    );
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName('การแจ้งเตือน');
@@ -3512,12 +3512,11 @@ function createDriverAccount(token, data) {
   try {
     lock.waitLock(10000);
 
-    // ตรวจสอบสิทธิ์ผู้ดูแล
-    const admin = checkAdminSession(token);
-
-    if (!admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์เพิ่มและแก้ไขบัญชีคนขับ
+    const admin = requireAdminPermission_(
+      token,
+      'driver.manage'
+    );
 
     const username = String(data.username || '').trim();
     const password = String(data.password || '');
@@ -3775,12 +3774,11 @@ function deleteDriverAccount(token, username) {
   try {
     lock.waitLock(10000);
 
-    // ตรวจสอบสิทธิ์แอดมิน
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('ไม่มีสิทธิ์ลบบัญชี กรุณาเข้าสู่ระบบใหม่');
-    }
+    // ตรวจสอบสิทธิ์ลบบัญชีคนขับ
+    const admin = requireAdminPermission_(
+      token,
+      'driver.delete'
+    );
 
     username = String(username || '').trim();
 
@@ -3858,11 +3856,11 @@ function getWebAppUrl() {
 // โหลดรายการรถทั้งหมด
 function getVehicleManagementData(token) {
   try {
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('ไม่มีสิทธิ์เข้าถึง กรุณาเข้าสู่ระบบใหม่');
-    }
+    // ตรวจสอบสิทธิ์ดูข้อมูลรถ
+    const admin = requireAdminPermission_(
+      token,
+      'vehicle.view'
+    );
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName('ข้อมูลรถ');
@@ -3898,11 +3896,11 @@ function getVehicleManagementData(token) {
 // เพิ่มรถใหม่
 function createVehicle(token, data) {
   try {
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('ไม่มีสิทธิ์เข้าถึง กรุณาเข้าสู่ระบบใหม่');
-    }
+    // ตรวจสอบสิทธิ์เพิ่มและแก้ไขข้อมูลรถ
+    const admin = requireAdminPermission_(
+      token,
+      'vehicle.manage'
+    );
 
     if (!data) {
       throw new Error('ไม่พบข้อมูลรถ');
@@ -3981,12 +3979,11 @@ function deleteVehicle(token, vehicleId) {
   try {
     lock.waitLock(10000);
 
-    // ตรวจสอบสิทธิ์แอดมิน
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('ไม่มีสิทธิ์ลบข้อมูลรถ กรุณาเข้าสู่ระบบใหม่');
-    }
+    // ตรวจสอบสิทธิ์ลบข้อมูลรถ
+    const admin = requireAdminPermission_(
+      token,
+      'vehicle.delete'
+    );
 
     vehicleId = String(vehicleId || '').trim();
 
@@ -4450,13 +4447,20 @@ function deleteOldBookingsManually(token, travelDate, tripId) {
   try {
     lock.waitLock(30000);
 
-    // ตรวจสอบสิทธิ์ผู้ใช้งาน
-    const admin = checkAdminSession(token);
+    // ตรวจสอบสิทธิ์แอดมินหรือคนขับรถ
+    const admin = checkAdminIdentity_(token);
+
     const driver = admin.success
       ? null
       : checkDriverSession(token);
 
-    if (!admin.success && (!driver || !driver.success)) {
+    // แอดมินต้องมีสิทธิ์ลบข้อมูลประวัติการจอง
+    if (admin.success) {
+      requireAdminPermission_(
+        token,
+        'bookingArchive.delete'
+      );
+    } else if (!driver || !driver.success) {
       throw new Error('หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
     }
 
@@ -6224,23 +6228,24 @@ function saveTripSchedule(token, data) {
     lock.waitLock(10000);
 
     // ==========================================
-    // 1. ตรวจสอบสิทธิ์แอดมินหรือคนขับ
+    // 1. ตรวจสอบสิทธิ์ Super Admin / Sub Admin / คนขับ
     // ==========================================
-    const admin = checkAdminSession(token);
-    const isAdmin = !!(admin && admin.success);
+    const adminIdentity = checkAdminIdentity_(token);
+    const isAdmin = !!(adminIdentity && adminIdentity.success);
 
     const driver = isAdmin
-    ? null
-    : checkDriverSession(token);
+      ? null
+      : checkDriverSession(token);
 
     const isDriver = !!(driver && driver.success);
 
-    if (!isAdmin && !isDriver) {
+    if (isAdmin) {
+      requireAdminPermission_(
+        token,
+        'trip.manage'
+      );
+    } else if (!isDriver) {
       throw new Error('กรุณาเข้าสู่ระบบก่อนจัดการรอบรถ');
-    }
-
-    if (!data || typeof data !== 'object') {
-      throw new Error('ไม่พบข้อมูลรอบรถ');
     }
 
     // ==========================================
@@ -6621,16 +6626,22 @@ function saveTripSchedule(token, data) {
 
 function getTripScheduleManagementData(token) {
   try {
-    // ตรวจสอบสิทธิ์แอดมินหรือคนขับ
-    const admin = checkAdminSession(token);
-    const driver = admin && admin.success
+    // ตรวจสอบสิทธิ์ Super Admin / Sub Admin
+    const adminIdentity = checkAdminIdentity_(token);
+
+    const hasTripPermission = adminIdentity.success && (
+      checkAdminPermission_(token, 'trip.view').success ||
+      checkAdminPermission_(token, 'booking.view').success
+    );
+
+    // หากไม่ใช่บัญชีแอดมิน ให้ตรวจสอบว่าเป็นคนขับรถหรือไม่
+    const driver = adminIdentity.success
       ? null
       : checkDriverSession(token);
 
-    if (!(admin && admin.success) && !(driver && driver.success)) {
-      throw new Error('กรุณาเข้าสู่ระบบก่อนดูข้อมูลรอบรถ');
+    if (!hasTripPermission && !(driver && driver.success)) {
+      throw new Error('ไม่มีสิทธิ์ดูข้อมูลรอบรถ');
     }
-
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const timezone = 'Asia/Vientiane';
 
@@ -6783,13 +6794,11 @@ function getTripScheduleManagementData(token) {
 
 function getAdminBookingManagementData(token, filters) {
   try {
-    // ตรวจสอบสิทธิ์แอดมิน
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
-    }
-
+    // ตรวจสอบสิทธิ์ดูข้อมูลการจอง
+    const admin = requireAdminPermission_(
+      token,
+      'booking.view'
+    );
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName('ข้อมูลการจอง');
 
@@ -6988,12 +6997,11 @@ function deleteAdminBooking(token, bookingId) {
   try {
     lock.waitLock(30000);
 
-    // 1. ตรวจสอบสิทธิ์แอดมิน
-    const admin = checkAdminSession(token);
-
-    if (!admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // 1. ตรวจสอบสิทธิ์การลบข้อมูลการจอง
+    const admin = requireAdminPermission_(
+      token,
+      'booking.delete'
+    );
 
     const id = String(bookingId || '').trim();
 
@@ -7280,9 +7288,9 @@ function deleteTripSchedule(token, type, tripId) {
   try {
     lock.waitLock(30000);
 
-    // 1. ตรวจสอบสิทธิ์ผู้ใช้งาน
-    const admin = checkAdminSession(token);
-    const isAdmin = !!(admin && admin.success);
+    // 1. ตรวจสอบสิทธิ์ Super Admin / Sub Admin / คนขับ
+    const adminIdentity = checkAdminIdentity_(token);
+    const isAdmin = !!(adminIdentity && adminIdentity.success);
 
     const driver = isAdmin
       ? null
@@ -7290,7 +7298,12 @@ function deleteTripSchedule(token, type, tripId) {
 
     const isDriver = !!(driver && driver.success);
 
-    if (!isAdmin && !isDriver) {
+    if (isAdmin) {
+      requireAdminPermission_(
+        token,
+        'trip.delete'
+      );
+    } else if (!isDriver) {
       throw new Error('กรุณาเข้าสู่ระบบก่อนลบรอบรถ');
     }
 
@@ -7422,12 +7435,11 @@ function deleteTripSchedule(token, type, tripId) {
 // ดึงข้อมูลทั้งหมดสำหรับหน้าแอดมิน
 function getAdminAssignmentManagementData(token) {
   try {
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
-
+    // ตรวจสอบสิทธิ์ดูข้อมูลการมอบหมายรถ
+    const admin = requireAdminPermission_(
+      token,
+      'assignment.view'
+    );
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const timezone = 'Asia/Vientiane';
 
@@ -7521,12 +7533,11 @@ function getAdminAssignmentManagementData(token) {
 
 function getAdminTravelHistory(token) {
   try {
-    // ตรวจสอบสิทธิ์ผู้ดูแล
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์ดูประวัติการเดินทาง
+    const admin = requireAdminPermission_(
+      token,
+      'history.view'
+    );
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName('ประวัติการเดินทาง');
@@ -7635,11 +7646,11 @@ function saveOrUpdateAdminAssignment_(token, data, isUpdate) {
   try {
     lock.waitLock(30000);
 
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์เพิ่มและแก้ไขการมอบหมายรถ
+    const admin = requireAdminPermission_(
+      token,
+      'assignment.manage'
+    );
 
     if (!data) {
       throw new Error('ไม่พบข้อมูลการมอบหมายรถ');
@@ -7903,11 +7914,11 @@ function deleteAdminAssignment(token, assignmentId) {
   try {
     lock.waitLock(30000);
 
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์ลบรายการมอบหมายรถ
+    const admin = requireAdminPermission_(
+      token,
+      'assignment.delete'
+    );
 
     const id = String(assignmentId || '').trim();
 
@@ -8067,15 +8078,22 @@ function saveAnnouncement(token, message) {
     let authorType = '';
     let ownerId = '';
 
-    // ตรวจสอบว่าเป็นแอดมินหรือไม่
-    const admin = checkAdminSession(token);
+    // ตรวจสอบว่าเป็น Super Admin หรือ Sub Admin
+    const adminIdentity = checkAdminIdentity_(token);
 
-    if (admin && admin.success) {
+    if (adminIdentity && adminIdentity.success) {
+
+      // ตรวจสอบสิทธิ์เพิ่มและแก้ไขประกาศ
+      const admin = requireAdminPermission_(
+        token,
+        'announcement.manage'
+      );
+
       author = admin.adminName;
       authorType = 'แอดมิน';
       ownerId = 'ADMIN';
 
-    } else {
+   } else {
       // ตรวจสอบว่าเป็นคนขับหรือไม่
       const driver = checkDriverSession(token);
 
@@ -8162,9 +8180,19 @@ function clearAnnouncement(token) {
   try {
     lock.waitLock(10000);
 
-    // ตรวจสอบสิทธิ์
-    const admin = checkAdminSession(token);
-    const isAdmin = admin && admin.success;
+    // ตรวจสอบสิทธิ์ Super Admin / Sub Admin
+    const adminIdentity = checkAdminIdentity_(token);
+
+    let isAdmin = false;
+
+    if (adminIdentity && adminIdentity.success) {
+      requireAdminPermission_(
+        token,
+        'announcement.delete'
+      );
+
+      isAdmin = true;
+    }
 
     let ownerId = '';
 
@@ -8250,10 +8278,19 @@ function deleteAnnouncement(token, announcementId) {
       throw new Error('ไม่พบรหัสประกาศที่ต้องการลบ');
     }
 
-    // ตรวจสอบสิทธิ์
-    const admin = checkAdminSession(token);
-    let isAdmin = admin && admin.success;
+    // ตรวจสอบสิทธิ์ Super Admin / Sub Admin
+    const adminIdentity = checkAdminIdentity_(token);
+    let isAdmin = false;
     let ownerId = '';
+
+    if (adminIdentity && adminIdentity.success) {
+      requireAdminPermission_(
+        token,
+        'announcement.delete'
+      );
+
+      isAdmin = true;
+    }
 
     if (!isAdmin) {
       const driver = checkDriverSession(token);
@@ -8630,15 +8667,20 @@ function testWeeklyTripCalendar() {
 
 function saveBookingBanner(token, base64Data, mimeType, fileName) {
 
-  const admin = checkAdminSession(token);
+  // ตรวจสอบสิทธิ์เพิ่มและแก้ไข Banner
+    let admin;
 
-  if (!admin || !admin.success) {
-    return {
-      success: false,
-      message: 'ไม่มีสิทธิ์จัดการ Banner'
-    };
-  }
-
+    try {
+      admin = requireAdminPermission_(
+        token,
+        'banner.manage'
+      );
+    } catch (error) {
+      return {
+        success: false,
+        message: error.message
+      };
+    }
   try {
 
     const allowedTypes = [
@@ -8783,14 +8825,18 @@ function testGetBookingBanner() {
 // ลบ Banner ที่กำลังแสดง
 function deleteBookingBanner(token) {
 
-  const admin = checkAdminSession(token);
-
-  if (!admin || !admin.success) {
-    return {
-      success: false,
-      message: 'ไม่มีสิทธิ์จัดการ Banner'
-    };
-  }
+  // ตรวจสอบสิทธิ์ลบ Banner
+    try {
+      requireAdminPermission_(
+        token,
+        'banner.delete'
+      );
+    } catch (error) {
+      return {
+        success: false,
+        message: error.message
+      };
+    }
 
   try {
 
@@ -8836,11 +8882,11 @@ function testBannerDrivePermission() {
 // โหลดรายการจุดขึ้น-ลงทั้งหมดสำหรับแอดมิน
 function getAdminPickupPoints(token) {
   try {
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์ดูข้อมูลจุดขึ้น-ลง
+    const admin = requireAdminPermission_(
+      token,
+      'pickup.view'
+    );
 
     const sheet = SpreadsheetApp.getActiveSpreadsheet()
       .getSheetByName('จุดขึ้น-ลง');
@@ -8947,11 +8993,11 @@ function getBookingPickupPoints() {
 // ไม่ต้องกำหนดทิศทางในหน้าจัดการอีกต่อไป
 function saveAdminPickupPoint(token, data) {
   try {
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์เพิ่มและแก้ไขจุดขึ้น-ลง
+    const admin = requireAdminPermission_(
+      token,
+      'pickup.manage'
+    );
 
     data = data || {};
 
@@ -9084,11 +9130,11 @@ function saveAdminPickupPoint(token, data) {
 // ไม่ลบแถวจริง เพื่อรักษาข้อมูลการจองย้อนหลัง
 function deleteAdminPickupPoint(token, pointId) {
   try {
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์ลบจุดขึ้น-ลง
+    const admin = requireAdminPermission_(
+      token,
+      'pickup.delete'
+    );
 
     pointId = String(pointId || '').trim();
 
@@ -9150,12 +9196,11 @@ function deleteAdminPickupPointPermanent(token, pointId) {
 
     lock.waitLock(10000);
 
-    // ตรวจสอบสิทธิ์แอดมิน
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('ไม่มีสิทธิ์ลบจุดขึ้น-ลง');
-    }
+    // ตรวจสอบสิทธิ์ลบจุดขึ้น-ลง
+    const admin = requireAdminPermission_(
+      token,
+      'pickup.delete'
+    );
 
     pointId = String(pointId || '').trim();
 
@@ -9221,12 +9266,11 @@ function deleteAdminPickupPointPermanent(token, pointId) {
 // ==========================================
 function getAdminDashboardSummary(token) {
   try {
-    // ตรวจสอบสิทธิ์ผู้ดูแล
-    const admin = checkAdminSession(token);
-
-    if (!admin || !admin.success) {
-      throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-    }
+    // ตรวจสอบสิทธิ์ดูแดชบอร์ด
+    const admin = requireAdminPermission_(
+      token,
+      'dashboard.view'
+    );
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const timezone = 'Asia/Vientiane';
