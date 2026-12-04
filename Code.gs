@@ -1210,6 +1210,68 @@ function getAdminAccountRecord_(username) {
 }
 
 
+// ตรวจสอบข้อมูลบัญชีและสิทธิ์สำหรับหน้าเว็บผู้ดูแล
+function getAdminSessionInfo(token) {
+  try {
+    const admin = checkAdminIdentity_(token);
+
+    if (!admin.success) {
+      return {
+        success: false,
+        message: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่'
+      };
+    }
+
+    const isSuperAdmin = admin.role === 'SUPER_ADMIN';
+    const permissions = {};
+
+    if (isSuperAdmin) {
+      permissions['*'] = true;
+    } else {
+      const sheet = SpreadsheetApp
+        .getActiveSpreadsheet()
+        .getSheetByName('สิทธิ์ผู้ดูแล');
+
+      if (sheet && sheet.getLastRow() >= 2) {
+        const rows = sheet.getRange(
+          2, 1, sheet.getLastRow() - 1, 5
+        ).getValues();
+
+        rows.forEach(function(row) {
+          if (
+            String(row[0]).trim() === admin.accountId &&
+            (
+              row[2] === true ||
+              String(row[2]).trim().toUpperCase() === 'TRUE' ||
+              String(row[2]).trim() === 'อนุญาต'
+            )
+          ) {
+            permissions[String(row[1]).trim()] = true;
+          }
+        });
+      }
+    }
+
+    return {
+      success: true,
+      username: admin.username,
+      adminName: admin.adminName,
+      role: admin.role,
+      accountId: admin.accountId,
+      profileImageId: admin.profileImageId,
+      isSuperAdmin: isSuperAdmin,
+      permissions: permissions
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
+
+
 // ตรวจสอบตัวตนของผู้ดูแลทุกระดับ
 // ใช้สำหรับระบบใหม่เท่านั้นในขั้นนี้
 function checkAdminIdentity_(token) {
@@ -1264,6 +1326,425 @@ function checkAdminIdentity_(token) {
 // ตรวจสอบสิทธิ์รายเมนู / รายคำสั่ง
 // Super Admin ผ่านทุกสิทธิ์
 // Sub Admin ที่ไม่มีข้อมูลสิทธิ์จะถูกปฏิเสธ
+
+
+// โหลดข้อมูลโปรไฟล์ของบัญชี Sub Admin ที่เข้าสู่ระบบ
+function getMySubAdminProfile(token) {
+  try {
+    const admin = checkAdminIdentity_(token);
+
+    if (!admin.success) {
+      throw new Error('กรุณาเข้าสู่ระบบใหม่');
+    }
+
+    if (admin.role !== 'SUB_ADMIN') {
+      throw new Error('ฟังก์ชันนี้สำหรับบัญชี Sub Admin เท่านั้น');
+    }
+
+    return {
+      success: true,
+      profile: {
+        accountId: admin.accountId,
+        username: admin.username,
+        adminName: admin.adminName,
+        role: admin.role,
+        profileImageId: admin.profileImageId || ''
+      }
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
+
+
+// Sub Admin แก้ไขชื่อผู้ใช้และชื่อโปรไฟล์ของตัวเอง
+function updateMySubAdminProfile(token, data) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const actor = checkAdminIdentity_(token);
+
+    if (!actor.success || actor.role !== 'SUB_ADMIN') {
+      throw new Error('เฉพาะ Sub Admin ที่เข้าสู่ระบบเท่านั้น');
+    }
+
+    data = data || {};
+
+    const username = String(data.username || '')
+      .trim()
+      .toLowerCase();
+
+    const adminName = String(data.adminName || '').trim();
+
+    if (!/^[a-zA-Z0-9_]{4,30}$/.test(username)) {
+      throw new Error('ชื่อผู้ใช้ต้องมี 4-30 ตัว ใช้ภาษาอังกฤษ ตัวเลข หรือ _');
+    }
+
+    if (!adminName || adminName.length > 100) {
+      throw new Error('กรุณากรอกชื่อโปรไฟล์ให้ถูกต้อง');
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      throw new Error('ไม่พบข้อมูลบัญชีผู้ดูแล');
+    }
+
+    const rows = sheet.getRange(
+      2, 1, sheet.getLastRow() - 1, 10
+    ).getValues();
+
+    const index = rows.findIndex(row =>
+      String(row[8] || '').trim() === actor.accountId &&
+      String(row[4] || '').trim() === 'SUB_ADMIN'
+    );
+
+    if (index === -1) {
+      throw new Error('ไม่พบบัญชีของคุณในระบบ');
+    }
+
+    const duplicate = rows.some(row =>
+      String(row[8] || '').trim() !== actor.accountId &&
+      String(row[0] || '').trim().toLowerCase() === username
+    );
+
+    if (duplicate) {
+      throw new Error('ชื่อผู้ใช้นี้ถูกใช้แล้ว กรุณาเลือกชื่ออื่น');
+    }
+
+    const rowNumber = index + 2;
+    const oldUsername = actor.username;
+    const oldAdminName = actor.adminName;
+
+    sheet.getRange(rowNumber, 1).setValue(username);
+    sheet.getRange(rowNumber, 2).setValue(adminName);
+
+    // อัปเดต Session เพื่อให้ใช้ชื่อผู้ใช้ใหม่ต่อได้
+    const cache = CacheService.getScriptCache();
+    const cacheKey = 'ADMIN_SESSION_' + token;
+    const sessionText = cache.get(cacheKey);
+
+    if (!sessionText) {
+      throw new Error('Session หมดอายุ กรุณาเข้าสู่ระบบใหม่');
+    }
+
+    const session = JSON.parse(sessionText);
+    session.username = username;
+    session.adminName = adminName;
+
+    cache.put(
+      cacheKey,
+      JSON.stringify(session),
+      21600
+    );
+
+    logAdminSecurityEvent_(
+      actor,
+      'UPDATE_MY_SUB_ADMIN_PROFILE',
+      {
+        accountId: actor.accountId,
+        username: username
+      },
+      'แก้ไขโปรไฟล์จาก ' + oldUsername +
+      ' เป็น ' + username +
+      ' และชื่อจาก ' + oldAdminName +
+      ' เป็น ' + adminName
+    );
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'บันทึกโปรไฟล์เรียบร้อยแล้ว',
+      profile: {
+        accountId: actor.accountId,
+        username: username,
+        adminName: adminName
+      }
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// Sub Admin เปลี่ยนรหัสผ่านของตัวเอง
+function changeMySubAdminPassword(token, currentPassword, newPassword) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const actor = checkAdminIdentity_(token);
+
+    if (!actor.success || actor.role !== 'SUB_ADMIN') {
+      throw new Error('เฉพาะ Sub Admin ที่เข้าสู่ระบบเท่านั้น');
+    }
+
+    currentPassword = String(currentPassword || '');
+    newPassword = String(newPassword || '');
+
+    if (!currentPassword) {
+      throw new Error('กรุณากรอกรหัสผ่านปัจจุบัน');
+    }
+
+    if (newPassword.length < 12 || newPassword.length > 128) {
+      throw new Error('รหัสผ่านใหม่ต้องมีความยาว 12-128 ตัวอักษร');
+    }
+
+    if (currentPassword === newPassword) {
+      throw new Error('รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม');
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      throw new Error('ไม่พบข้อมูลบัญชีผู้ดูแล');
+    }
+
+    const rows = sheet.getRange(
+      2, 1, sheet.getLastRow() - 1, 10
+    ).getValues();
+
+    const index = rows.findIndex(row =>
+      String(row[8] || '').trim() === actor.accountId &&
+      String(row[4] || '').trim() === 'SUB_ADMIN'
+    );
+
+    if (index === -1) {
+      throw new Error('ไม่พบบัญชีของคุณในระบบ');
+    }
+
+    const row = rows[index];
+
+    const props = PropertiesService.getScriptProperties();
+    const pepper = props.getProperty('ADMIN_PASSWORD_PEPPER');
+
+    if (!pepper) {
+      throw new Error('ระบบตรวจสอบรหัสผ่านยังไม่พร้อม');
+    }
+
+    const oldSalt = String(row[2] || '');
+    const savedHash = String(row[3] || '');
+
+    const enteredHash = hashAdminPassword_(
+      currentPassword,
+      oldSalt,
+      pepper
+    );
+
+    if (enteredHash !== savedHash) {
+      throw new Error('รหัสผ่านปัจจุบันไม่ถูกต้อง');
+    }
+
+    const newSalt = Utilities.getUuid();
+
+    const newHash = hashAdminPassword_(
+      newPassword,
+      newSalt,
+      pepper
+    );
+
+    const rowNumber = index + 2;
+
+    sheet.getRange(rowNumber, 3).setValue(newSalt);
+    sheet.getRange(rowNumber, 4).setValue(newHash);
+
+    logAdminSecurityEvent_(
+      actor,
+      'CHANGE_MY_SUB_ADMIN_PASSWORD',
+      {
+        accountId: actor.accountId,
+        username: actor.username
+      },
+      'Sub Admin เปลี่ยนรหัสผ่านของตนเอง'
+    );
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// อัปโหลดรูปโปรไฟล์ของ Sub Admin
+function uploadMySubAdminProfileImage(token, base64Data, mimeType) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const actor = checkAdminIdentity_(token);
+
+    if (!actor.success || actor.role !== 'SUB_ADMIN') {
+      throw new Error('เฉพาะ Sub Admin ที่เข้าสู่ระบบเท่านั้น');
+    }
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
+
+    if (!allowedTypes.includes(mimeType)) {
+      throw new Error('รองรับเฉพาะ JPG, PNG และ WebP');
+    }
+
+    const encoded = String(base64Data || '')
+      .replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+
+    if (!encoded) {
+      throw new Error('ไม่พบข้อมูลรูปภาพ');
+    }
+
+    const bytes = Utilities.base64Decode(encoded);
+
+    if (bytes.length === 0 || bytes.length > 4 * 1024 * 1024) {
+      throw new Error('รูปภาพต้องมีขนาดมากกว่า 0 และไม่เกิน 4 MB');
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      throw new Error('ไม่พบข้อมูลบัญชีผู้ดูแล');
+    }
+
+    const rows = sheet.getRange(
+      2, 1, sheet.getLastRow() - 1, 10
+    ).getValues();
+
+    const index = rows.findIndex(row =>
+      String(row[8] || '').trim() === actor.accountId &&
+      String(row[4] || '').trim() === 'SUB_ADMIN'
+    );
+
+    if (index === -1) {
+      throw new Error('ไม่พบบัญชีของคุณในระบบ');
+    }
+
+    const oldFileId = String(rows[index][9] || '');
+
+    const properties = PropertiesService.getScriptProperties();
+
+    let folderId = properties.getProperty('ADMIN_PROFILE_FOLDER_ID');
+    let folder = null;
+
+    if (folderId) {
+      try {
+        folder = DriveApp.getFolderById(folderId);
+      } catch (error) {
+        folder = null;
+      }
+    }
+
+    if (!folder) {
+      folder = DriveApp.createFolder('Employee Shuttle Admin Profiles');
+      properties.setProperty(
+        'ADMIN_PROFILE_FOLDER_ID',
+        folder.getId()
+      );
+    }
+
+    const extension = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp'
+    }[mimeType];
+
+    const blob = Utilities.newBlob(
+      bytes,
+      mimeType,
+      actor.accountId + '.' + extension
+    );
+
+    const newFile = folder.createFile(blob);
+
+    newFile.setSharing(
+      DriveApp.Access.ANYONE_WITH_LINK,
+      DriveApp.Permission.VIEW
+    );
+
+    // บันทึก File ID ในคอลัมน์ J
+    sheet.getRange(index + 2, 10).setValue(newFile.getId());
+
+    // ลบรูปเดิมหลังจากบันทึกรูปใหม่สำเร็จ
+    if (oldFileId && oldFileId !== newFile.getId()) {
+      try {
+        DriveApp.getFileById(oldFileId).setTrashed(true);
+      } catch (error) {
+        // ไม่ให้การลบรูปเดิมกระทบการอัปโหลดรูปใหม่
+      }
+    }
+
+    logAdminSecurityEvent_(
+      actor,
+      'UPDATE_MY_SUB_ADMIN_PROFILE_IMAGE',
+      {
+        accountId: actor.accountId,
+        username: actor.username
+      },
+      'เปลี่ยนรูปโปรไฟล์บัญชี Sub Admin'
+    );
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'เปลี่ยนรูปโปรไฟล์เรียบร้อยแล้ว',
+      profileImageId: newFile.getId(),
+      imageUrl: 'https://drive.google.com/thumbnail?id=' +
+        newFile.getId() + '&sz=w400'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
 function checkAdminPermission_(token, permissionKey) {
   const admin = checkAdminIdentity_(token);
 
@@ -1341,6 +1822,163 @@ function requireAdminPermission_(token, permissionKey) {
   }
 
   return result.admin;
+}
+
+
+// ==========================================
+// ADMIN SESSION INFO
+// ส่งข้อมูลบัญชีและสิทธิ์ให้หน้าเว็บ
+// ==========================================
+
+function getAdminSessionInfo(token) {
+  try {
+    // ตรวจสอบตัวตนของผู้ดูแล
+    const admin = checkAdminIdentity_(token);
+
+    if (!admin.success) {
+      throw new Error('หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
+    }
+
+    const permissions = {};
+
+    // Super Admin ได้รับสิทธิ์ทั้งหมด
+    if (admin.role === 'SUPER_ADMIN') {
+      return {
+        success: true,
+        username: admin.username,
+        adminName: admin.adminName,
+        role: admin.role,
+        accountId: admin.accountId,
+        profileImageId: admin.profileImageId,
+        permissions: permissions,
+        isSuperAdmin: true
+      };
+    }
+
+    // อ่านสิทธิ์ของ Sub Admin
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('สิทธิ์ผู้ดูแล');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตสิทธิ์ผู้ดูแล');
+    }
+
+    if (sheet.getLastRow() >= 2) {
+      const rows = sheet.getRange(
+        2, 1, sheet.getLastRow() - 1, 5
+      ).getValues();
+
+      rows.forEach(row => {
+        const accountId = String(row[0] || '').trim();
+        const permissionKey = String(row[1] || '').trim();
+
+        const allowed =
+          row[2] === true ||
+          String(row[2]).trim().toUpperCase() === 'TRUE' ||
+          String(row[2]).trim() === 'อนุญาต';
+
+        if (
+          accountId === admin.accountId &&
+          permissionKey &&
+          allowed
+        ) {
+          permissions[permissionKey] = true;
+        }
+      });
+    }
+
+    return {
+      success: true,
+      username: admin.username,
+      adminName: admin.adminName,
+      role: admin.role,
+      accountId: admin.accountId,
+      profileImageId: admin.profileImageId,
+      permissions: permissions,
+      isSuperAdmin: false
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
+
+
+function getAdminSessionInfo(token) {
+  try {
+    const admin = checkAdminIdentity_(token);
+
+    if (!admin.success) {
+      throw new Error('หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
+    }
+
+    const permissions = {};
+
+    if (admin.role === 'SUPER_ADMIN') {
+      return {
+        success: true,
+        username: admin.username,
+        adminName: admin.adminName,
+        role: admin.role,
+        accountId: admin.accountId,
+        profileImageId: admin.profileImageId,
+        permissions: permissions,
+        isSuperAdmin: true
+      };
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('สิทธิ์ผู้ดูแล');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตสิทธิ์ผู้ดูแล');
+    }
+
+    if (sheet.getLastRow() >= 2) {
+      const rows = sheet.getRange(
+        2, 1, sheet.getLastRow() - 1, 5
+      ).getValues();
+
+      rows.forEach(row => {
+        const accountId = String(row[0] || '').trim();
+        const permissionKey = String(row[1] || '').trim();
+
+        const allowed =
+          row[2] === true ||
+          String(row[2]).trim().toUpperCase() === 'TRUE' ||
+          String(row[2]).trim() === 'อนุญาต';
+
+        if (
+          accountId === admin.accountId &&
+          permissionKey &&
+          allowed
+        ) {
+          permissions[permissionKey] = true;
+        }
+      });
+    }
+
+    return {
+      success: true,
+      username: admin.username,
+      adminName: admin.adminName,
+      role: admin.role,
+      accountId: admin.accountId,
+      profileImageId: admin.profileImageId,
+      permissions: permissions,
+      isSuperAdmin: false
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
 }
 
 
@@ -1687,6 +2325,359 @@ function getSubAdminAccounts(token) {
       accounts: []
     };
 
+  }
+}
+
+
+// เปลี่ยนสถานะบัญชี Sub Admin
+function setSubAdminAccountStatus(token, targetAccountId, newStatus) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const actor = requireSuperAdminSession_(token);
+
+    targetAccountId = String(targetAccountId || '').trim();
+    newStatus = String(newStatus || '').trim();
+
+    if (!targetAccountId) {
+      throw new Error('ไม่พบรหัสบัญชีที่ต้องการแก้ไข');
+    }
+
+    if (!['เปิดใช้งาน', 'ปิดใช้งาน'].includes(newStatus)) {
+      throw new Error('สถานะบัญชีไม่ถูกต้อง');
+    }
+
+    const target = getAdminAccountById_(targetAccountId);
+
+    if (!target || target.role !== 'SUB_ADMIN') {
+      throw new Error('ไม่พบบัญชี Sub Admin ที่เลือก');
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      throw new Error('ไม่พบข้อมูลบัญชีผู้ดูแล');
+    }
+
+    const rows = sheet.getRange(
+      2, 1, sheet.getLastRow() - 1, 10
+    ).getValues();
+
+    const index = rows.findIndex(row =>
+      String(row[8] || '').trim() === targetAccountId &&
+      String(row[4] || '').trim() === 'SUB_ADMIN'
+    );
+
+    if (index === -1) {
+      throw new Error('ไม่พบบัญชี Sub Admin ในฐานข้อมูล');
+    }
+
+    const oldStatus = String(rows[index][5] || '').trim();
+
+    if (oldStatus === newStatus) {
+      return {
+        success: true,
+        message: 'บัญชีมีสถานะนี้อยู่แล้ว',
+        status: newStatus
+      };
+    }
+
+    // คอลัมน์ F คือสถานะบัญชี
+    sheet.getRange(index + 2, 6).setValue(newStatus);
+
+    logAdminSecurityEvent_(
+      actor,
+      newStatus === 'เปิดใช้งาน'
+        ? 'ENABLE_SUB_ADMIN'
+        : 'DISABLE_SUB_ADMIN',
+      target,
+      'เปลี่ยนสถานะจาก ' + oldStatus + ' เป็น ' + newStatus
+    );
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'เปลี่ยนสถานะบัญชีเรียบร้อยแล้ว',
+      status: newStatus
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// แก้ไขชื่อผู้ใช้และชื่อผู้ดูแล Sub Admin
+function updateSubAdminAccount(token, targetAccountId, data) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const actor = requireSuperAdminSession_(token);
+
+    targetAccountId = String(targetAccountId || '').trim();
+    data = data || {};
+
+    const username = String(data.username || '')
+      .trim()
+      .toLowerCase();
+
+    const adminName = String(data.adminName || '').trim();
+
+    if (!targetAccountId) {
+      throw new Error('ไม่พบรหัสบัญชีที่ต้องการแก้ไข');
+    }
+
+    if (!/^[a-zA-Z0-9_]{4,30}$/.test(username)) {
+      throw new Error('ชื่อผู้ใช้ต้องมี 4-30 ตัว ใช้ภาษาอังกฤษ ตัวเลข หรือ _');
+    }
+
+    if (!adminName || adminName.length > 100) {
+      throw new Error('กรุณากรอกชื่อผู้ดูแลให้ถูกต้อง');
+    }
+
+    const target = getAdminAccountById_(targetAccountId);
+
+    if (!target || target.role !== 'SUB_ADMIN') {
+      throw new Error('ไม่พบบัญชี Sub Admin ที่เลือก');
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      throw new Error('ไม่พบข้อมูลบัญชีผู้ดูแล');
+    }
+
+    const rows = sheet.getRange(
+      2, 1, sheet.getLastRow() - 1, 10
+    ).getValues();
+
+    const duplicate = rows.some(row =>
+      String(row[8] || '').trim() !== targetAccountId &&
+      String(row[0] || '').trim().toLowerCase() === username
+    );
+
+    if (duplicate) {
+      throw new Error('ชื่อผู้ใช้นี้ถูกใช้แล้ว กรุณาเลือกชื่ออื่น');
+    }
+
+    const rowNumber = rows.findIndex(row =>
+      String(row[8] || '').trim() === targetAccountId &&
+      String(row[4] || '').trim() === 'SUB_ADMIN'
+    ) + 2;
+
+    if (rowNumber < 2) {
+      throw new Error('ไม่พบบัญชี Sub Admin ในฐานข้อมูล');
+    }
+
+    const oldUsername = target.username;
+    const oldAdminName = target.adminName;
+
+    sheet.getRange(rowNumber, 1).setValue(username);
+    sheet.getRange(rowNumber, 2).setValue(adminName);
+
+    logAdminSecurityEvent_(
+      actor,
+      'UPDATE_SUB_ADMIN',
+      {
+        accountId: targetAccountId,
+        username: username
+      },
+      'แก้ไขข้อมูลบัญชี จากชื่อผู้ใช้ ' +
+      oldUsername + ' เป็น ' + username +
+      ' และชื่อผู้ดูแลจาก ' + oldAdminName +
+      ' เป็น ' + adminName
+    );
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'แก้ไขข้อมูลบัญชีเรียบร้อยแล้ว',
+      account: {
+        accountId: targetAccountId,
+        username: username,
+        adminName: adminName,
+        status: target.status
+      }
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// รีเซ็ตรหัสผ่านบัญชี Sub Admin โดย Super Admin
+function resetSubAdminPassword(token, targetAccountId, newPassword) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const actor = requireSuperAdminSession_(token);
+
+    targetAccountId = String(targetAccountId || '').trim();
+    newPassword = String(newPassword || '');
+
+    if (!targetAccountId) {
+      throw new Error('ไม่พบรหัสบัญชีที่ต้องการรีเซ็ตรหัสผ่าน');
+    }
+
+    if (newPassword.length < 12 || newPassword.length > 128) {
+      throw new Error('รหัสผ่านต้องมีความยาว 12-128 ตัวอักษร');
+    }
+
+    const target = getAdminAccountById_(targetAccountId);
+
+    if (!target || target.role !== 'SUB_ADMIN') {
+      throw new Error('ไม่พบบัญชี Sub Admin ที่เลือก');
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      throw new Error('ไม่พบข้อมูลบัญชีผู้ดูแล');
+    }
+
+    const rows = sheet.getRange(
+      2, 1, sheet.getLastRow() - 1, 10
+    ).getValues();
+
+    const index = rows.findIndex(row =>
+      String(row[8] || '').trim() === targetAccountId &&
+      String(row[4] || '').trim() === 'SUB_ADMIN'
+    );
+
+    if (index === -1) {
+      throw new Error('ไม่พบบัญชี Sub Admin ในฐานข้อมูล');
+    }
+
+    const props = PropertiesService.getScriptProperties();
+    const pepper = props.getProperty('ADMIN_PASSWORD_PEPPER');
+
+    if (!pepper) {
+      throw new Error('ไม่พบค่าความปลอดภัยสำหรับระบบรหัสผ่าน');
+    }
+
+    const newSalt = Utilities.getUuid();
+
+    const newPasswordHash = hashAdminPassword_(
+      newPassword,
+      newSalt,
+      pepper
+    );
+
+    const rowNumber = index + 2;
+
+    // คอลัมน์ C คือ Salt และ D คือ Password Hash
+    sheet.getRange(rowNumber, 3).setValue(newSalt);
+    sheet.getRange(rowNumber, 4).setValue(newPasswordHash);
+
+    logAdminSecurityEvent_(
+      actor,
+      'RESET_SUB_ADMIN_PASSWORD',
+      target,
+      'Super Admin รีเซ็ตรหัสผ่านบัญชี Sub Admin'
+    );
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'รีเซ็ตรหัสผ่านเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// โหลดประวัติความปลอดภัยสำหรับ Super Admin
+function getAdminSecurityHistory(token, limit) {
+  try {
+    requireSuperAdminSession_(token);
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('ประวัติความปลอดภัย');
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      return {
+        success: true,
+        history: []
+      };
+    }
+
+    limit = Number(limit) || 100;
+    limit = Math.max(1, Math.min(limit, 300));
+
+    const lastRow = sheet.getLastRow();
+    const firstRow = Math.max(2, lastRow - limit + 1);
+    const rowCount = lastRow - firstRow + 1;
+
+    const rows = sheet.getRange(
+      firstRow, 1, rowCount, 7
+    ).getValues();
+
+    const history = rows.reverse().map(row => ({
+      date: row[0] instanceof Date
+        ? row[0].toISOString()
+        : String(row[0] || ''),
+      actorAccountId: String(row[1] || ''),
+      actorUsername: String(row[2] || ''),
+      action: String(row[3] || ''),
+      targetAccountId: String(row[4] || ''),
+      targetUsername: String(row[5] || ''),
+      detail: String(row[6] || '')
+    }));
+
+    return {
+      success: true,
+      history: history
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message,
+      history: []
+    };
   }
 }
 

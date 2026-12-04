@@ -331,6 +331,95 @@
 </section>
 
 
+<section class="panel">
+  <h3>จัดการบัญชี Sub Admin</h3>
+  <p class="description">
+    แก้ไขข้อมูลบัญชี เปลี่ยนรหัสผ่าน และเปิดหรือปิดการใช้งานบัญชี
+  </p>
+
+  <label for="accountManageSelect">เลือกบัญชีที่ต้องการจัดการ</label>
+  <select id="accountManageSelect" onchange="loadAccountDetails()">
+    <option value="">เลือกบัญชี Sub Admin</option>
+  </select>
+
+  <div id="accountManageFields" hidden style="margin-top:20px;">
+
+    <label for="editAdminName">ชื่อผู้ดูแล</label>
+    <input
+      type="text"
+      id="editAdminName"
+      maxlength="100"
+      placeholder="ชื่อผู้ดูแล"
+    >
+
+    <label for="editAdminUsername">ชื่อผู้ใช้</label>
+    <input
+      type="text"
+      id="editAdminUsername"
+      minlength="4"
+      maxlength="30"
+      pattern="[A-Za-z0-9_]{4,30}"
+      placeholder="ชื่อผู้ใช้"
+      autocomplete="off"
+    >
+
+    <div class="toolbar">
+      <button
+        type="button"
+        class="btn btn-primary"
+        onclick="saveAccountDetails()"
+      >
+        บันทึกข้อมูลบัญชี
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-light"
+        id="toggleAccountStatusButton"
+        onclick="toggleAccountStatus()"
+      >
+        เปลี่ยนสถานะบัญชี
+      </button>
+    </div>
+
+    <hr style="margin:24px 0;border:0;border-top:1px solid var(--border);">
+
+    <h4>ตั้งรหัสผ่านใหม่</h4>
+
+    <label for="resetAdminPassword">รหัสผ่านใหม่</label>
+    <input
+      type="password"
+      id="resetAdminPassword"
+      minlength="12"
+      maxlength="128"
+      autocomplete="new-password"
+      placeholder="อย่างน้อย 12 ตัวอักษร"
+    >
+
+    <label for="resetAdminPasswordConfirm">ยืนยันรหัสผ่านใหม่</label>
+    <input
+      type="password"
+      id="resetAdminPasswordConfirm"
+      minlength="12"
+      maxlength="128"
+      autocomplete="new-password"
+      placeholder="กรอกรหัสผ่านอีกครั้ง"
+    >
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      onclick="resetAccountPassword()"
+    >
+      เปลี่ยนรหัสผ่าน
+    </button>
+
+  </div>
+
+  <div id="accountManageStatus" class="status"></div>
+</section>
+
+
     <section class="panel">
       <h3>จัดการสิทธิ์ Sub Admin</h3>
       <p class="description">
@@ -377,7 +466,123 @@
       <div id="statusMessage" class="status"></div>
     </section>
 
+    <section class="panel">
+      <h3>🔐 ประวัติความปลอดภัย</h3>
+      <p class="description">
+        ตรวจสอบประวัติการจัดการบัญชีและการเปลี่ยนแปลงสิทธิ์ของผู้ดูแล
+      </p>
+
+      <div class="toolbar">
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="loadSecurityHistory()"
+        >
+          โหลดประวัติใหม่
+        </button>
+      </div>
+
+      <div id="securityHistoryList">
+        <div class="empty">กดโหลดประวัติเพื่อดูรายการ</div>
+      </div>
+
+      <div id="securityHistoryStatus" class="status"></div>
+    </section>
+
   </main>
+
+
+<section class="welcome" id="mySubAdminProfileSection" hidden>
+  <h2>👤 โปรไฟล์ของฉัน</h2>
+  <p>จัดการชื่อผู้ดูแล ชื่อผู้ใช้ รูปโปรไฟล์ และรหัสผ่านของบัญชีตัวเอง</p>
+
+  <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-bottom:20px;">
+    <img
+      id="mySubAdminProfilePreview"
+      src=""
+      alt="รูปโปรไฟล์"
+      style="width:100px;height:100px;border-radius:50%;object-fit:cover;border:2px solid #ddd;"
+    >
+
+    <div>
+      <label for="mySubAdminProfileFile">เปลี่ยนรูปโปรไฟล์</label>
+      <input
+        type="file"
+        id="mySubAdminProfileFile"
+        accept="image/jpeg,image/png,image/webp"
+      >
+      <button type="button" onclick="uploadMyProfileImage()">
+        บันทึกรูปโปรไฟล์
+      </button>
+    </div>
+  </div>
+
+  <hr style="margin:20px 0;border:0;border-top:1px solid #ddd;">
+
+  <h3>ข้อมูลบัญชีของฉัน</h3>
+
+  <label for="mySubAdminName">ชื่อผู้ดูแล</label>
+  <input
+    type="text"
+    id="mySubAdminName"
+    maxlength="100"
+    style="width:100%;margin-bottom:12px;"
+  >
+
+  <label for="mySubAdminUsername">ชื่อผู้ใช้</label>
+  <input
+    type="text"
+    id="mySubAdminUsername"
+    minlength="4"
+    maxlength="30"
+    pattern="[A-Za-z0-9_]{4,30}"
+    autocomplete="off"
+    style="width:100%;margin-bottom:12px;"
+  >
+
+  <button type="button" onclick="saveMySubAdminProfile()">
+    บันทึกข้อมูลส่วนตัว
+  </button>
+
+  <hr style="margin:20px 0;border:0;border-top:1px solid #ddd;">
+
+  <h3>เปลี่ยนรหัสผ่าน</h3>
+
+  <label for="mySubAdminCurrentPassword">รหัสผ่านปัจจุบัน</label>
+  <input
+    type="password"
+    id="mySubAdminCurrentPassword"
+    autocomplete="current-password"
+    style="width:100%;margin-bottom:12px;"
+  >
+
+  <label for="mySubAdminNewPassword">รหัสผ่านใหม่</label>
+  <input
+    type="password"
+    id="mySubAdminNewPassword"
+    minlength="12"
+    maxlength="128"
+    autocomplete="new-password"
+    style="width:100%;margin-bottom:12px;"
+  >
+
+  <label for="mySubAdminConfirmPassword">ยืนยันรหัสผ่านใหม่</label>
+  <input
+    type="password"
+    id="mySubAdminConfirmPassword"
+    minlength="12"
+    maxlength="128"
+    autocomplete="new-password"
+    style="width:100%;margin-bottom:12px;"
+  >
+
+  <button type="button" onclick="changeMyProfilePassword()">
+    เปลี่ยนรหัสผ่าน
+  </button>
+
+  <div id="mySubAdminProfileStatus" style="margin-top:14px;white-space:pre-wrap;"></div>
+</section>
+
 
   <script>
     const token = sessionStorage.getItem('adminToken');
@@ -486,14 +691,343 @@
         });
 
 
-    function checkAccess() {
-      if (!token) {
-        window.top.location.href = '?page=adminLogin';
+let managedSubAdminAccounts = [];
+
+function showAccountManageStatus(message, color) {
+  const el = document.getElementById('accountManageStatus');
+  el.textContent = message;
+  el.style.color = color || '#718096';
+}
+
+// โหลดข้อมูลบัญชีที่เลือก
+function loadAccountDetails() {
+  const accountId =
+    document.getElementById('accountManageSelect').value;
+
+  const account = managedSubAdminAccounts.find(
+    item => item.accountId === accountId
+  );
+
+  const fields = document.getElementById('accountManageFields');
+
+  if (!account) {
+    fields.hidden = true;
+    return;
+  }
+
+  fields.hidden = false;
+
+  document.getElementById('editAdminName').value =
+    account.adminName || '';
+
+  document.getElementById('editAdminUsername').value =
+    account.username || '';
+
+  document.getElementById('resetAdminPassword').value = '';
+  document.getElementById('resetAdminPasswordConfirm').value = '';
+
+  const button =
+    document.getElementById('toggleAccountStatusButton');
+
+  button.textContent =
+    account.status === 'เปิดใช้งาน'
+      ? 'ปิดการใช้งานบัญชี'
+      : 'เปิดใช้งานบัญชี';
+
+  showAccountManageStatus(
+    'สถานะปัจจุบัน: ' + (account.status || 'ไม่ระบุ')
+  );
+}
+
+// บันทึกชื่อและชื่อผู้ใช้
+function saveAccountDetails() {
+  const accountId =
+    document.getElementById('accountManageSelect').value;
+
+  if (!accountId) return;
+
+  const data = {
+    adminName: document.getElementById('editAdminName').value.trim(),
+    username: document.getElementById('editAdminUsername').value.trim()
+  };
+
+  if (!data.adminName) {
+    showAccountManageStatus('กรุณากรอกชื่อผู้ดูแล', '#D94D58');
+    return;
+  }
+
+  if (!/^[A-Za-z0-9_]{4,30}$/.test(data.username)) {
+    showAccountManageStatus(
+      'ชื่อผู้ใช้ต้องมี 4–30 ตัว ใช้ภาษาอังกฤษ ตัวเลข หรือ _',
+      '#D94D58'
+    );
+    return;
+  }
+
+  if (!confirm('ยืนยันบันทึกข้อมูลบัญชีนี้หรือไม่?')) return;
+
+  showAccountManageStatus('กำลังบันทึกข้อมูล...');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        showAccountManageStatus(
+          result ? result.message : 'บันทึกไม่สำเร็จ',
+          '#D94D58'
+        );
         return;
       }
 
+      showAccountManageStatus(result.message, '#16845B');
       loadAccounts();
-    }
+    })
+    .withFailureHandler(function(error) {
+      showAccountManageStatus(
+        error.message || 'เกิดข้อผิดพลาด',
+        '#D94D58'
+      );
+    })
+    .updateSubAdminAccount(token, accountId, data);
+}
+
+// เปิดหรือปิดบัญชี
+function toggleAccountStatus() {
+  const accountId =
+    document.getElementById('accountManageSelect').value;
+
+  const account = managedSubAdminAccounts.find(
+    item => item.accountId === accountId
+  );
+
+  if (!account) return;
+
+  const newStatus =
+    account.status === 'เปิดใช้งาน'
+      ? 'ปิดใช้งาน'
+      : 'เปิดใช้งาน';
+
+  if (!confirm(
+    'ยืนยัน' + (newStatus === 'เปิดใช้งาน' ? 'เปิด' : 'ปิด') +
+    'การใช้งานบัญชี ' + account.username + ' หรือไม่?'
+  )) return;
+
+  showAccountManageStatus('กำลังเปลี่ยนสถานะบัญชี...');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        showAccountManageStatus(
+          result ? result.message : 'เปลี่ยนสถานะไม่สำเร็จ',
+          '#D94D58'
+        );
+        return;
+      }
+
+      showAccountManageStatus(result.message, '#16845B');
+      loadAccounts();
+    })
+    .withFailureHandler(function(error) {
+      showAccountManageStatus(
+        error.message || 'เกิดข้อผิดพลาด',
+        '#D94D58'
+      );
+    })
+    .setSubAdminAccountStatus(token, accountId, newStatus);
+}
+
+// ตั้งรหัสผ่านใหม่ให้บัญชีที่เลือก
+function resetAccountPassword() {
+  const accountId =
+    document.getElementById('accountManageSelect').value;
+
+  const password =
+    document.getElementById('resetAdminPassword').value;
+
+  const confirmPassword =
+    document.getElementById('resetAdminPasswordConfirm').value;
+
+  if (!accountId) return;
+
+  if (password.length < 12 || password.length > 128) {
+    showAccountManageStatus(
+      'รหัสผ่านต้องมี 12–128 ตัวอักษร',
+      '#D94D58'
+    );
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    showAccountManageStatus(
+      'รหัสผ่านทั้งสองช่องไม่ตรงกัน',
+      '#D94D58'
+    );
+    return;
+  }
+
+  if (!confirm('ยืนยันตั้งรหัสผ่านใหม่ให้บัญชีนี้หรือไม่?')) return;
+
+  showAccountManageStatus('กำลังเปลี่ยนรหัสผ่าน...');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        showAccountManageStatus(
+          result ? result.message : 'เปลี่ยนรหัสผ่านไม่สำเร็จ',
+          '#D94D58'
+        );
+        return;
+      }
+
+      document.getElementById('resetAdminPassword').value = '';
+      document.getElementById('resetAdminPasswordConfirm').value = '';
+
+      showAccountManageStatus(result.message, '#16845B');
+    })
+    .withFailureHandler(function(error) {
+      showAccountManageStatus(
+        error.message || 'เกิดข้อผิดพลาด',
+        '#D94D58'
+      );
+    })
+    .resetSubAdminPassword(token, accountId, password);
+}
+
+
+function loadSecurityHistory() {
+  const list = document.getElementById('securityHistoryList');
+  const status = document.getElementById('securityHistoryStatus');
+
+  list.innerHTML =
+    '<div class="empty">กำลังโหลดประวัติ...</div>';
+
+  status.textContent = '';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        list.innerHTML =
+          '<div class="empty">ไม่สามารถโหลดประวัติได้</div>';
+
+        status.textContent =
+          result ? result.message : 'เกิดข้อผิดพลาด';
+
+        status.style.color = '#D94D58';
+        return;
+      }
+
+      const history = result.history || [];
+
+      if (history.length === 0) {
+        list.innerHTML =
+          '<div class="empty">ยังไม่มีประวัติความปลอดภัย</div>';
+        return;
+      }
+
+      list.innerHTML = '';
+
+      history.forEach(function(item) {
+        const card = document.createElement('div');
+
+        card.style.cssText =
+          'padding:14px;margin-bottom:10px;' +
+          'border:1px solid var(--border);' +
+          'border-radius:10px;background:#fff;';
+
+        const date = document.createElement('div');
+        date.style.cssText =
+          'font-size:13px;color:var(--muted);margin-bottom:6px;';
+        date.textContent = item.date
+          ? new Date(item.date).toLocaleString('th-TH')
+          : 'ไม่ระบุวันเวลา';
+
+        const action = document.createElement('strong');
+        action.style.display = 'block';
+        action.textContent = item.action || 'ไม่ระบุการดำเนินการ';
+
+        const actor = document.createElement('div');
+        actor.textContent =
+          'ผู้ดำเนินการ: ' + (item.actorUsername || '-');
+
+        const target = document.createElement('div');
+        target.textContent =
+          'บัญชีเป้าหมาย: ' + (item.targetUsername || '-');
+
+        const detail = document.createElement('div');
+        detail.style.cssText =
+          'margin-top:6px;color:var(--muted);font-size:13px;';
+        detail.textContent = item.detail || '';
+
+        card.appendChild(date);
+        card.appendChild(action);
+        card.appendChild(actor);
+        card.appendChild(target);
+        card.appendChild(detail);
+
+        list.appendChild(card);
+      });
+
+      status.textContent =
+        'แสดงประวัติ ' + history.length + ' รายการ';
+      status.style.color = '#16845B';
+
+    })
+    .withFailureHandler(function(error) {
+      list.innerHTML =
+        '<div class="empty">เกิดข้อผิดพลาดในการโหลดประวัติ</div>';
+
+      status.textContent =
+        error.message || 'ไม่สามารถเชื่อมต่อระบบได้';
+
+      status.style.color = '#D94D58';
+    })
+    .getAdminSecurityHistory(token, 100);
+}
+
+
+    function checkAccess() {
+  if (!token) {
+    window.top.location.href = '?page=adminLogin';
+    return;
+  }
+
+  showStatus('กำลังตรวจสอบสิทธิ์ผู้ดูแลระบบ...');
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success || result.isSuperAdmin !== true) {
+        showStatus(
+          'บัญชีนี้ไม่มีสิทธิ์เข้าถึงหน้าจัดการ Super Admin',
+          '#D94D58'
+        );
+
+        setTimeout(function() {
+          window.top.location.href = '?page=adminDashboard';
+        }, 1500);
+
+        return;
+      }
+
+      // ตรวจสอบผ่านแล้วจึงโหลดข้อมูลบัญชี
+      loadAccounts();
+      loadSecurityHistory();
+
+    })
+    .withFailureHandler(function(error) {
+
+      showStatus(
+        error.message || 'ไม่สามารถตรวจสอบสิทธิ์ได้',
+        '#D94D58'
+      );
+
+      setTimeout(function() {
+        window.top.location.href = '?page=adminLogin';
+      }, 1500);
+
+    })
+    .getAdminSessionInfo(token);
+}
 
     function loadAccounts() {
       const select = document.getElementById('adminSelect');
@@ -513,6 +1047,34 @@
           }
 
           const accounts = result.accounts || [];
+          
+          managedSubAdminAccounts = accounts;
+
+          const manageSelect =
+            document.getElementById('accountManageSelect');
+
+          const previousManageId = manageSelect.value;
+
+          manageSelect.innerHTML =
+            '<option value="">-- เลือกบัญชี Sub Admin --</option>';
+
+          accounts.forEach(function(account) {
+            const option = document.createElement('option');
+
+            option.value = account.accountId;
+            option.textContent =
+              account.adminName + ' (' + account.username + ') - ' +
+              (account.status || 'ไม่ระบุสถานะ');
+
+            manageSelect.appendChild(option);
+          });
+
+          if (accounts.some(a => a.accountId === previousManageId)) {
+            manageSelect.value = previousManageId;
+          }
+
+          loadAccountDetails();
+
 
           select.innerHTML =
             '<option value="">-- เลือกบัญชี Sub Admin --</option>';

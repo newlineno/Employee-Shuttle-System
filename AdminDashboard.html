@@ -5709,13 +5709,40 @@
         </button>
       </div>
 
-          </section>
-        </main>
+          <div class="menu-item" id="superAdminMenuItem" hidden>
+            <h3>🛡️ จัดการ Super Admin</h3>
+            <p>จัดการบัญชี Sub Admin กำหนดสิทธิ์ และตรวจสอบประวัติความปลอดภัย</p>
+            <button
+              type="button"
+              onclick="window.top.location.href='?page=superAdmin'"
+            >
+              เข้าสู่หน้าจัดการ Super Admin
+            </button>
+          </div>
+
+        </section>
+      </main>
 
   <script>
     const token = sessionStorage.getItem('adminToken');
 
+    // ข้อมูลบัญชีผู้ดูแลที่เข้าสู่ระบบ
+    let currentAdminInfo = null;
 
+    // รายการสิทธิ์ของบัญชี
+    let currentAdminPermissions = {};
+
+    // ตรวจสอบว่าเป็น Super Admin หรือไม่
+    let isSuperAdmin = false;
+
+    // ตรวจสอบสิทธิ์แต่ละรายการ
+    function hasAdminPermission(permissionKey) {
+      if (isSuperAdmin) {
+        return true;
+      }
+
+      return currentAdminPermissions[permissionKey] === true;
+    }
 
     // ==========================================
 // จัดการปุ่ม Banner
@@ -7125,6 +7152,25 @@ document.getElementById('adminAssignmentDate')
         return;
       }
 
+      // บันทึกข้อมูลบัญชีและสิทธิ์
+      currentAdminInfo = result;
+      currentAdminPermissions = result.permissions || {};
+      isSuperAdmin = result.isSuperAdmin === true;
+
+      // แสดงปุ่มจัดการ Super Admin เฉพาะบัญชี Super Admin
+      const superAdminMenu = document.getElementById('superAdminMenuItem');
+
+      if (superAdminMenu) {
+        superAdminMenu.hidden = !isSuperAdmin;
+      }
+
+      // ระหว่างพัฒนาระบบ ยังไม่เปิด Dashboard ให้ Sub Admin
+      if (!isSuperAdmin) {
+        sessionStorage.removeItem('adminToken');
+        window.top.location.href = '?page=adminLogin';
+        return;
+      }
+
       document.getElementById('adminName').textContent =
     'ผู้ดูแล: ' + result.adminName;
     loadAdminDashboardSummary();
@@ -7147,7 +7193,7 @@ document.getElementById('adminAssignmentDate')
       sessionStorage.removeItem('adminToken');
       window.top.location.href = '?page=adminLogin';
     })
-    .checkAdminSession(token);
+    .getAdminSessionInfo(token);
 }
 
 // โหลดข้อมูลสรุปหน้า Admin Dashboard
