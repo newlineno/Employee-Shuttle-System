@@ -2562,14 +2562,38 @@ assignmentRows.slice(1).forEach(row => {
     return a.departure.localeCompare(b.departure);
   });
 
+    // วันที่ปัจจุบันตามเขตเวลา Vientiane
+    const today = Utilities.formatDate(
+      new Date(),
+      timezone,
+      'yyyy-MM-dd'
+    );
+
+    // เฉพาะรอบวันนี้ที่คนขับที่ล็อกอินได้รับมอบหมาย
+    const todayTrips = trips.filter(trip => trip.date === today);
+
+    // รวมผู้โดยสารเฉพาะรอบวันนี้
+    const todayPassengers = todayTrips.reduce(
+      (sum, trip) => sum + trip.passengerCount,
+      0
+    );
+
     return {
       success: true,
       driverName: session.driverName,
       vehicleId: session.vehicleId,
+
+      // ข้อมูลเดิม เก็บไว้เพื่อไม่กระทบส่วนอื่น
       totalTrips: trips.length,
       totalPassengers: trips.reduce(
         (sum, trip) => sum + trip.passengerCount, 0
       ),
+
+      // ข้อมูลสรุปใหม่
+      todayTrips: todayTrips,
+      todayPassengers: todayPassengers,
+      totalAssignedTrips: myAssignmentKeys.size,
+
       trips: trips
     };
 

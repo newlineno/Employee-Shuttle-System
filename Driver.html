@@ -287,6 +287,79 @@
     font-weight: 700;
   }
 
+  /* DRIVER SUMMARY — 3 CARDS */
+
+  .driver-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .driver-summary-card {
+    min-width: 0;
+    padding: 17px;
+    background: #F7FAFE;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .driver-summary-card small {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .driver-summary-card strong {
+    display: block;
+    color: var(--navy);
+    font-size: 27px;
+    font-weight: 700;
+  }
+
+  .driver-today-trip-list {
+    display: grid;
+    gap: 7px;
+    margin-top: 12px;
+  }
+
+  .driver-today-trip-item {
+    padding: 8px 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .driver-today-trip-empty {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  @media (max-width: 700px) {
+    .driver-summary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .driver-summary-card:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .driver-summary-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .driver-summary-card:first-child {
+      grid-column: auto;
+    }
+  }
+
   /* TRIP CARDS */
 
   .trip-card {
@@ -1884,6 +1957,240 @@
       }
     }
 
+    /* =========================================
+      DRIVER SUMMARY — PREMIUM REDESIGN
+    ========================================= */
+
+    .driver-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+      align-items: stretch;
+    }
+
+    .driver-summary-card {
+      position: relative;
+      isolation: isolate;
+      min-width: 0;
+      min-height: 145px;
+      padding: 20px;
+      overflow: hidden;
+      background: linear-gradient(145deg, #FFFFFF 0%, #F3F7FC 100%);
+      border: 1px solid #DFE8F2;
+      border-radius: 16px;
+      box-shadow: 0 5px 16px rgba(20, 43, 74, 0.055);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .driver-summary-card::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: 110px;
+      height: 110px;
+      top: -48px;
+      right: -35px;
+      border-radius: 50%;
+      background: rgba(50, 133, 209, .075);
+    }
+
+    .driver-summary-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: #3285D1;
+    }
+
+    .driver-summary-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 9px 22px rgba(20, 43, 74, .10);
+    }
+
+    .driver-summary-card small {
+      position: relative;
+      display: block;
+      margin-bottom: 12px;
+      color: #718096;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .driver-summary-card strong {
+      position: relative;
+      display: block;
+      color: #142B4A;
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* การ์ดรอบวันนี้ */
+    .driver-summary-card:first-child {
+      background: linear-gradient(145deg, #FFFFFF 0%, #EDF5FD 100%);
+      border-color: #D5E6F7;
+    }
+
+    .driver-summary-card:first-child::after {
+      background: linear-gradient(180deg, #3285D1, #1D5688);
+    }
+
+    .driver-summary-card:first-child strong {
+      color: #1D5688;
+    }
+
+    /* รายการรอบวันนี้ */
+    .driver-today-trip-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 15px;
+    }
+
+    .driver-today-trip-item {
+      padding: 10px 12px;
+      color: #29445F;
+      background: rgba(255, 255, 255, .85);
+      border: 1px solid #DCE8F4;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .driver-today-trip-empty {
+      padding: 10px 12px;
+      color: #718096;
+      background: rgba(255, 255, 255, .7);
+      border: 1px dashed #CCD8E5;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    /* การ์ดจำนวนผู้โดยสาร */
+    .driver-summary-card:nth-child(2) {
+      background: linear-gradient(145deg, #FFFFFF 0%, #EFFAF6 100%);
+      border-color: #D5EEE4;
+    }
+
+    .driver-summary-card:nth-child(2)::after {
+      background: #16A67A;
+    }
+
+    .driver-summary-card:nth-child(2)::before {
+      background: rgba(22, 166, 122, .08);
+    }
+
+    .driver-summary-card:nth-child(2) strong {
+      color: #087A59;
+    }
+
+    /* การ์ดรอบที่ได้รับมอบหมายทั้งหมด */
+    .driver-summary-card:nth-child(3)::after {
+      background: #718096;
+    }
+
+    /* Tablet และมือถือ */
+    @media (max-width: 700px) {
+      .driver-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px;
+      }
+
+      .driver-summary-card:first-child {
+        grid-column: 1 / -1;
+      }
+
+      .driver-summary-card {
+        min-height: 125px;
+        padding: 16px;
+        border-radius: 13px;
+      }
+
+      .driver-summary-card strong {
+        font-size: 31px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .driver-summary-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .driver-summary-card:first-child {
+        grid-column: auto;
+      }
+    }
+
+    /* =========================================
+      DRIVER — TODAY TRIP DETAILS
+    ========================================= */
+
+    .driver-today-trip-list {
+      max-height: 190px;
+      overflow-y: auto;
+      padding-right: 3px;
+    }
+
+    .driver-today-trip-item {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 11px 12px;
+      background: rgba(255, 255, 255, .9);
+      border: 1px solid #DCE8F4;
+      border-left: 3px solid #3285D1;
+      border-radius: 10px;
+    }
+
+    .driver-today-trip-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .driver-trip-type,
+    .driver-trip-direction {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+
+    .driver-trip-type.regular {
+      color: #1D5688;
+      background: #E5F1FC;
+      border: 1px solid #CFE3F6;
+    }
+
+    .driver-trip-type.special {
+      color: #875A13;
+      background: #FFF3D9;
+      border: 1px solid #F5DFB2;
+    }
+
+    .driver-trip-direction {
+      color: #087A59;
+      background: #E1F6EE;
+      border: 1px solid #C7EBDD;
+    }
+
+    .driver-trip-name {
+      color: #29445F;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
 
   </style>
 
@@ -1983,20 +2290,37 @@
   </div>
 </div>
 
-      <div class="panel" id="driverOverviewSection">
-        <h2>ภาพรวมการเดินรถ</h2>
-        <div class="info-grid">
-          <div class="info">
-            <small>จำนวนรอบที่มีผู้จอง</small>
-            <strong id="totalTrips">0</strong>
-          </div>
+  <div class="panel" id="driverOverviewSection">
+    <h2>ภาพรวมการเดินรถ</h2>
 
-          <div class="info">
-            <small>จำนวนผู้โดยสารรวม</small>
-            <strong id="totalPassengers">0</strong>
+    <div class="driver-summary-grid">
+
+      <!-- รอบวันนี้ -->
+      <div class="driver-summary-card">
+        <small>รอบวันนี้</small>
+        <strong id="todayTripCount">0</strong>
+
+        <div id="todayTripList" class="driver-today-trip-list">
+          <div class="driver-today-trip-empty">
+            กำลังโหลดข้อมูล...
           </div>
         </div>
       </div>
+
+      <!-- ผู้โดยสารวันนี้ -->
+      <div class="driver-summary-card">
+        <small>จำนวนผู้โดยสารวันนี้</small>
+        <strong id="todayPassengerCount">0</strong>
+      </div>
+
+      <!-- รอบที่ได้รับมอบหมายทั้งหมด -->
+      <div class="driver-summary-card">
+        <small>จำนวนรอบที่ได้รับมอบหมายทั้งหมด</small>
+        <strong id="totalAssignedTripCount">0</strong>
+      </div>
+
+  </div>
+</div>
       
 <!-- ==================================
      ระบบมอบหมายรถ
@@ -2425,11 +2749,66 @@ function deleteDriverAnnouncement(announcementId) {
           return;
         }
 
-        document.getElementById('totalTrips').textContent =
-          result.totalTrips;
+        // จำนวนรอบที่ได้รับมอบหมายวันนี้
+      const todayTrips = result.todayTrips || [];
 
-        document.getElementById('totalPassengers').textContent =
-          result.totalPassengers;
+      document.getElementById('todayTripCount').textContent =
+        todayTrips.length;
+
+      // จำนวนผู้โดยสารเฉพาะวันนี้
+      document.getElementById('todayPassengerCount').textContent =
+        result.todayPassengers || 0;
+
+      // จำนวนรอบที่ได้รับมอบหมายทั้งหมด
+      document.getElementById('totalAssignedTripCount').textContent =
+        result.totalAssignedTrips || 0;
+
+
+      // แสดงประเภทรอบและทิศทางของวันนี้
+      const todayTripList = document.getElementById('todayTripList');
+      todayTripList.innerHTML = '';
+
+      if (todayTrips.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'driver-today-trip-empty';
+        empty.textContent = 'วันนี้ไม่มีรอบที่ได้รับมอบหมาย';
+
+        todayTripList.appendChild(empty);
+
+      } else {
+        todayTrips.forEach(function(trip) {
+          const item = document.createElement('div');
+          item.className = 'driver-today-trip-item';
+
+          const meta = document.createElement('div');
+          meta.className = 'driver-today-trip-meta';
+
+          const typeBadge = document.createElement('span');
+          typeBadge.className =
+            'driver-trip-type ' +
+            (trip.type === 'regular' ? 'regular' : 'special');
+          typeBadge.textContent =
+            trip.typeName || 'รอบรถ';
+
+          const directionBadge = document.createElement('span');
+          directionBadge.className = 'driver-trip-direction';
+          directionBadge.textContent =
+            trip.direction || 'ไม่ระบุทิศทาง';
+
+          meta.appendChild(typeBadge);
+          meta.appendChild(directionBadge);
+          item.appendChild(meta);
+
+          if (trip.tripName) {
+            const name = document.createElement('div');
+            name.className = 'driver-trip-name';
+            name.textContent = trip.tripName;
+            item.appendChild(name);
+          }
+
+          todayTripList.appendChild(item);
+        });
+      }
 
         renderTrips(result.trips);
         loadAssignmentData();
