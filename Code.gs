@@ -1378,6 +1378,532 @@ function logAdminSecurityEvent_(
 
 
 // ==========================================
+// ADMIN PERMISSION CATALOG
+// รายการสิทธิ์มาตรฐานสำหรับ Super Admin
+// ==========================================
+
+function getAdminPermissionCatalog(token) {
+
+  // อนุญาตเฉพาะ Super Admin ให้เรียกรายการสิทธิ์
+  requireSuperAdminSession_(token);
+
+  return [
+    {
+      group: 'dashboard',
+      title: 'หน้าหลักและภาพรวม',
+      items: [
+        {
+          key: 'dashboard.view',
+          title: 'ดูข้อมูลภาพรวม'
+        }
+      ]
+    },
+    {
+      group: 'booking',
+      title: 'จัดการข้อมูลการจอง',
+      items: [
+        {
+          key: 'booking.view',
+          title: 'ดูข้อมูลการจอง'
+        },
+        {
+          key: 'booking.manage',
+          title: 'เพิ่มและแก้ไขข้อมูลการจอง'
+        },
+        {
+          key: 'booking.delete',
+          title: 'ลบข้อมูลการจอง'
+        }
+      ]
+    },
+    {
+      group: 'trip',
+      title: 'จัดการรอบเดินรถ',
+      items: [
+        {
+          key: 'trip.view',
+          title: 'ดูรอบประจำและรอบพิเศษ'
+        },
+        {
+          key: 'trip.manage',
+          title: 'เพิ่มและแก้ไขรอบเดินรถ'
+        },
+        {
+          key: 'trip.delete',
+          title: 'ลบรอบเดินรถ'
+        }
+      ]
+    },
+    {
+      group: 'driver',
+      title: 'จัดการบัญชีคนขับ',
+      items: [
+        {
+          key: 'driver.view',
+          title: 'ดูข้อมูลคนขับ'
+        },
+        {
+          key: 'driver.manage',
+          title: 'เพิ่มและแก้ไขข้อมูลคนขับ'
+        },
+        {
+          key: 'driver.delete',
+          title: 'ลบบัญชีคนขับ'
+        }
+      ]
+    },
+    {
+      group: 'vehicle',
+      title: 'จัดการข้อมูลรถ',
+      items: [
+        {
+          key: 'vehicle.view',
+          title: 'ดูข้อมูลรถ'
+        },
+        {
+          key: 'vehicle.manage',
+          title: 'เพิ่มและแก้ไขข้อมูลรถ'
+        },
+        {
+          key: 'vehicle.delete',
+          title: 'ลบข้อมูลรถ'
+        }
+      ]
+    },
+    {
+      group: 'assignment',
+      title: 'จัดการมอบหมายรถ',
+      items: [
+        {
+          key: 'assignment.view',
+          title: 'ดูรายการมอบหมายรถ'
+        },
+        {
+          key: 'assignment.manage',
+          title: 'เพิ่มและแก้ไขการมอบหมายรถ'
+        },
+        {
+          key: 'assignment.delete',
+          title: 'ลบรายการมอบหมายรถ'
+        }
+      ]
+    },
+    {
+      group: 'history',
+      title: 'ประวัติการเดินทาง',
+      items: [
+        {
+          key: 'history.view',
+          title: 'ดูประวัติการเดินทาง'
+        }
+      ]
+    },
+    {
+      group: 'announcement',
+      title: 'จัดการประกาศข่าวสาร',
+      items: [
+        {
+          key: 'announcement.view',
+          title: 'ดูประกาศข่าวสาร'
+        },
+        {
+          key: 'announcement.manage',
+          title: 'สร้างและแก้ไขประกาศ'
+        },
+        {
+          key: 'announcement.delete',
+          title: 'ลบประกาศ'
+        }
+      ]
+    },
+    {
+      group: 'banner',
+      title: 'จัดการแบนเนอร์หน้าจอง',
+      items: [
+        {
+          key: 'banner.view',
+          title: 'ดูแบนเนอร์'
+        },
+        {
+          key: 'banner.manage',
+          title: 'เพิ่มและแก้ไขแบนเนอร์'
+        },
+        {
+          key: 'banner.delete',
+          title: 'ลบแบนเนอร์'
+        }
+      ]
+    },
+    {
+      group: 'pickup',
+      title: 'จัดการจุดขึ้น-ลงรถ',
+      items: [
+        {
+          key: 'pickup.view',
+          title: 'ดูจุดขึ้น-ลงรถ'
+        },
+        {
+          key: 'pickup.manage',
+          title: 'เพิ่มและแก้ไขจุดขึ้น-ลงรถ'
+        },
+        {
+          key: 'pickup.delete',
+          title: 'ลบจุดขึ้น-ลงรถ'
+        }
+      ]
+    },
+    {
+      group: 'alerts',
+      title: 'การแจ้งเตือน',
+      items: [
+        {
+          key: 'alerts.view',
+          title: 'ดูการแจ้งเตือน'
+        }
+      ]
+    },
+    {
+      group: 'route',
+      title: 'ตั้งค่าเส้นทาง',
+      items: [
+        {
+          key: 'route.view',
+          title: 'ดูลำดับเส้นทาง'
+        },
+        {
+          key: 'route.manage',
+          title: 'แก้ไขลำดับเส้นทาง'
+        }
+      ]
+    },
+    {
+      group: 'bookingArchive',
+      title: 'จัดการประวัติและสำรองข้อมูลการจอง',
+      items: [
+        {
+          key: 'bookingArchive.view',
+          title: 'ดูข้อมูลประวัติการจอง'
+        },
+        {
+          key: 'bookingArchive.delete',
+          title: 'ลบข้อมูลเก่าหลังสำรองข้อมูล'
+        }
+      ]
+    }
+  ];
+}
+
+
+// ==========================================
+// SUB ADMIN PERMISSION MANAGEMENT
+// จัดการสิทธิ์บัญชี Sub Admin
+// ==========================================
+
+
+// ค้นหาบัญชีผู้ดูแลด้วยรหัสประจำบัญชี
+function getAdminAccountById_(accountId) {
+
+  const sheet = SpreadsheetApp
+    .getActiveSpreadsheet()
+    .getSheetByName('บัญชีผู้ดูแล');
+
+  if (!sheet || sheet.getLastRow() < 2) {
+    return null;
+  }
+
+  const rows = sheet.getRange(
+    2, 1, sheet.getLastRow() - 1, 10
+  ).getValues();
+
+  const row = rows.find(item =>
+    String(item[8] || '').trim() ===
+    String(accountId || '').trim()
+  );
+
+  if (!row) {
+    return null;
+  }
+
+  return {
+    username: String(row[0] || ''),
+    adminName: String(row[1] || ''),
+    role: String(row[4] || ''),
+    status: String(row[5] || ''),
+    accountId: String(row[8] || ''),
+    profileImageId: String(row[9] || '')
+  };
+}
+
+
+// โหลดรายชื่อบัญชี Sub Admin
+function getSubAdminAccounts(token) {
+
+  try {
+
+    requireSuperAdminSession_(token);
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      return {
+        success: true,
+        accounts: []
+      };
+    }
+
+    const rows = sheet.getRange(
+      2, 1, sheet.getLastRow() - 1, 10
+    ).getValues();
+
+    const accounts = rows
+      .filter(row =>
+        String(row[4] || '').trim() === 'SUB_ADMIN'
+      )
+      .map(row => ({
+        accountId: String(row[8] || ''),
+        username: String(row[0] || ''),
+        adminName: String(row[1] || ''),
+        status: String(row[5] || '')
+      }))
+      .filter(account => account.accountId);
+
+    return {
+      success: true,
+      accounts: accounts
+    };
+
+  } catch (error) {
+
+    return {
+      success: false,
+      message: error.message,
+      accounts: []
+    };
+
+  }
+}
+
+
+// โหลดสิทธิ์ของ Sub Admin ที่เลือก
+function getSubAdminPermissions(token, targetAccountId) {
+
+  try {
+
+    requireSuperAdminSession_(token);
+
+    const target = getAdminAccountById_(targetAccountId);
+
+    if (!target || target.role !== 'SUB_ADMIN') {
+      throw new Error('ไม่พบบัญชี Sub Admin ที่เลือก');
+    }
+
+    const catalog = getAdminPermissionCatalog(token);
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('สิทธิ์ผู้ดูแล');
+
+    const allowedKeys = [];
+
+    if (sheet && sheet.getLastRow() >= 2) {
+
+      const rows = sheet.getRange(
+        2, 1, sheet.getLastRow() - 1, 5
+      ).getValues();
+
+      rows.forEach(row => {
+
+        const sameAccount =
+          String(row[0] || '').trim() === target.accountId;
+
+        const isAllowed =
+          row[2] === true ||
+          String(row[2] || '').trim().toUpperCase() === 'TRUE' ||
+          String(row[2] || '').trim() === 'อนุญาต';
+
+        if (sameAccount && isAllowed) {
+          allowedKeys.push(String(row[1] || '').trim());
+        }
+
+      });
+    }
+
+    const validKeys = new Set();
+
+    catalog.forEach(group => {
+      group.items.forEach(item => {
+        validKeys.add(item.key);
+      });
+    });
+
+    return {
+      success: true,
+      account: target,
+      permissions: [...new Set(allowedKeys)]
+        .filter(key => validKeys.has(key))
+    };
+
+  } catch (error) {
+
+    return {
+      success: false,
+      message: error.message,
+      permissions: []
+    };
+
+  }
+}
+
+
+// บันทึกสิทธิ์ Sub Admin
+function saveSubAdminPermissions(
+  token,
+  targetAccountId,
+  selectedPermissionKeys
+) {
+
+  const lock = LockService.getScriptLock();
+
+  try {
+
+    lock.waitLock(10000);
+
+    const actor = requireSuperAdminSession_(token);
+
+    const target = getAdminAccountById_(targetAccountId);
+
+    if (!target || target.role !== 'SUB_ADMIN') {
+      throw new Error('ไม่พบบัญชี Sub Admin ที่เลือก');
+    }
+
+    if (actor.accountId === target.accountId) {
+      throw new Error('ไม่สามารถเปลี่ยนสิทธิ์บัญชีของตัวเองได้');
+    }
+
+    if (!Array.isArray(selectedPermissionKeys)) {
+      throw new Error('รูปแบบข้อมูลสิทธิ์ไม่ถูกต้อง');
+    }
+
+    const catalog = getAdminPermissionCatalog(token);
+
+    const validKeys = [];
+
+    catalog.forEach(group => {
+      group.items.forEach(item => {
+        validKeys.push(item.key);
+      });
+    });
+
+    const selected = [...new Set(
+      selectedPermissionKeys.map(key =>
+        String(key || '').trim()
+      )
+    )];
+
+    const invalidKeys = selected.filter(key =>
+      !validKeys.includes(key)
+    );
+
+    if (invalidKeys.length > 0) {
+      throw new Error('พบรหัสสิทธิ์ที่ไม่ถูกต้อง');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    const sheet = ss.getSheetByName('สิทธิ์ผู้ดูแล');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตสิทธิ์ผู้ดูแล');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    // เก็บเฉพาะข้อมูลของบัญชีอื่นไว้
+    let otherRows = [];
+
+    if (lastRow >= 2) {
+
+      const existingRows = sheet.getRange(
+        2, 1, lastRow - 1, 5
+      ).getValues();
+
+      otherRows = existingRows.filter(row =>
+        String(row[0] || '').trim() !== target.accountId
+      );
+
+      sheet.getRange(
+        2, 1, lastRow - 1, 5
+      ).clearContent();
+
+      if (otherRows.length > 0) {
+        sheet.getRange(
+          2, 1, otherRows.length, 5
+        ).setValues(otherRows);
+      }
+    }
+
+    // บันทึกทุกสิทธิ์ของบัญชีนี้
+    // true = อนุญาต
+    // false = ไม่อนุญาต
+    const now = new Date();
+
+    const newRows = validKeys.map(key => [
+      target.accountId,
+      key,
+      selected.includes(key),
+      actor.username,
+      now
+    ]);
+
+    if (newRows.length > 0) {
+
+      const startRow = sheet.getLastRow() + 1;
+
+      sheet.getRange(
+        startRow,
+        1,
+        newRows.length,
+        5
+      ).setValues(newRows);
+    }
+
+    // บันทึกประวัติความปลอดภัย
+    logAdminSecurityEvent_(
+      actor,
+      'UPDATE_SUB_ADMIN_PERMISSIONS',
+      target,
+      'กำหนดสิทธิ์ใหม่ จำนวน ' +
+      selected.length + ' รายการ'
+    );
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'บันทึกสิทธิ์ Sub Admin เรียบร้อยแล้ว',
+      permissionCount: selected.length
+    };
+
+  } catch (error) {
+
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+
+  }
+}
+
+
+// ==========================================
 // ROUTE AREA MANAGEMENT
 // จัดการลำดับพื้นที่ขาไปและขากลับ
 // ==========================================
