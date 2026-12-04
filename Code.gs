@@ -1162,6 +1162,221 @@ function checkAdminSession(token) {
 }
 
 
+/**
+ * ==========================================
+ * ADMIN IDENTITY & PERMISSION CORE
+ * ระบบตรวจสอบตัวตนและสิทธิ์ผู้ดูแล
+ * ==========================================
+ */
+
+// ค้นหาบัญชีผู้ดูแลจากชื่อผู้ใช้
+function getAdminAccountRecord_(username) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('บัญชีผู้ดูแล');
+
+  if (!sheet || sheet.getLastRow() < 2) {
+    return null;
+  }
+
+  const rows = sheet.getRange(
+    2, 1, sheet.getLastRow() - 1, 10
+  ).getValues();
+
+  const index = rows.findIndex(row =>
+    String(row[0]).trim().toLowerCase() ===
+    String(username || '').trim().toLowerCase()
+  );
+
+  if (index === -1) {
+    return null;
+  }
+
+  const row = rows[index];
+
+  return {
+    rowNumber: index + 2,
+    username: String(row[0] || ''),
+    adminName: String(row[1] || ''),
+    role: String(row[4] || ''),
+    status: String(row[5] || ''),
+    accountId: String(row[8] || ''),
+    profileImageId: String(row[9] || '')
+  };
+}
+
+
+// ตรวจสอบตัวตนของผู้ดูแลทุกระดับ
+// ใช้สำหรับระบบใหม่เท่านั้นในขั้นนี้
+function checkAdminIdentity_(token) {
+  if (!token || typeof token !== 'string') {
+    return { success: false };
+  }
+
+  const cache = CacheService.getScriptCache();
+  const cacheKey = 'ADMIN_SESSION_' + token;
+  const sessionText = cache.get(cacheKey);
+
+  if (!sessionText) {
+    return { success: false };
+  }
+
+  try {
+    const session = JSON.parse(sessionText);
+
+    if (!session.username) {
+      cache.remove(cacheKey);
+      return { success: false };
+    }
+
+    const account = getAdminAccountRecord_(session.username);
+
+    if (
+      !account ||
+      account.status !== 'เปิดใช้งาน' ||
+      !['SUPER_ADMIN', 'SUB_ADMIN'].includes(account.role) ||
+      account.role !== session.role
+    ) {
+      cache.remove(cacheKey);
+      return { success: false };
+    }
+
+    return {
+      success: true,
+      username: account.username,
+      adminName: account.adminName,
+      role: account.role,
+      accountId: account.accountId,
+      profileImageId: account.profileImageId
+    };
+
+  } catch (error) {
+    cache.remove(cacheKey);
+    return { success: false };
+  }
+}
+
+
+// ตรวจสอบสิทธิ์รายเมนู / รายคำสั่ง
+// Super Admin ผ่านทุกสิทธิ์
+// Sub Admin ที่ไม่มีข้อมูลสิทธิ์จะถูกปฏิเสธ
+function checkAdminPermission_(token, permissionKey) {
+  const admin = checkAdminIdentity_(token);
+
+  if (!admin.success) {
+    return {
+      success: false,
+      message: 'กรุณาเข้าสู่ระบบผู้ดูแล'
+    };
+  }
+
+  if (admin.role === 'SUPER_ADMIN') {
+    return {
+      success: true,
+      admin: admin
+    };
+  }
+
+  permissionKey = String(permissionKey || '').trim();
+
+  if (!permissionKey) {
+    return {
+      success: false,
+      message: 'ไม่พบรหัสสิทธิ์ที่ต้องการตรวจสอบ'
+    };
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('สิทธิ์ผู้ดูแล');
+
+  if (!sheet || sheet.getLastRow() < 2) {
+    return {
+      success: false,
+      message: 'บัญชีนี้ยังไม่ได้รับสิทธิ์ใช้งาน'
+    };
+  }
+
+  const rows = sheet.getRange(
+    2, 1, sheet.getLastRow() - 1, 5
+  ).getValues();
+
+  const permission = rows.find(row =>
+    String(row[0]).trim() === admin.accountId &&
+    String(row[1]).trim() === permissionKey
+  );
+
+  const allowed = permission &&
+    (
+      permission[2] === true ||
+      String(permission[2]).trim().toUpperCase() === 'TRUE' ||
+      String(permission[2]).trim() === 'อนุญาต'
+    );
+
+  if (!allowed) {
+    return {
+      success: false,
+      message: 'บัญชีนี้ไม่มีสิทธิ์ดำเนินการรายการนี้'
+    };
+  }
+
+  return {
+    success: true,
+    admin: admin
+  };
+}
+
+
+// ใช้บังคับสิทธิ์ในฟังก์ชันที่ต้องการป้องกัน
+function requireAdminPermission_(token, permissionKey) {
+  const result = checkAdminPermission_(token, permissionKey);
+
+  if (!result.success) {
+    throw new Error(
+      result.message || 'ไม่มีสิทธิ์ดำเนินการ'
+    );
+  }
+
+  return result.admin;
+}
+
+
+// ตรวจสอบว่าเป็น Super Admin เท่านั้น
+function requireSuperAdminSession_(token) {
+  const admin = checkAdminIdentity_(token);
+
+  if (!admin.success || admin.role !== 'SUPER_ADMIN') {
+    throw new Error('เฉพาะผู้ดูแลระบบหลักเท่านั้นที่ดำเนินการได้');
+  }
+
+  return admin;
+}
+
+
+// บันทึกประวัติการเปลี่ยนแปลงด้านความปลอดภัย
+function logAdminSecurityEvent_(
+  actor,
+  action,
+  target,
+  detail
+) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('ประวัติความปลอดภัย');
+
+  if (!sheet) {
+    throw new Error('ไม่พบชีตประวัติความปลอดภัย');
+  }
+
+  sheet.appendRow([
+    new Date(),
+    actor ? actor.accountId : '',
+    actor ? actor.username : '',
+    String(action || ''),
+    target ? target.accountId : '',
+    target ? target.username : '',
+    String(detail || '')
+  ]);
+}
+
+
 // ==========================================
 // ROUTE AREA MANAGEMENT
 // จัดการลำดับพื้นที่ขาไปและขากลับ
@@ -8491,5 +8706,271 @@ function getAdminDashboardSummary(token) {
       message: error.message
     };
   }
+}
+
+
+/**
+ * เตรียมฐานข้อมูลระบบ Super Admin / Sub Admin
+ * ปลอดภัยต่อข้อมูลบัญชีเดิม: ไม่ลบ ไม่เขียนทับรหัสผ่าน
+ */
+function setupAdminSecurityDatabase() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // 1. เพิ่มคอลัมน์เสริมในชีตบัญชีผู้ดูแล
+  const adminSheet = ss.getSheetByName('บัญชีผู้ดูแล');
+
+  if (!adminSheet) {
+    throw new Error('ไม่พบชีตบัญชีผู้ดูแล');
+  }
+
+  const extraHeaders = [
+    'รหัสประจำบัญชี',
+    'รหัสไฟล์รูปโปรไฟล์'
+  ];
+
+  extraHeaders.forEach((header, index) => {
+    const col = 9 + index;
+    const currentHeader = String(
+      adminSheet.getRange(1, col).getValue() || ''
+    ).trim();
+
+    if (!currentHeader) {
+      adminSheet.getRange(1, col).setValue(header);
+    } else if (currentHeader !== header) {
+      throw new Error(
+        'คอลัมน์ ' + col + ' มีหัวตารางอื่นอยู่แล้ว: ' +
+        currentHeader
+      );
+    }
+  });
+
+  // 2. กำหนดรหัสประจำบัญชีให้บัญชีเดิมที่ยังไม่มี
+  const lastRow = adminSheet.getLastRow();
+
+  if (lastRow >= 2) {
+    const accountIds = adminSheet
+      .getRange(2, 9, lastRow - 1, 1)
+      .getValues();
+
+    let changed = false;
+
+    accountIds.forEach(row => {
+      if (!String(row[0] || '').trim()) {
+        row[0] = 'ADM-' +
+          Utilities.getUuid()
+            .replace(/-/g, '')
+            .substring(0, 12)
+            .toUpperCase();
+
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      adminSheet
+        .getRange(2, 9, accountIds.length, 1)
+        .setValues(accountIds);
+    }
+  }
+
+  // 3. สร้างชีตเก็บสิทธิ์
+  const permissionHeaders = [
+    'รหัสประจำบัญชี',
+    'รหัสสิทธิ์',
+    'อนุญาต',
+    'ผู้แก้ไขล่าสุด',
+    'วันที่แก้ไขล่าสุด'
+  ];
+
+  let permissionSheet = ss.getSheetByName('สิทธิ์ผู้ดูแล');
+
+  if (!permissionSheet) {
+    permissionSheet = ss.insertSheet('สิทธิ์ผู้ดูแล');
+    permissionSheet
+      .getRange(1, 1, 1, permissionHeaders.length)
+      .setValues([permissionHeaders]);
+  }
+
+  // 4. สร้างชีตประวัติความปลอดภัย
+  const auditHeaders = [
+    'วันเวลาที่ทำรายการ',
+    'รหัสผู้ดำเนินการ',
+    'ชื่อผู้ใช้ผู้ดำเนินการ',
+    'ประเภทการดำเนินการ',
+    'รหัสบัญชีเป้าหมาย',
+    'ชื่อผู้ใช้เป้าหมาย',
+    'รายละเอียด'
+  ];
+
+  let auditSheet = ss.getSheetByName('ประวัติความปลอดภัย');
+
+  if (!auditSheet) {
+    auditSheet = ss.insertSheet('ประวัติความปลอดภัย');
+    auditSheet
+      .getRange(1, 1, 1, auditHeaders.length)
+      .setValues([auditHeaders]);
+  }
+
+  SpreadsheetApp.flush();
+
+  return {
+    success: true,
+    message: 'เตรียมฐานข้อมูล Super Admin / Sub Admin เรียบร้อยแล้ว'
+  };
+}
+
+
+function testAdminSecurityDatabase() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  const results = [];
+
+  // ตรวจสอบชีตบัญชีผู้ดูแล
+  const adminSheet = ss.getSheetByName('บัญชีผู้ดูแล');
+
+  if (!adminSheet) {
+    throw new Error('ไม่พบชีตบัญชีผู้ดูแล');
+  }
+
+  const adminHeaders = adminSheet
+    .getRange(1, 1, 1, 10)
+    .getDisplayValues()[0];
+
+  const requiredAdminHeaders = [
+    'ชื่อผู้ใช้',
+    'ชื่อผู้ดูแล',
+    'Salt',
+    'Password Hash',
+    'สิทธิ์',
+    'สถานะ',
+    'วันที่สร้าง',
+    'เข้าสู่ระบบล่าสุด',
+    'รหัสประจำบัญชี',
+    'รหัสไฟล์รูปโปรไฟล์'
+  ];
+
+  requiredAdminHeaders.forEach((header, index) => {
+    if (String(adminHeaders[index]).trim() !== header) {
+      throw new Error(
+        'หัวตารางบัญชีผู้ดูแลคอลัมน์ ' +
+        (index + 1) + ' ไม่ถูกต้อง'
+      );
+    }
+  });
+
+  results.push('ชีตบัญชีผู้ดูแล: ผ่าน');
+
+  // ตรวจสอบรหัสประจำบัญชี
+  const lastRow = adminSheet.getLastRow();
+  let accountCount = 0;
+  let missingIdCount = 0;
+  let superAdminCount = 0;
+
+  if (lastRow >= 2) {
+    const accounts = adminSheet
+      .getRange(2, 1, lastRow - 1, 10)
+      .getValues();
+
+    accounts.forEach(row => {
+      if (String(row[0] || '').trim()) {
+        accountCount++;
+
+        if (!String(row[8] || '').trim()) {
+          missingIdCount++;
+        }
+
+        if (
+          String(row[4]).trim() === 'SUPER_ADMIN' &&
+          String(row[5]).trim() === 'เปิดใช้งาน'
+        ) {
+          superAdminCount++;
+        }
+      }
+    });
+  }
+
+  if (missingIdCount > 0) {
+    throw new Error(
+      'มีบัญชีที่ยังไม่มีรหัสประจำบัญชี ' +
+      missingIdCount + ' บัญชี'
+    );
+  }
+
+  if (superAdminCount < 1) {
+    throw new Error('ไม่พบบัญชี Super Admin ที่เปิดใช้งาน');
+  }
+
+  results.push('รหัสประจำบัญชี: ผ่าน');
+  results.push('บัญชี Super Admin: ' + superAdminCount + ' บัญชี');
+
+  // ตรวจสอบชีตสิทธิ์
+  const permissionSheet = ss.getSheetByName('สิทธิ์ผู้ดูแล');
+
+  if (!permissionSheet) {
+    throw new Error('ไม่พบชีตสิทธิ์ผู้ดูแล');
+  }
+
+  const permissionHeaders = permissionSheet
+    .getRange(1, 1, 1, 5)
+    .getDisplayValues()[0];
+
+  const expectedPermissionHeaders = [
+    'รหัสประจำบัญชี',
+    'รหัสสิทธิ์',
+    'อนุญาต',
+    'ผู้แก้ไขล่าสุด',
+    'วันที่แก้ไขล่าสุด'
+  ];
+
+  expectedPermissionHeaders.forEach((header, index) => {
+    if (
+      String(permissionHeaders[index]).trim() !== header
+    ) {
+      throw new Error('หัวตารางชีตสิทธิ์ผู้ดูแลไม่ถูกต้อง');
+    }
+  });
+
+  results.push('ชีตสิทธิ์ผู้ดูแล: ผ่าน');
+
+  // ตรวจสอบชีตประวัติ
+  const auditSheet = ss.getSheetByName('ประวัติความปลอดภัย');
+
+  if (!auditSheet) {
+    throw new Error('ไม่พบชีตประวัติความปลอดภัย');
+  }
+
+  const auditHeaders = auditSheet
+    .getRange(1, 1, 1, 7)
+    .getDisplayValues()[0];
+
+  const expectedAuditHeaders = [
+    'วันเวลาที่ทำรายการ',
+    'รหัสผู้ดำเนินการ',
+    'ชื่อผู้ใช้ผู้ดำเนินการ',
+    'ประเภทการดำเนินการ',
+    'รหัสบัญชีเป้าหมาย',
+    'ชื่อผู้ใช้เป้าหมาย',
+    'รายละเอียด'
+  ];
+
+  expectedAuditHeaders.forEach((header, index) => {
+    if (String(auditHeaders[index]).trim() !== header) {
+      throw new Error('หัวตารางประวัติความปลอดภัยไม่ถูกต้อง');
+    }
+  });
+
+  results.push('ชีตประวัติความปลอดภัย: ผ่าน');
+
+    const report = {
+    success: true,
+    accountCount: accountCount,
+    superAdminCount: superAdminCount,
+    results: results,
+    message: 'ตรวจสอบฐานข้อมูลเรียบร้อย'
+  };
+
+  console.log(JSON.stringify(report, null, 2));
+
+  return report;
 }
 
