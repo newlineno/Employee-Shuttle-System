@@ -5736,7 +5736,7 @@
             <p>จัดการบัญชี Sub Admin กำหนดสิทธิ์ และตรวจสอบประวัติความปลอดภัย</p>
             <button
               type="button"
-              onclick="window.top.location.href='?page=superAdmin'"
+              onclick="openSuperAdminPage()"
             >
               เข้าสู่หน้าจัดการ Super Admin
             </button>
@@ -9654,6 +9654,25 @@ function openDriverPage() {
     .getWebAppUrl();
 }
 
+function openSuperAdminPage() {
+  google.script.run
+    .withSuccessHandler(function(webAppUrl) {
+      if (!webAppUrl) {
+        alert('ไม่พบ URL ของระบบ กรุณาลองใหม่');
+        return;
+      }
+
+      window.top.location.href =
+        webAppUrl + '?page=superAdmin';
+    })
+    .withFailureHandler(function(error) {
+      alert(
+        'ไม่สามารถเปิดหน้า Super Admin ได้: ' +
+        (error.message || 'เกิดข้อผิดพลาด')
+      );
+    })
+    .getWebAppUrl();
+}
 
     function logout() {
   if (!token) {
