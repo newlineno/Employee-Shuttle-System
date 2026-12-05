@@ -260,6 +260,580 @@
       display: none;
     }
 
+
+/* =========================================
+   SUPER ADMIN — PREMIUM UI REDESIGN
+   Midnight Navy + Electric Sky
+========================================= */
+
+:root {
+  --navy: #142B4A;
+  --navy-deep: #0B1F36;
+  --sky: #3285D1;
+  --bg: #F3F7FC;
+  --white: #FFFFFF;
+  --text: #26374A;
+  --muted: #718096;
+  --border: #E1E8F0;
+  --green: #16845B;
+  --red: #D94D58;
+  --radius: 16px;
+  --shadow: 0 8px 26px rgba(20, 43, 74, 0.07);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(circle at 90% 0%, rgba(50,133,209,.08), transparent 28%),
+    var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+/* HEADER */
+
+.header {
+  position: relative;
+  overflow: hidden;
+  padding: 30px 24px;
+  background: linear-gradient(
+    120deg,
+    #0B1F36 0%,
+    #142B4A 55%,
+    #245486 100%
+  );
+  box-shadow: 0 8px 25px rgba(11,31,54,.16);
+}
+
+.header::after {
+  content: "";
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  right: -75px;
+  top: -145px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 25px rgba(255,255,255,.035),
+    0 0 0 55px rgba(255,255,255,.025);
+  pointer-events: none;
+}
+
+.header-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1180px;
+}
+
+.header h2 {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: .3px;
+}
+
+.header p {
+  font-size: 14px;
+  color: #D4E5F7;
+}
+
+.logout {
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 11px;
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.24);
+  transition: .2s ease;
+}
+
+.logout:hover {
+  background: rgba(255,255,255,.22);
+  transform: translateY(-2px);
+}
+
+/* PAGE CONTAINER */
+
+.container {
+  max-width: 1180px;
+  margin: 30px auto;
+  padding: 0 20px 50px;
+}
+
+/* WELCOME CARD */
+
+.welcome {
+  position: relative;
+  padding: 26px;
+  margin-bottom: 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.welcome h3 {
+  font-size: 21px;
+  font-weight: 800;
+  margin-bottom: 7px;
+}
+
+.welcome p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* CONTENT PANELS */
+
+.panel {
+  padding: 26px;
+  margin-bottom: 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--white);
+  box-shadow: var(--shadow);
+  transition: box-shadow .2s ease;
+}
+
+.panel h3 {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.description {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* FORM ELEMENTS */
+
+label {
+  color: #344B63;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+input:not([type="hidden"]),
+select,
+textarea {
+  width: 100%;
+  max-width: 500px;
+  min-height: 44px;
+  padding: 11px 13px;
+  color: var(--text);
+  background: #FFFFFF;
+  border: 1px solid #CFDAE6;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 15px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--sky);
+  box-shadow: 0 0 0 3px rgba(50,133,209,.13);
+}
+
+
+/* SUB ADMIN ACCOUNT FORMS */
+
+#createAdminForm,
+#accountManageFields {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+#createAdminForm label,
+#accountManageFields > label {
+  margin-top: 12px;
+  margin-bottom: 6px;
+}
+
+#createAdminForm input,
+#accountManageFields > input {
+  width: 100%;
+  max-width: 560px;
+  margin-bottom: 5px;
+}
+
+#createAdminForm button[type="submit"] {
+  min-width: 210px;
+  margin-top: 14px;
+}
+
+#accountManageFields .toolbar {
+  width: 100%;
+  margin: 20px 0;
+}
+
+#accountManageFields hr {
+  width: 100%;
+  max-width: 100%;
+  border-color: var(--border);
+}
+
+#accountManageFields h4 {
+  margin: 18px 0 10px;
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+#accountManageFields .profile-upload-box {
+  width: 100%;
+  max-width: 650px;
+  background: #F8FAFD;
+}
+
+#accountManageFields img {
+  box-shadow: 0 4px 12px rgba(20,43,74,.10);
+}
+
+#accountManageStatus,
+#createAdminStatus,
+#managedProfileStatus {
+  width: 100%;
+  max-width: 650px;
+  padding-top: 8px;
+}
+
+@media (max-width: 600px) {
+  #createAdminForm button[type="submit"],
+  #accountManageFields .toolbar button,
+  #accountManageFields > button {
+    width: 100%;
+  }
+
+  #accountManageFields input,
+  #createAdminForm input {
+    max-width: 100%;
+  }
+}
+
+
+/* BUTTONS */
+
+.btn {
+  min-height: 42px;
+  padding: 11px 17px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+.btn:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(20,43,74,.13);
+  filter: brightness(1.04);
+}
+
+.btn:active {
+  transform: scale(.98);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #3285D1, #246DB4);
+}
+
+.btn-light {
+  color: var(--navy);
+  background: #EDF4FB;
+  border: 1px solid #DCE8F5;
+}
+
+.btn-save {
+  background: linear-gradient(135deg, #16845B, #11704D);
+}
+
+.btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* PERMISSION GROUPS */
+
+.permission-group {
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(20,43,74,.025);
+}
+
+.group-title {
+  padding: 14px 17px;
+  background: linear-gradient(90deg, #EDF5FD, #F7FAFE);
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.permission-item {
+  min-height: 48px;
+  padding: 12px 17px;
+  transition: background .15s ease;
+}
+
+.permission-item:hover {
+  background: #F7FAFE;
+}
+
+.permission-item input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--sky);
+}
+
+/* STATUS & EMPTY STATE */
+
+.status {
+  padding-top: 8px;
+  line-height: 1.7;
+}
+
+.empty {
+  padding: 28px 18px;
+  background: #F7FAFE;
+  border: 1px dashed #C9D8E8;
+  border-radius: 13px;
+  line-height: 1.7;
+}
+
+
+/* PERMISSION MANAGEMENT */
+
+#adminSelect,
+#accountManageSelect {
+  width: 100%;
+  max-width: 650px;
+  min-height: 48px;
+  padding: 12px 15px;
+  border: 1px solid #C9D8E8;
+  border-radius: 11px;
+  background-color: #F9FBFE;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+#permissionList {
+  margin-top: 18px;
+}
+
+#permissionList .permission-group {
+  margin-bottom: 17px;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(20,43,74,.035);
+}
+
+#permissionList .group-title {
+  padding: 15px 17px;
+  border-bottom: 1px solid #DFEAF5;
+  font-size: 15px;
+}
+
+#permissionList .permission-item {
+  min-height: 52px;
+  padding: 13px 17px;
+}
+
+#permissionList .permission-item:last-child {
+  border-bottom: 0;
+}
+
+#permissionList .permission-item label {
+  color: #344B63;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#permissionList .permission-item input[type="checkbox"] {
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  margin: 0;
+}
+
+#saveButton {
+  min-width: 160px;
+  min-height: 46px;
+  border-radius: 11px;
+  letter-spacing: .2px;
+}
+
+#statusMessage {
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #F7FAFE;
+  border: 1px solid var(--border);
+}
+
+/* SECURITY HISTORY */
+
+#securityHistoryList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+#securityHistoryList .empty {
+  margin: 0;
+}
+
+#securityHistoryStatus {
+  padding-top: 10px;
+}
+
+/* MY PROFILE */
+
+#mySubAdminProfileSection {
+  max-width: 1180px;
+  margin: 25px auto;
+  padding: 25px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+#mySubAdminProfileSection h2,
+#mySubAdminProfileSection h3 {
+  color: var(--navy);
+  font-weight: 800;
+}
+
+#mySubAdminProfileSection img {
+  box-shadow: 0 4px 14px rgba(20,43,74,.10);
+}
+
+#mySubAdminProfileSection button {
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--sky);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#mySubAdminProfileSection button:hover {
+  filter: brightness(1.06);
+}
+
+/* PERMISSION & PROFILE MOBILE */
+
+@media (max-width: 600px) {
+  #adminSelect,
+  #accountManageSelect {
+    max-width: 100%;
+  }
+
+  #permissionList .group-title {
+    padding: 13px;
+  }
+
+  #permissionList .permission-item {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  #permissionList .permission-item label {
+    font-size: 13px;
+  }
+
+  #saveButton {
+    width: 100%;
+  }
+
+  #mySubAdminProfileSection {
+    margin: 18px 12px;
+    padding: 18px 15px;
+  }
+
+  #securityHistoryList {
+    overflow-wrap: anywhere;
+  }
+}
+
+
+/* ACCESSIBILITY */
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(50,133,209,.28);
+  outline-offset: 2px;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .header {
+    padding: 23px 17px;
+  }
+
+  .header h2 {
+    font-size: 21px;
+  }
+
+  .header-inner {
+    align-items: flex-start;
+  }
+
+  .logout {
+    width: 100%;
+  }
+
+  .container {
+    margin: 18px auto;
+    padding: 0 12px 30px;
+  }
+
+  .welcome {
+    padding: 19px;
+    border-radius: 15px;
+  }
+
+  .welcome h3 {
+    font-size: 18px;
+  }
+
+  .panel {
+    padding: 18px 15px;
+    border-radius: 15px;
+  }
+
+  .panel h3 {
+    font-size: 17px;
+  }
+
+  .toolbar {
+    gap: 8px;
+  }
+
+  .toolbar button {
+    flex: 1 1 130px;
+  }
+
+  .permission-item {
+    padding: 12px;
+  }
+}
+
+
   </style>
 </head>
 
