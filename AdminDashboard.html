@@ -7563,10 +7563,11 @@ function applySubAdminActionPermissions() {
       }
 
       
+
 const myProfileSection =
   document.getElementById('mySubAdminProfileSection');
 
-// แสดงหน้าตามสิทธิ์ของ Sub Admin
+// แสดง/ซ่อนส่วนโปรไฟล์ตามประเภทบัญชี
 if (!isSuperAdmin) {
   if (myProfileSection) {
     myProfileSection.hidden = false;
@@ -7576,35 +7577,75 @@ if (!isSuperAdmin) {
     superAdminMenu.hidden = true;
   }
 
+  // กำหนดการแสดงผลตามสิทธิ์ของ Sub Admin
   applySubAdminViewPermissions();
   applySubAdminActionPermissions();
+
+  // โหลดข้อมูลโปรไฟล์ของ Sub Admin
   loadMySubAdminProfile();
 
-  return;
+} else {
+  // Super Admin ไม่ต้องแสดงส่วนโปรไฟล์ Sub Admin
+  if (myProfileSection) {
+    myProfileSection.hidden = true;
+  }
 }
 
-// ถ้าเป็น Super Admin ไม่ต้องแสดงส่วนโปรไฟล์ Sub Admin
-if (myProfileSection) {
-  myProfileSection.hidden = true;
+// แสดงชื่อผู้ดูแล
+const adminNameElement = document.getElementById('adminName');
+
+if (adminNameElement) {
+  adminNameElement.textContent =
+    'ผู้ดูแล: ' + (result.adminName || '');
 }
 
+// โหลดข้อมูลแต่ละส่วนเฉพาะเมื่อมีสิทธิ์
+if (hasAdminPermission('dashboard.view')) {
+  loadAdminDashboardSummary();
+}
 
-      document.getElementById('adminName').textContent =
-    'ผู้ดูแล: ' + result.adminName;
-    loadAdminDashboardSummary();
-    loadAssignmentWarnings();
-    loadCapacityAlerts();
-    loadDriverManagementData();
-    loadVehicleManagementData();
-    loadAdminAssignmentManagementData();
-    loadTripScheduleManagementData();
-    loadAdminTravelHistory();
-    
-    document.getElementById('adminBookingSummary').textContent =
+if (hasAdminPermission('assignment.view')) {
+  loadAssignmentWarnings();
+  loadAdminAssignmentManagementData();
+}
+
+if (hasAdminPermission('alerts.view')) {
+  loadCapacityAlerts();
+}
+
+if (hasAdminPermission('driver.view')) {
+  loadDriverManagementData();
+}
+
+if (hasAdminPermission('vehicle.view')) {
+  loadVehicleManagementData();
+}
+
+if (hasAdminPermission('trip.view')) {
+  loadTripScheduleManagementData();
+}
+
+if (hasAdminPermission('history.view')) {
+  loadAdminTravelHistory();
+}
+
+// ตั้งค่าข้อความเริ่มต้นในส่วนรายการจอง
+const bookingSummaryElement =
+  document.getElementById('adminBookingSummary');
+
+if (bookingSummaryElement) {
+  bookingSummaryElement.textContent =
     'กรุณาเลือกวันที่เดินทางเพื่อค้นหารายการจอง';
+}
 
-    document.getElementById('adminBookingList').textContent =
+const bookingListElement =
+  document.getElementById('adminBookingList');
+
+if (bookingListElement) {
+  bookingListElement.textContent =
     'ยังไม่มีการค้นหารายการจอง';
+}
+
 
     })
     .withFailureHandler(function() {
