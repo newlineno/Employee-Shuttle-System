@@ -1051,7 +1051,9 @@ function loginAdmin(data) {
 
     if (
       String(row[5]).trim() !== 'เปิดใช้งาน' ||
-      String(row[4]).trim() !== 'SUPER_ADMIN'
+      !['SUPER_ADMIN', 'SUB_ADMIN'].includes(
+        String(row[4]).trim()
+      )
     ) {
       throw new Error('บัญชีนี้ไม่มีสิทธิ์เข้าสู่ระบบ');
     }
@@ -1105,7 +1107,6 @@ function loginAdmin(data) {
 }
 
 
-
 function checkAdminSession(token) {
   if (!token || typeof token !== 'string') {
     return { success: false };
@@ -1122,7 +1123,12 @@ function checkAdminSession(token) {
   try {
     const data = JSON.parse(session);
 
-    if (data.role !== 'SUPER_ADMIN' || !data.username) {
+    const allowedRoles = ['SUPER_ADMIN', 'SUB_ADMIN'];
+
+    if (
+      !data.username ||
+      !allowedRoles.includes(data.role)
+    ) {
       cache.remove(cacheKey);
       return { success: false };
     }
@@ -1147,7 +1153,7 @@ function checkAdminSession(token) {
     if (
       !account ||
       String(account[5]).trim() !== 'เปิดใช้งาน' ||
-      String(account[4]).trim() !== 'SUPER_ADMIN'
+      String(account[4]).trim() !== data.role
     ) {
       cache.remove(cacheKey);
       return { success: false };
@@ -1207,68 +1213,6 @@ function getAdminAccountRecord_(username) {
     accountId: String(row[8] || ''),
     profileImageId: String(row[9] || '')
   };
-}
-
-
-// ตรวจสอบข้อมูลบัญชีและสิทธิ์สำหรับหน้าเว็บผู้ดูแล
-function getAdminSessionInfo(token) {
-  try {
-    const admin = checkAdminIdentity_(token);
-
-    if (!admin.success) {
-      return {
-        success: false,
-        message: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่'
-      };
-    }
-
-    const isSuperAdmin = admin.role === 'SUPER_ADMIN';
-    const permissions = {};
-
-    if (isSuperAdmin) {
-      permissions['*'] = true;
-    } else {
-      const sheet = SpreadsheetApp
-        .getActiveSpreadsheet()
-        .getSheetByName('สิทธิ์ผู้ดูแล');
-
-      if (sheet && sheet.getLastRow() >= 2) {
-        const rows = sheet.getRange(
-          2, 1, sheet.getLastRow() - 1, 5
-        ).getValues();
-
-        rows.forEach(function(row) {
-          if (
-            String(row[0]).trim() === admin.accountId &&
-            (
-              row[2] === true ||
-              String(row[2]).trim().toUpperCase() === 'TRUE' ||
-              String(row[2]).trim() === 'อนุญาต'
-            )
-          ) {
-            permissions[String(row[1]).trim()] = true;
-          }
-        });
-      }
-    }
-
-    return {
-      success: true,
-      username: admin.username,
-      adminName: admin.adminName,
-      role: admin.role,
-      accountId: admin.accountId,
-      profileImageId: admin.profileImageId,
-      isSuperAdmin: isSuperAdmin,
-      permissions: permissions
-    };
-
-  } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
-  }
 }
 
 
@@ -1996,81 +1940,6 @@ function requireAdminPermission_(token, permissionKey) {
 // ส่งข้อมูลบัญชีและสิทธิ์ให้หน้าเว็บ
 // ==========================================
 
-function getAdminSessionInfo(token) {
-  try {
-    // ตรวจสอบตัวตนของผู้ดูแล
-    const admin = checkAdminIdentity_(token);
-
-    if (!admin.success) {
-      throw new Error('หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
-    }
-
-    const permissions = {};
-
-    // Super Admin ได้รับสิทธิ์ทั้งหมด
-    if (admin.role === 'SUPER_ADMIN') {
-      return {
-        success: true,
-        username: admin.username,
-        adminName: admin.adminName,
-        role: admin.role,
-        accountId: admin.accountId,
-        profileImageId: admin.profileImageId,
-        permissions: permissions,
-        isSuperAdmin: true
-      };
-    }
-
-    // อ่านสิทธิ์ของ Sub Admin
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName('สิทธิ์ผู้ดูแล');
-
-    if (!sheet) {
-      throw new Error('ไม่พบชีตสิทธิ์ผู้ดูแล');
-    }
-
-    if (sheet.getLastRow() >= 2) {
-      const rows = sheet.getRange(
-        2, 1, sheet.getLastRow() - 1, 5
-      ).getValues();
-
-      rows.forEach(row => {
-        const accountId = String(row[0] || '').trim();
-        const permissionKey = String(row[1] || '').trim();
-
-        const allowed =
-          row[2] === true ||
-          String(row[2]).trim().toUpperCase() === 'TRUE' ||
-          String(row[2]).trim() === 'อนุญาต';
-
-        if (
-          accountId === admin.accountId &&
-          permissionKey &&
-          allowed
-        ) {
-          permissions[permissionKey] = true;
-        }
-      });
-    }
-
-    return {
-      success: true,
-      username: admin.username,
-      adminName: admin.adminName,
-      role: admin.role,
-      accountId: admin.accountId,
-      profileImageId: admin.profileImageId,
-      permissions: permissions,
-      isSuperAdmin: false
-    };
-
-  } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
-  }
-}
 
 
 function getAdminSessionInfo(token) {

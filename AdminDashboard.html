@@ -7403,6 +7403,73 @@ function uploadMyProfileImage() {
   reader.readAsDataURL(file);
 }
 
+function applySubAdminViewPermissions() {
+  const sectionPermissions = {
+    adminOverviewSection: 'dashboard.view',
+    adminSummaryGrid: 'dashboard.view',
+    adminBookingSection: 'booking.view',
+    tripScheduleSection: 'trip.view',
+    adminAssignmentSection: 'assignment.view',
+    adminTravelHistorySection: 'history.view',
+    vehicleManagementSection: 'vehicle.view',
+    driverManagementSection: 'driver.view',
+    announcementManagementSection: 'announcement.view',
+    bannerManagementSection: 'banner.view',
+    warningSection: 'alerts.view',
+    capacityAlertSection: 'alerts.view',
+    adminRouteSettingsSection: 'route.view',
+    adminPickupPointSection: 'pickup.view'
+  };
+
+  Object.keys(sectionPermissions).forEach(function(sectionId) {
+    const section = document.getElementById(sectionId);
+
+    if (section) {
+      section.hidden = !hasAdminPermission(
+        sectionPermissions[sectionId]
+      );
+    }
+  });
+
+  // แสดงเฉพาะปุ่มทางลัดของหน้าที่มีสิทธิ์ดู
+  const quickNav = document.getElementById('adminQuickNav');
+
+  if (quickNav) {
+    const buttons = quickNav.querySelectorAll('[data-target]');
+
+    buttons.forEach(function(button) {
+      const target = document.getElementById(
+        button.dataset.target
+      );
+
+      button.hidden = !target || target.hidden;
+    });
+
+    quickNav.hidden = !Array.from(buttons).some(function(button) {
+      return !button.hidden;
+    });
+  }
+}
+
+function applySubAdminActionPermissions() {
+  const formPermissions = {
+    driverForm: 'driver.manage',
+    vehicleForm: 'vehicle.manage',
+    adminAssignmentForm: 'assignment.manage',
+    tripScheduleForm: 'trip.manage',
+    adminPickupPointForm: 'pickup.manage'
+  };
+
+  Object.keys(formPermissions).forEach(function(formId) {
+    const form = document.getElementById(formId);
+
+    if (form) {
+      form.hidden = !hasAdminPermission(
+        formPermissions[formId]
+      );
+    }
+  });
+}
 
     function checkLogin() {
   if (!token) {
@@ -7434,29 +7501,18 @@ function uploadMyProfileImage() {
 const myProfileSection =
   document.getElementById('mySubAdminProfileSection');
 
-// ถ้าเป็น Sub Admin ให้แสดงเฉพาะหน้าโปรไฟล์ของตัวเอง
+// แสดงหน้าตามสิทธิ์ของ Sub Admin
 if (!isSuperAdmin) {
   if (myProfileSection) {
     myProfileSection.hidden = false;
   }
 
-  // ซ่อนส่วนอื่นทั้งหมดภายใน main
-  const mainElement = document.querySelector('main');
-
-  if (mainElement) {
-    Array.from(mainElement.children).forEach(function(element) {
-      if (element !== myProfileSection) {
-        element.hidden = true;
-      }
-    });
-  }
-
-  // ซ่อนปุ่มจัดการ Super Admin
   if (superAdminMenu) {
     superAdminMenu.hidden = true;
   }
 
-  // โหลดข้อมูลโปรไฟล์ของตัวเอง
+  applySubAdminViewPermissions();
+  applySubAdminActionPermissions();
   loadMySubAdminProfile();
 
   return;
