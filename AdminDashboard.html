@@ -5872,6 +5872,10 @@ if (bannerInput) {
 // ==========================================
 
 function uploadBookingBanner() {
+  if (!hasAdminPermission('banner.manage')) {
+  alert('บัญชีของคุณไม่มีสิทธิ์บันทึก Banner');
+  return;
+}
 
   const input = document.getElementById('bannerImageInput');
   const message = document.getElementById('bannerActionMessage');
@@ -5966,6 +5970,10 @@ function uploadBookingBanner() {
 // ==========================================
 
 function removeBookingBanner() {
+  if (!hasAdminPermission('banner.delete')) {
+  alert('บัญชีของคุณไม่มีสิทธิ์ลบ Banner');
+  return;
+}
 
   const message = document.getElementById('bannerActionMessage');
   const button = document.getElementById('deleteBannerButton');
@@ -6069,6 +6077,7 @@ function loadAdminAnnouncement() {
 
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
+        deleteButton.hidden = !hasAdminPermission('announcement.delete');
         deleteButton.textContent = 'ลบประกาศนี้';
         deleteButton.style.background = '#c62828';
         deleteButton.onclick = function() {
@@ -6091,6 +6100,10 @@ function loadAdminAnnouncement() {
 
 // ลบประกาศรายรายการโดยแอดมิน
 function deleteAdminAnnouncement(announcementId) {
+   if (!hasAdminPermission('announcement.delete')) {
+    alert('บัญชีของคุณไม่มีสิทธิ์ลบประกาศ');
+    return;
+  }
   if (!confirm('ยืนยันลบประกาศนี้หรือไม่?')) {
     return;
   }
@@ -6114,6 +6127,11 @@ function deleteAdminAnnouncement(announcementId) {
 
 
 function publishAnnouncement() {
+  if (!hasAdminPermission('announcement.manage')) {
+    alert('บัญชีของคุณไม่มีสิทธิ์เผยแพร่ประกาศ');
+    return;
+  }
+
   const input = document.getElementById(
     'announcementMessage'
   );
@@ -6149,7 +6167,8 @@ function publishAnnouncement() {
 
 
 function clearAnnouncementFromAdmin() {
-  if (!confirm('ยืนยันล้างประกาศที่กำลังแสดงหรือไม่?')) {
+    if (!hasAdminPermission('announcement.delete')) {
+    alert('บัญชีของคุณไม่มีสิทธิ์ล้างประกาศ');
     return;
   }
 
@@ -6296,6 +6315,7 @@ function loadAdminBookings(loadTripOptions) {
       const deleteButton = document.createElement('button');
 
       deleteButton.type = 'button';
+      deleteButton.hidden = !hasAdminPermission('booking.delete');
       deleteButton.textContent = 'ลบรายการจอง';
       deleteButton.style.background = '#dc3545';
       deleteButton.style.color = '#fff';
@@ -6437,6 +6457,10 @@ function adminBookingDetailEscapeHandler(event) {
 
 // ลบรายการจองโดยแอดมิน
 function deleteAdminBooking(bookingId, fullName) {
+    if (!hasAdminPermission('booking.delete')) {
+    alert('บัญชีของคุณไม่มีสิทธิ์ลบรายการจอง');
+    return;
+  }
 
   const confirmed = confirm(
     'ยืนยันการลบรายการจองนี้หรือไม่?\n\n' +
@@ -6701,6 +6725,14 @@ function renderAdminAssignmentList() {
 
 // เตรียมแก้ไขรายการมอบหมายรถ
 function editAdminAssignment(assignmentId) {
+  if (!hasAdminPermission('assignment.manage')) {
+  alert('บัญชีของคุณไม่มีสิทธิ์แก้ไขรายการมอบหมายรถ');
+  return;
+}
+    if (!hasAdminPermission('assignment.manage')) {
+    alert('บัญชีของคุณไม่มีสิทธิ์แก้ไขรายการมอบหมายรถ');
+    return;
+  }
 
   const item = adminAssignmentCache.find(function(row) {
     return row.assignmentId === assignmentId;
@@ -6829,6 +6861,10 @@ document.getElementById('adminAssignmentForm')
 
 // ลบรายการมอบหมายรถ
 function deleteAdminAssignment(assignmentId) {
+  if (!hasAdminPermission('assignment.delete')) {
+  alert('บัญชีของคุณไม่มีสิทธิ์ลบรายการมอบหมายรถ');
+  return;
+}
 
   const item = adminAssignmentCache.find(function(row) {
     return row.assignmentId === assignmentId;
@@ -8630,6 +8666,10 @@ function loadTripScheduleManagementData() {
 
 
 function editTripSchedule(trip) {
+  if (!hasAdminPermission('trip.manage')) {
+  alert('บัญชีของคุณไม่มีสิทธิ์แก้ไขรอบรถ');
+  return;
+}
   document.getElementById('scheduleTripId').value = trip.tripId;
 
   document.getElementById('scheduleType').value = trip.type;
@@ -8666,6 +8706,10 @@ function editTripSchedule(trip) {
 
 
 function deleteTripScheduleAdmin(trip, button) {
+  if (!hasAdminPermission('trip.delete')) {
+  alert('บัญชีของคุณไม่มีสิทธิ์ลบรอบรถ');
+  return;
+}
 
   const confirmed = confirm(
     'คุณต้องการลบรอบนี้ใช่หรือไม่?\n\n' +
@@ -8854,6 +8898,10 @@ document.getElementById('tripScheduleForm')
   }
 
   function saveAdminRouteAreaModal() {
+      if (!hasAdminPermission('route.manage')) {
+  alert('บัญชีของคุณไม่มีสิทธิ์แก้ไขเส้นทาง');
+  return;
+}
     const direction = adminRouteAreaModalDirection;
     const index = adminRouteAreaModalIndex;
 
@@ -9164,6 +9212,13 @@ function editAdminRouteArea(direction, index) {
 
 // ลบพื้นที่
 function deleteAdminRouteArea(direction, index) {
+    if (
+    !hasAdminPermission('route.manage') ||
+    !hasAdminPermission('route.delete')
+    ) {
+    alert('บัญชีของคุณไม่มีสิทธิ์ลบพื้นที่เส้นทาง');
+    return;
+    }
 
   const areas = getAdminRouteAreaList(direction);
 
@@ -9183,6 +9238,10 @@ function deleteAdminRouteArea(direction, index) {
 
 // เปลี่ยนลำดับพื้นที่
 function moveAdminRouteArea(direction, index, offset) {
+    if (!hasAdminPermission('route.manage')) {
+    alert('บัญชีของคุณไม่มีสิทธิ์เปลี่ยนลำดับเส้นทาง');
+    return;
+  }
 
   const areas = getAdminRouteAreaList(direction);
 
@@ -9455,6 +9514,10 @@ function loadAdminPickupPoints() {
 
 // เตรียมข้อมูลเพื่อแก้ไข
 function editAdminPickupPoint(point) {
+  if (!hasAdminPermission('pickup.manage')) {
+  alert('บัญชีของคุณไม่มีสิทธิ์แก้ไขจุดขึ้น-ลง');
+  return;
+}
 
   document.getElementById('adminPickupPointId').value = point.id;
   document.getElementById('adminPickupPointName').value = point.name;
@@ -9543,6 +9606,10 @@ document.getElementById('adminPickupPointForm')
 
 // ปิดใช้งานจุดขึ้น-ลง
 function deleteAdminPickupPoint(point, button) {
+  if (!hasAdminPermission('pickup.delete')) {
+  alert('บัญชีของคุณไม่มีสิทธิ์ปิดใช้งานจุดขึ้น-ลง');
+  return;
+}
 
   const confirmed = confirm(
     'ต้องการปิดใช้งานจุดนี้ใช่หรือไม่?\n\n' +
