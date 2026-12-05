@@ -972,7 +972,7 @@ textarea:focus-visible {
 
     <h4>รูปโปรไฟล์ของบัญชีนี้</h4>
 
-    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+    <div class="profile-upload-box" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
       <img
         id="managedProfilePreview"
         src=""
@@ -1026,40 +1026,6 @@ textarea:focus-visible {
         </div>
 
         <hr style="margin:24px 0;border:0;border-top:1px solid var(--border);">
-
-
-    <div class="profile-upload-box" style="margin:20px 0;padding:16px;border:1px solid var(--border);border-radius:12px;">
-      <h4>รูปโปรไฟล์ Sub Admin</h4>
-
-      <img
-        id="managedProfilePreview"
-        src=""
-        alt="รูปโปรไฟล์ Sub Admin"
-        hidden
-        style="width:100px;height:100px;border-radius:50%;object-fit:cover;border:2px solid var(--border);margin-bottom:12px;"
-      >
-
-      <label for="managedProfileFile">เลือกรูปโปรไฟล์ใหม่</label>
-      <input
-        type="file"
-        id="managedProfileFile"
-        accept="image/jpeg,image/png,image/webp"
-      >
-
-      <button
-        type="button"
-        class="btn btn-primary"
-        onclick="uploadManagedProfileImage()"
-      >
-        บันทึกรูปโปรไฟล์
-      </button>
-
-      <div
-        id="managedProfileStatus"
-        class="status"
-        style="margin-top:10px;"
-      ></div>
-    </div>
 
 
     <h4>ตั้งรหัสผ่านใหม่</h4>
