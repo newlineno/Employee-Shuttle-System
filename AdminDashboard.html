@@ -4504,6 +4504,7 @@
 
   <textarea
     id="announcementMessage"
+    data-admin-permission="announcement.manage"
     maxlength="1000"
     rows="4"
     placeholder="พิมพ์ข้อความประกาศที่นี่..."
@@ -4511,12 +4512,19 @@
   ></textarea>
 
   <div style="display:flex;gap:10px;flex-wrap:wrap;">
-    <button type="button" onclick="publishAnnouncement()">
+    <button
+      type="button"
+      id="publishAnnouncementButton"
+      onclick="publishAnnouncement()"
+    >
+      เผยแพร่ประกาศ
+    </button>
       เผยแพร่ประกาศ
     </button>
 
     <button
       type="button"
+      id="clearAnnouncementButton"
       onclick="clearAnnouncementFromAdmin()"
       style="background:#c62828;"
     >
@@ -4607,6 +4615,7 @@
         <input
           type="file"
           id="bannerImageInput"
+          data-admin-permission="banner.manage"
           accept="image/jpeg,image/png,image/webp"
           style="width:100%;padding:10px;border:1px solid #D7E1EC;border-radius:8px;background:#fff;"
         >
@@ -4629,6 +4638,7 @@
         <button
           type="button"
           id="saveBannerButton"
+          data-admin-permission="banner.manage"
           onclick="uploadBookingBanner()"
           style="background:#2589E8;padding:11px 18px;min-height:44px;"
         >
@@ -4638,6 +4648,7 @@
         <button
           type="button"
           id="deleteBannerButton"
+          data-admin-permission="banner.delete"
           onclick="removeBookingBanner()"
           style="background:#DC5252;padding:11px 18px;min-height:44px;"
         >
@@ -5381,6 +5392,7 @@
 
       <button
         type="button"
+        id="addOutboundRouteAreaButton"
         class="route-manager-add"
         onclick="addAdminRouteArea('outbound')"
       >
@@ -5416,6 +5428,7 @@
 
       <button
         type="button"
+        id="addInboundRouteAreaButton":
         class="route-manager-add"
         onclick="addAdminRouteArea('inbound')"
       >
@@ -5491,12 +5504,13 @@
         </button>
 
         <button
-          type="button"
-          class="route-area-modal-save"
-          onclick="saveAdminRouteAreaModal()"
-        >
-          บันทึกพื้นที่
-        </button>
+        type="button"
+        id="saveAdminRouteAreaModalButton"
+        class="route-area-modal-save"
+        onclick="saveAdminRouteAreaModal()"
+      >
+        บันทึกพื้นที่
+      </button>
 
       </div>
 
@@ -7415,7 +7429,7 @@ function applySubAdminViewPermissions() {
     driverManagementSection: 'driver.view',
     announcementManagementSection: 'announcement.view',
     bannerManagementSection: 'banner.view',
-    warningSection: 'alerts.view',
+    warningSection: 'assignment.view',
     capacityAlertSection: 'alerts.view',
     adminRouteSettingsSection: 'route.view',
     adminPickupPointSection: 'pickup.view'
@@ -7469,7 +7483,68 @@ function applySubAdminActionPermissions() {
       );
     }
   });
+
+  // ตรวจสิทธิ์ของปุ่มและช่องกรอกข้อมูลที่กำหนดไว้
+  const permissionElements = document.querySelectorAll(
+    '[data-admin-permission]'
+  );
+
+  permissionElements.forEach(function(element) {
+    const permissionKey = element.getAttribute(
+      'data-admin-permission'
+    );
+
+    element.hidden = !hasAdminPermission(permissionKey);
+  });
+
 }
+
+  // กำหนดสิทธิ์ให้ปุ่มและช่องกรอกข้อมูล
+  const permissionElements = document.querySelectorAll(
+    '[data-admin-permission]'
+  );
+
+  permissionElements.forEach(function(element) {
+    const permissionKey = element.getAttribute(
+      'data-admin-permission'
+    );
+
+    element.hidden = !hasAdminPermission(permissionKey);
+  });
+
+  // ปุ่มเผยแพร่ประกาศ
+  const publishButton = document.getElementById(
+    'publishAnnouncementButton'
+  );
+
+  if (publishButton) {
+    publishButton.hidden = !hasAdminPermission(
+      'announcement.manage'
+    );
+  }
+
+  // ปุ่มล้างประกาศ
+  const clearButton = document.getElementById(
+    'clearAnnouncementButton'
+  );
+
+  if (clearButton) {
+    clearButton.hidden = !hasAdminPermission(
+      'announcement.delete'
+    );
+  }
+
+  // ปุ่มเปิดการจัดการ Banner
+  const bannerManagerButton = document.getElementById(
+    'openBannerManagerButton'
+  );
+
+  if (bannerManagerButton) {
+    bannerManagerButton.hidden = !(
+      hasAdminPermission('banner.manage') ||
+      hasAdminPermission('banner.delete')
+    );
+  }
 
     function checkLogin() {
   if (!token) {
@@ -8800,6 +8875,45 @@ document.getElementById('tripScheduleForm')
 
       const areas = getAdminRouteAreaList(direction);
 
+      // ตรวจสอบสิทธิ์จัดการเส้นทาง
+      const canManageRoute = hasAdminPermission('route.manage');
+
+      // ปุ่มเพิ่มพื้นที่ขาไป
+      const addOutboundButton = document.getElementById(
+        'addOutboundRouteAreaButton'
+      );
+
+      // ปุ่มเพิ่มพื้นที่ขากลับ
+      const addInboundButton = document.getElementById(
+        'addInboundRouteAreaButton'
+      );
+
+      // ปุ่มบันทึกลำดับเส้นทาง
+      const saveRouteButton = document.getElementById(
+        'saveAdminRouteSettingsButton'
+      );
+
+      // ปุ่มบันทึกในหน้าต่างเพิ่มหรือแก้ไขพื้นที่
+      const saveAreaButton = document.getElementById(
+        'saveAdminRouteAreaModalButton'
+      );
+
+      if (addOutboundButton) {
+        addOutboundButton.hidden = !canManageRoute;
+      }
+
+      if (addInboundButton) {
+        addInboundButton.hidden = !canManageRoute;
+      }
+
+      if (saveRouteButton) {
+        saveRouteButton.hidden = !canManageRoute;
+      }
+
+      if (saveAreaButton) {
+        saveAreaButton.hidden = !canManageRoute;
+      }
+
       const listId = direction === 'outbound'
         ? 'adminOutboundList'
         : 'adminInboundList';
@@ -8829,7 +8943,7 @@ document.getElementById('tripScheduleForm')
         
     const item = document.createElement('div');
     item.className = 'route-manager-item';
-    item.draggable = true;
+    item.draggable = hasAdminPermission('route.manage');
     item.dataset.index = index;
 
     item.addEventListener('dragstart', function(event) {
@@ -8859,6 +8973,7 @@ document.getElementById('tripScheduleForm')
     });
 
     item.addEventListener('drop', function(event) {
+      if (!hasAdminPermission('route.manage')) return;
       event.preventDefault();
       item.classList.remove('route-drag-over');
 
@@ -8925,6 +9040,10 @@ document.getElementById('tripScheduleForm')
     editButton.textContent = '✎';
     editButton.title = 'แก้ไขพื้นที่';
 
+    upButton.hidden = !hasAdminPermission('route.manage');
+    downButton.hidden = !hasAdminPermission('route.manage');
+    editButton.hidden = !hasAdminPermission('route.manage');
+
     editButton.addEventListener('click', function() {
       editAdminRouteArea(direction, index);
     });
@@ -8935,6 +9054,11 @@ document.getElementById('tripScheduleForm')
     deleteButton.textContent = '×';
     deleteButton.title = 'ลบพื้นที่';
     deleteButton.className = 'route-delete';
+
+    deleteButton.hidden = !(
+      hasAdminPermission('route.manage') &&
+      hasAdminPermission('route.delete')
+    );
 
     deleteButton.addEventListener('click', function() {
       deleteAdminRouteArea(direction, index);
@@ -9240,6 +9364,9 @@ function loadAdminPickupPoints() {
           editAdminPickupPoint(point);
         });
 
+        // ตรวจสอบสิทธิ์แก้ไขจุดขึ้น-ลง
+        editButton.hidden = !hasAdminPermission('pickup.manage');
+
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
         deleteButton.textContent = 'ปิดใช้งาน';
@@ -9253,6 +9380,9 @@ function loadAdminPickupPoints() {
           deleteAdminPickupPoint(point, deleteButton);
         });
 
+        // ตรวจสอบสิทธิ์ปิดใช้งานจุดขึ้น-ลง
+        deleteButton.hidden = !hasAdminPermission('pickup.delete');
+
         // ปุ่มลบถาวร
       const permanentDeleteButton = document.createElement('button');
       permanentDeleteButton.type = 'button';
@@ -9264,6 +9394,9 @@ function loadAdminPickupPoints() {
       permanentDeleteButton.addEventListener('click', function() {
         deleteAdminPickupPointPermanent(point, permanentDeleteButton);
       });
+
+      // ตรวจสอบสิทธิ์ลบจุดขึ้น-ลงถาวร
+      permanentDeleteButton.hidden = !hasAdminPermission('pickup.delete');
 
         card.appendChild(title);
         card.appendChild(area);

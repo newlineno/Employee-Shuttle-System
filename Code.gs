@@ -2028,6 +2028,24 @@ function requireSuperAdminSession_(token) {
   return admin;
 }
 
+// ตรวจสอบสิทธิ์ก่อนเปิดหน้า Super Admin
+function checkSuperAdminPageAccess(token) {
+  try {
+    const admin = requireSuperAdminSession_(token);
+
+    return {
+      success: true,
+      username: admin.username,
+      adminName: admin.adminName
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
 
 // บันทึกประวัติการเปลี่ยนแปลงด้านความปลอดภัย
 function logAdminSecurityEvent_(
@@ -2241,19 +2259,23 @@ function getAdminPermissionCatalog(token) {
       ]
     },
     {
-      group: 'route',
-      title: 'ตั้งค่าเส้นทาง',
-      items: [
-        {
-          key: 'route.view',
-          title: 'ดูลำดับเส้นทาง'
-        },
-        {
-          key: 'route.manage',
-          title: 'แก้ไขลำดับเส้นทาง'
-        }
-      ]
-    },
+        group: 'route',
+        title: 'ตั้งค่าเส้นทาง',
+        items: [
+          {
+            key: 'route.view',
+            title: 'ดูลำดับเส้นทาง'
+          },
+          {
+            key: 'route.manage',
+            title: 'เพิ่มและแก้ไขลำดับเส้นทาง'
+          },
+          {
+            key: 'route.delete',
+            title: 'ลบพื้นที่ในเส้นทาง'
+          }
+        ]
+      },
     {
       group: 'bookingArchive',
       title: 'จัดการประวัติและสำรองข้อมูลการจอง',
@@ -3209,6 +3231,53 @@ function saveAdminRouteSettings(token, data) {
     if (!sheet) {
       throw new Error('ไม่พบชีตลำดับเส้นทาง');
     }
+
+
+    // ตรวจสอบว่ามีการลบพื้นที่เดิมหรือไม่
+    const existingLastRow = sheet.getLastRow();
+
+    const existingRouteRows = existingLastRow >= 2
+      ? sheet.getRange(
+          2, 1, existingLastRow - 1, 4
+        ).getDisplayValues()
+      : [];
+
+    const nextOutboundSet = new Set(
+      cleanOutbound.map(area => area.trim().toLowerCase())
+    );
+
+    const nextInboundSet = new Set(
+      cleanInbound.map(area => area.trim().toLowerCase())
+    );
+
+    const hasDeletedArea = existingRouteRows.some(function(row) {
+      const direction = String(row[0] || '').trim();
+      const oldArea = String(row[2] || '').trim().toLowerCase();
+      const status = String(row[3] || '').trim();
+
+      if (!oldArea || status !== 'เปิดใช้งาน') {
+        return false;
+      }
+
+      if (direction === 'ขาไป') {
+        return !nextOutboundSet.has(oldArea);
+      }
+
+      if (direction === 'ขากลับ') {
+        return !nextInboundSet.has(oldArea);
+      }
+
+      return false;
+    });
+
+    // หากมีการลบพื้นที่ ต้องมีสิทธิ์ route.delete เพิ่มเติม
+    if (hasDeletedArea) {
+      requireAdminPermission_(
+        token,
+        'route.delete'
+      );
+    }
+
 
     const rows = [];
 
