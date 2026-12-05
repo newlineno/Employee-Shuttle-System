@@ -363,26 +363,100 @@
       autocomplete="off"
     >
 
-    <div class="toolbar">
+
+    <hr style="margin:24px 0;border:0;border-top:1px solid var(--border);">
+
+    <h4>รูปโปรไฟล์ของบัญชีนี้</h4>
+
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+      <img
+        id="managedProfilePreview"
+        src=""
+        alt="รูปโปรไฟล์ Sub Admin"
+        hidden
+        style="width:100px;height:100px;border-radius:50%;object-fit:cover;border:2px solid var(--border);"
+      >
+
+      <div>
+        <label for="managedProfileFile">เลือกรูปโปรไฟล์ใหม่</label>
+        <input
+          type="file"
+          id="managedProfileFile"
+          accept="image/jpeg,image/png,image/webp"
+        >
+
+        <p class="description">
+          รองรับ JPG, PNG และ WebP ขนาดไม่เกิน 4 MB
+        </p>
+
+        <button
+          type="button"
+          class="btn btn-primary"
+          onclick="uploadManagedProfileImage()"
+        >
+          บันทึกรูปโปรไฟล์
+        </button>
+      </div>
+    </div>
+
+    <div id="managedProfileStatus" class="status"></div>
+
+
+        <div class="toolbar">
+          <button
+            type="button"
+            class="btn btn-primary"
+            onclick="saveAccountDetails()"
+          >
+            บันทึกข้อมูลบัญชี
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-light"
+            id="toggleAccountStatusButton"
+            onclick="toggleAccountStatus()"
+          >
+            เปลี่ยนสถานะบัญชี
+          </button>
+        </div>
+
+        <hr style="margin:24px 0;border:0;border-top:1px solid var(--border);">
+
+
+    <div class="profile-upload-box" style="margin:20px 0;padding:16px;border:1px solid var(--border);border-radius:12px;">
+      <h4>รูปโปรไฟล์ Sub Admin</h4>
+
+      <img
+        id="managedProfilePreview"
+        src=""
+        alt="รูปโปรไฟล์ Sub Admin"
+        hidden
+        style="width:100px;height:100px;border-radius:50%;object-fit:cover;border:2px solid var(--border);margin-bottom:12px;"
+      >
+
+      <label for="managedProfileFile">เลือกรูปโปรไฟล์ใหม่</label>
+      <input
+        type="file"
+        id="managedProfileFile"
+        accept="image/jpeg,image/png,image/webp"
+      >
+
       <button
         type="button"
         class="btn btn-primary"
-        onclick="saveAccountDetails()"
+        onclick="uploadManagedProfileImage()"
       >
-        บันทึกข้อมูลบัญชี
+        บันทึกรูปโปรไฟล์
       </button>
 
-      <button
-        type="button"
-        class="btn btn-light"
-        id="toggleAccountStatusButton"
-        onclick="toggleAccountStatus()"
-      >
-        เปลี่ยนสถานะบัญชี
-      </button>
+      <div
+        id="managedProfileStatus"
+        class="status"
+        style="margin-top:10px;"
+      ></div>
     </div>
 
-    <hr style="margin:24px 0;border:0;border-top:1px solid var(--border);">
 
     <h4>ตั้งรหัสผ่านใหม่</h4>
 
@@ -700,6 +774,7 @@ function showAccountManageStatus(message, color) {
 }
 
 // โหลดข้อมูลบัญชีที่เลือก
+
 function loadAccountDetails() {
   const accountId =
     document.getElementById('accountManageSelect').value;
@@ -708,13 +783,32 @@ function loadAccountDetails() {
     item => item.accountId === accountId
   );
 
-  const fields = document.getElementById('accountManageFields');
+  const fields =
+    document.getElementById('accountManageFields');
 
+  const profilePreview =
+    document.getElementById('managedProfilePreview');
+
+  const profileFile =
+    document.getElementById('managedProfileFile');
+
+  const profileStatus =
+    document.getElementById('managedProfileStatus');
+
+  // ถ้ายังไม่ได้เลือกบัญชี
   if (!account) {
     fields.hidden = true;
+
+    profilePreview.removeAttribute('src');
+    profilePreview.hidden = true;
+
+    profileFile.value = '';
+    profileStatus.textContent = '';
+
     return;
   }
 
+  // แสดงรายละเอียดบัญชี
   fields.hidden = false;
 
   document.getElementById('editAdminName').value =
@@ -726,6 +820,7 @@ function loadAccountDetails() {
   document.getElementById('resetAdminPassword').value = '';
   document.getElementById('resetAdminPasswordConfirm').value = '';
 
+  // แสดงสถานะบัญชี
   const button =
     document.getElementById('toggleAccountStatusButton');
 
@@ -737,6 +832,24 @@ function loadAccountDetails() {
   showAccountManageStatus(
     'สถานะปัจจุบัน: ' + (account.status || 'ไม่ระบุ')
   );
+
+  // ล้างสถานะการอัปโหลดเดิม
+  profileFile.value = '';
+  profileStatus.textContent = '';
+
+  // แสดงรูปโปรไฟล์เดิม
+  if (account.profileImageId) {
+    profilePreview.src =
+      'https://drive.google.com/thumbnail?id=' +
+      encodeURIComponent(account.profileImageId) +
+      '&sz=w400';
+
+    profilePreview.hidden = false;
+
+  } else {
+    profilePreview.removeAttribute('src');
+    profilePreview.hidden = true;
+  }
 }
 
 // บันทึกชื่อและชื่อผู้ใช้
@@ -984,6 +1097,132 @@ function loadSecurityHistory() {
     .getAdminSecurityHistory(token, 100);
 }
 
+// อัปโหลดรูปโปรไฟล์ Sub Admin โดย Super Admin
+function uploadManagedProfileImage() {
+  const accountId =
+    document.getElementById('accountManageSelect').value;
+
+  const fileInput =
+    document.getElementById('managedProfileFile');
+
+  const status =
+    document.getElementById('managedProfileStatus');
+
+  const preview =
+    document.getElementById('managedProfilePreview');
+
+  const file = fileInput.files[0];
+
+  // ตรวจสอบบัญชีที่เลือก
+  if (!accountId) {
+    status.textContent = 'กรุณาเลือกบัญชี Sub Admin ก่อน';
+    status.style.color = '#D94D58';
+    return;
+  }
+
+  // ตรวจสอบไฟล์รูปภาพ
+  if (!file) {
+    status.textContent = 'กรุณาเลือกรูปภาพก่อน';
+    status.style.color = '#D94D58';
+    return;
+  }
+
+  const allowedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    status.textContent =
+      'รองรับเฉพาะไฟล์ JPG, PNG และ WebP เท่านั้น';
+
+    status.style.color = '#D94D58';
+    return;
+  }
+
+  // จำกัดขนาดไฟล์ไม่เกิน 4 MB
+  if (file.size > 4 * 1024 * 1024) {
+    status.textContent =
+      'รูปภาพต้องมีขนาดไม่เกิน 4 MB';
+
+    status.style.color = '#D94D58';
+    return;
+  }
+
+  if (!confirm('ยืนยันเปลี่ยนรูปโปรไฟล์ของบัญชีนี้หรือไม่?')) {
+    return;
+  }
+
+  status.textContent = 'กำลังอัปโหลดรูปโปรไฟล์...';
+  status.style.color = '#3285D1';
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+    const base64Data = event.target.result;
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (!result || !result.success) {
+          status.textContent =
+            result ? result.message : 'ไม่สามารถอัปโหลดรูปภาพได้';
+
+          status.style.color = '#D94D58';
+          return;
+        }
+
+        // อัปเดตข้อมูลรูปโปรไฟล์ในหน่วยความจำ
+        const account = managedSubAdminAccounts.find(
+          item => item.accountId === accountId
+        );
+
+        if (account) {
+          account.profileImageId =
+            result.profileImageId || '';
+        }
+
+        // แสดงรูปใหม่ทันที
+        if (result.imageUrl) {
+          preview.src = result.imageUrl;
+        } else if (result.profileImageId) {
+          preview.src =
+            'https://drive.google.com/thumbnail?id=' +
+            encodeURIComponent(result.profileImageId) +
+            '&sz=w400';
+        }
+
+        preview.hidden = false;
+
+        // ล้างช่องเลือกไฟล์
+        fileInput.value = '';
+
+        status.textContent =
+          result.message || 'เปลี่ยนรูปโปรไฟล์เรียบร้อยแล้ว';
+
+        status.style.color = '#16845B';
+      })
+      .withFailureHandler(function(error) {
+        status.textContent =
+          error.message || 'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ';
+
+        status.style.color = '#D94D58';
+      })
+      .uploadSubAdminProfileImage(
+        token,
+        accountId,
+        base64Data,
+        file.type
+      );
+  };
+
+  reader.onerror = function() {
+    status.textContent = 'ไม่สามารถอ่านไฟล์รูปภาพได้';
+    status.style.color = '#D94D58';
+  };
+
+  reader.readAsDataURL(file);
+}
 
     function checkAccess() {
   if (!token) {

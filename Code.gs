@@ -1745,6 +1745,172 @@ function uploadMySubAdminProfileImage(token, base64Data, mimeType) {
 }
 
 
+// ==========================================
+// Super Admin เปลี่ยนรูปโปรไฟล์ให้ Sub Admin
+// ==========================================
+
+function uploadSubAdminProfileImage(
+  token,
+  targetAccountId,
+  base64Data,
+  mimeType
+) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    // ตรวจสอบ Super Admin ฝั่งเซิร์ฟเวอร์
+    const actor = requireSuperAdminSession_(token);
+
+    targetAccountId = String(targetAccountId || '').trim();
+
+    if (!targetAccountId) {
+      throw new Error('ไม่พบรหัสบัญชีเป้าหมาย');
+    }
+
+    const target = getAdminAccountById_(targetAccountId);
+
+    if (!target || target.role !== 'SUB_ADMIN') {
+      throw new Error('ไม่พบบัญชี Sub Admin ที่เลือก');
+    }
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
+
+    if (!allowedTypes.includes(mimeType)) {
+      throw new Error('รองรับเฉพาะ JPG, PNG และ WebP');
+    }
+
+    const encoded = String(base64Data || '')
+      .replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+
+    if (!encoded) {
+      throw new Error('ไม่พบข้อมูลรูปภาพ');
+    }
+
+    const bytes = Utilities.base64Decode(encoded);
+
+    if (bytes.length === 0 || bytes.length > 4 * 1024 * 1024) {
+      throw new Error('รูปภาพต้องมีขนาดมากกว่า 0 และไม่เกิน 4 MB');
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      throw new Error('ไม่พบข้อมูลบัญชีผู้ดูแล');
+    }
+
+    const rows = sheet.getRange(
+      2, 1, sheet.getLastRow() - 1, 10
+    ).getValues();
+
+    const index = rows.findIndex(row =>
+      String(row[8] || '').trim() === targetAccountId &&
+      String(row[4] || '').trim() === 'SUB_ADMIN'
+    );
+
+    if (index === -1) {
+      throw new Error('ไม่พบบัญชี Sub Admin ในชีต');
+    }
+
+    const oldFileId = String(rows[index][9] || '');
+
+    const properties = PropertiesService.getScriptProperties();
+
+    let folderId = properties.getProperty('ADMIN_PROFILE_FOLDER_ID');
+    let folder = null;
+
+    if (folderId) {
+      try {
+        folder = DriveApp.getFolderById(folderId);
+      } catch (error) {
+        folder = null;
+      }
+    }
+
+    if (!folder) {
+      folder = DriveApp.createFolder(
+        'Employee Shuttle Admin Profiles'
+      );
+
+      properties.setProperty(
+        'ADMIN_PROFILE_FOLDER_ID',
+        folder.getId()
+      );
+    }
+
+    const extension = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp'
+    }[mimeType];
+
+    const blob = Utilities.newBlob(
+      bytes,
+      mimeType,
+      targetAccountId + '.' + extension
+    );
+
+    const newFile = folder.createFile(blob);
+
+    newFile.setSharing(
+      DriveApp.Access.ANYONE_WITH_LINK,
+      DriveApp.Permission.VIEW
+    );
+
+    // บันทึก File ID ในคอลัมน์ J
+    sheet.getRange(index + 2, 10).setValue(newFile.getId());
+
+    // ลบรูปเดิมหลังจากบันทึกรูปใหม่สำเร็จ
+    if (oldFileId && oldFileId !== newFile.getId()) {
+      try {
+        DriveApp.getFileById(oldFileId).setTrashed(true);
+      } catch (error) {
+        // ไม่ให้การลบรูปเดิมกระทบการอัปโหลดรูปใหม่
+      }
+    }
+
+    logAdminSecurityEvent_(
+      actor,
+      'UPDATE_SUB_ADMIN_PROFILE_IMAGE',
+      {
+        accountId: targetAccountId,
+        username: target.username
+      },
+      'Super Admin เปลี่ยนรูปโปรไฟล์ของ Sub Admin'
+    );
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'เปลี่ยนรูปโปรไฟล์เรียบร้อยแล้ว',
+      profileImageId: newFile.getId(),
+      imageUrl:
+        'https://drive.google.com/thumbnail?id=' +
+        newFile.getId() + '&sz=w400'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
 function checkAdminPermission_(token, permissionKey) {
   const admin = checkAdminIdentity_(token);
 
@@ -2308,7 +2474,8 @@ function getSubAdminAccounts(token) {
         accountId: String(row[8] || ''),
         username: String(row[0] || ''),
         adminName: String(row[1] || ''),
-        status: String(row[5] || '')
+        status: String(row[5] || ''),
+        profileImageId: String(row[9] || '')
       }))
       .filter(account => account.accountId);
 

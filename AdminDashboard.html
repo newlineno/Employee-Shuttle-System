@@ -7138,6 +7138,272 @@ document.getElementById('adminAssignmentDate')
   });
 
 
+// ==========================================
+// จัดการโปรไฟล์ส่วนตัวของ Sub Admin
+// ==========================================
+
+function showMySubAdminProfileStatus(message, isError) {
+  const status = document.getElementById('mySubAdminProfileStatus');
+  if (!status) return;
+
+  status.textContent = message || '';
+  status.style.color = isError ? '#D94D58' : '#16834A';
+}
+
+// โหลดข้อมูลโปรไฟล์ของ Sub Admin
+function loadMySubAdminProfile() {
+  if (!token) return;
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success || !result.profile) {
+        showMySubAdminProfileStatus(
+          result && result.message ? result.message : 'โหลดข้อมูลโปรไฟล์ไม่สำเร็จ',
+          true
+        );
+        return;
+      }
+
+      const profile = result.profile;
+
+      document.getElementById('mySubAdminName').value =
+        profile.adminName || '';
+
+      document.getElementById('mySubAdminUsername').value =
+        profile.username || '';
+
+      const preview = document.getElementById('mySubAdminProfilePreview');
+
+      if (preview) {
+        if (profile.profileImageId) {
+          preview.src =
+            'https://drive.google.com/thumbnail?id=' +
+            encodeURIComponent(profile.profileImageId) +
+            '&sz=w400';
+
+          preview.hidden = false;
+        } else {
+          preview.removeAttribute('src');
+          preview.hidden = true;
+        }
+      }
+
+      showMySubAdminProfileStatus('', false);
+    })
+    .withFailureHandler(function(error) {
+      showMySubAdminProfileStatus(
+        error.message || 'ไม่สามารถโหลดข้อมูลโปรไฟล์ได้',
+        true
+      );
+    })
+    .getMySubAdminProfile(token);
+}
+
+
+// บันทึกชื่อและชื่อผู้ใช้
+function saveMySubAdminProfile() {
+  const adminName =
+    document.getElementById('mySubAdminName').value.trim();
+
+  const username =
+    document.getElementById('mySubAdminUsername').value.trim();
+
+  if (!adminName) {
+    showMySubAdminProfileStatus('กรุณากรอกชื่อผู้ดูแล', true);
+    return;
+  }
+
+  if (!/^[A-Za-z0-9_]{4,30}$/.test(username)) {
+    showMySubAdminProfileStatus(
+      'ชื่อผู้ใช้ต้องมี 4-30 ตัว ใช้ภาษาอังกฤษ ตัวเลข หรือ _',
+      true
+    );
+    return;
+  }
+
+  showMySubAdminProfileStatus('กำลังบันทึกข้อมูล...', false);
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        showMySubAdminProfileStatus(
+          result && result.message ? result.message : 'บันทึกข้อมูลไม่สำเร็จ',
+          true
+        );
+        return;
+      }
+
+      showMySubAdminProfileStatus(
+        result.message || 'บันทึกข้อมูลเรียบร้อยแล้ว',
+        false
+      );
+
+      loadMySubAdminProfile();
+    })
+    .withFailureHandler(function(error) {
+      showMySubAdminProfileStatus(
+        error.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
+        true
+      );
+    })
+    .updateMySubAdminProfile(token, {
+      adminName: adminName,
+      username: username
+    });
+}
+
+
+// เปลี่ยนรหัสผ่านของตัวเอง
+function changeMyProfilePassword() {
+  const currentPassword =
+    document.getElementById('mySubAdminCurrentPassword').value;
+
+  const newPassword =
+    document.getElementById('mySubAdminNewPassword').value;
+
+  const confirmPassword =
+    document.getElementById('mySubAdminConfirmPassword').value;
+
+  if (!currentPassword) {
+    showMySubAdminProfileStatus('กรุณากรอกรหัสผ่านปัจจุบัน', true);
+    return;
+  }
+
+  if (newPassword.length < 12 || newPassword.length > 128) {
+    showMySubAdminProfileStatus(
+      'รหัสผ่านใหม่ต้องมีความยาว 12-128 ตัวอักษร',
+      true
+    );
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    showMySubAdminProfileStatus('รหัสผ่านใหม่ไม่ตรงกัน', true);
+    return;
+  }
+
+  if (!confirm('ยืนยันการเปลี่ยนรหัสผ่านหรือไม่?')) {
+    return;
+  }
+
+  showMySubAdminProfileStatus('กำลังเปลี่ยนรหัสผ่าน...', false);
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        showMySubAdminProfileStatus(
+          result && result.message ? result.message : 'เปลี่ยนรหัสผ่านไม่สำเร็จ',
+          true
+        );
+        return;
+      }
+
+      document.getElementById('mySubAdminCurrentPassword').value = '';
+      document.getElementById('mySubAdminNewPassword').value = '';
+      document.getElementById('mySubAdminConfirmPassword').value = '';
+
+      showMySubAdminProfileStatus(
+        result.message || 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว',
+        false
+      );
+    })
+    .withFailureHandler(function(error) {
+      showMySubAdminProfileStatus(
+        error.message || 'เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน',
+        true
+      );
+    })
+    .changeMySubAdminPassword(
+      token,
+      currentPassword,
+      newPassword
+    );
+}
+
+
+// อัปโหลดรูปโปรไฟล์
+function uploadMyProfileImage() {
+  const fileInput = document.getElementById('mySubAdminProfileFile');
+  const file = fileInput.files && fileInput.files[0];
+
+  if (!file) {
+    showMySubAdminProfileStatus('กรุณาเลือกรูปภาพก่อน', true);
+    return;
+  }
+
+  const allowedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    showMySubAdminProfileStatus(
+      'รองรับเฉพาะไฟล์ JPG, PNG และ WebP',
+      true
+    );
+    return;
+  }
+
+  if (file.size === 0 || file.size > 4 * 1024 * 1024) {
+    showMySubAdminProfileStatus(
+      'รูปภาพต้องมีขนาดมากกว่า 0 และไม่เกิน 4 MB',
+      true
+    );
+    return;
+  }
+
+  showMySubAdminProfileStatus('กำลังอัปโหลดรูปภาพ...', false);
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+    google.script.run
+      .withSuccessHandler(function(result) {
+        if (!result || !result.success) {
+          showMySubAdminProfileStatus(
+            result && result.message ? result.message : 'อัปโหลดรูปภาพไม่สำเร็จ',
+            true
+          );
+          return;
+        }
+
+        const preview =
+          document.getElementById('mySubAdminProfilePreview');
+
+        if (preview && result.imageUrl) {
+          preview.src = result.imageUrl;
+          preview.hidden = false;
+        }
+
+        fileInput.value = '';
+
+        showMySubAdminProfileStatus(
+          result.message || 'เปลี่ยนรูปโปรไฟล์เรียบร้อยแล้ว',
+          false
+        );
+      })
+      .withFailureHandler(function(error) {
+        showMySubAdminProfileStatus(
+          error.message || 'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ',
+          true
+        );
+      })
+      .uploadMySubAdminProfileImage(
+        token,
+        event.target.result,
+        file.type
+      );
+  };
+
+  reader.onerror = function() {
+    showMySubAdminProfileStatus('ไม่สามารถอ่านไฟล์รูปภาพได้', true);
+  };
+
+  reader.readAsDataURL(file);
+}
+
+
     function checkLogin() {
   if (!token) {
     window.top.location.href = '?page=adminLogin';
@@ -7164,12 +7430,43 @@ document.getElementById('adminAssignmentDate')
         superAdminMenu.hidden = !isSuperAdmin;
       }
 
-      // ระหว่างพัฒนาระบบ ยังไม่เปิด Dashboard ให้ Sub Admin
-      if (!isSuperAdmin) {
-        sessionStorage.removeItem('adminToken');
-        window.top.location.href = '?page=adminLogin';
-        return;
+      
+const myProfileSection =
+  document.getElementById('mySubAdminProfileSection');
+
+// ถ้าเป็น Sub Admin ให้แสดงเฉพาะหน้าโปรไฟล์ของตัวเอง
+if (!isSuperAdmin) {
+  if (myProfileSection) {
+    myProfileSection.hidden = false;
+  }
+
+  // ซ่อนส่วนอื่นทั้งหมดภายใน main
+  const mainElement = document.querySelector('main');
+
+  if (mainElement) {
+    Array.from(mainElement.children).forEach(function(element) {
+      if (element !== myProfileSection) {
+        element.hidden = true;
       }
+    });
+  }
+
+  // ซ่อนปุ่มจัดการ Super Admin
+  if (superAdminMenu) {
+    superAdminMenu.hidden = true;
+  }
+
+  // โหลดข้อมูลโปรไฟล์ของตัวเอง
+  loadMySubAdminProfile();
+
+  return;
+}
+
+// ถ้าเป็น Super Admin ไม่ต้องแสดงส่วนโปรไฟล์ Sub Admin
+if (myProfileSection) {
+  myProfileSection.hidden = true;
+}
+
 
       document.getElementById('adminName').textContent =
     'ผู้ดูแล: ' + result.adminName;
