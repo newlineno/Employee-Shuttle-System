@@ -1855,6 +1855,7 @@ function uploadSubAdminProfileImage(
 }
 
 
+
 function checkAdminPermission_(token, permissionKey) {
   const admin = checkAdminIdentity_(token);
 
@@ -1865,6 +1866,7 @@ function checkAdminPermission_(token, permissionKey) {
     };
   }
 
+  // Super Admin มีสิทธิ์ทุกอย่าง
   if (admin.role === 'SUPER_ADMIN') {
     return {
       success: true,
@@ -1895,30 +1897,57 @@ function checkAdminPermission_(token, permissionKey) {
     2, 1, sheet.getLastRow() - 1, 5
   ).getValues();
 
-  const permission = rows.find(row =>
-    String(row[0]).trim() === admin.accountId &&
-    String(row[1]).trim() === permissionKey
-  );
+  // รวบรวมสิทธิ์ทั้งหมดของ Sub Admin บัญชีนี้
+  const grantedPermissions = new Set();
 
-  const allowed = permission &&
-    (
-      permission[2] === true ||
-      String(permission[2]).trim().toUpperCase() === 'TRUE' ||
-      String(permission[2]).trim() === 'อนุญาต'
-    );
+  rows.forEach(function(row) {
+    const accountId = String(row[0] || '').trim();
+    const key = String(row[1] || '').trim();
 
-  if (!allowed) {
+    const allowed =
+      row[2] === true ||
+      String(row[2]).trim().toUpperCase() === 'TRUE' ||
+      String(row[2]).trim() === 'อนุญาต';
+
+    if (accountId === admin.accountId && allowed && key) {
+      grantedPermissions.add(key);
+    }
+  });
+
+  // ตรวจสิทธิ์ที่ร้องขอโดยตรงก่อน
+  if (grantedPermissions.has(permissionKey)) {
     return {
-      success: false,
-      message: 'บัญชีนี้ไม่มีสิทธิ์ดำเนินการรายการนี้'
+      success: true,
+      admin: admin
     };
   }
 
+  // manage หรือ delete ให้มีสิทธิ์ดูข้อมูลในหมวดเดียวกันด้วย
+  if (permissionKey.endsWith('.view')) {
+    const group = permissionKey.slice(0, -5);
+
+    const canManage = grantedPermissions.has(
+      group + '.manage'
+    );
+
+    const canDelete = grantedPermissions.has(
+      group + '.delete'
+    );
+
+    if (canManage || canDelete) {
+      return {
+        success: true,
+        admin: admin
+      };
+    }
+  }
+
   return {
-    success: true,
-    admin: admin
+    success: false,
+    message: 'บัญชีนี้ไม่มีสิทธิ์ดำเนินการรายการนี้'
   };
 }
+
 
 
 // ใช้บังคับสิทธิ์ในฟังก์ชันที่ต้องการป้องกัน

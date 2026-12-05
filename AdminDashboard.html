@@ -5763,7 +5763,22 @@
         return true;
       }
 
-      return currentAdminPermissions[permissionKey] === true;
+      // สิทธิ์ที่ติ๊กไว้โดยตรง
+      if (currentAdminPermissions[permissionKey] === true) {
+        return true;
+      }
+
+      // manage หรือ delete ให้ดูข้อมูลในหมวดนั้นได้ด้วย
+      if (permissionKey.endsWith('.view')) {
+        const group = permissionKey.slice(0, -5);
+
+        return (
+          currentAdminPermissions[group + '.manage'] === true ||
+          currentAdminPermissions[group + '.delete'] === true
+        );
+      }
+
+      return false;
     }
 
     // ==========================================
@@ -6656,6 +6671,7 @@ function renderAdminAssignmentList() {
 
     const editButton = document.createElement('button');
     editButton.type = 'button';
+    editButton.hidden = !hasAdminPermission('assignment.manage');
     editButton.textContent = 'แก้ไข';
     editButton.style.marginRight = '8px';
 
@@ -6665,6 +6681,7 @@ function renderAdminAssignmentList() {
 
     const deleteButton = document.createElement('button');
     deleteButton.type = 'button';
+    deleteButton.hidden = !hasAdminPermission('assignment.delete');
     deleteButton.textContent = 'ลบรายการ';
     deleteButton.style.background = '#c62828';
 
@@ -8045,6 +8062,7 @@ function loadDriverManagementData() {
         const editPhoneButton = document.createElement('button');
 
         editPhoneButton.type = 'button';
+        editPhoneButton.hidden = !hasAdminPermission('driver.manage');
         editPhoneButton.textContent = 'แก้ไขเบอร์โทรศัพท์';
         editPhoneButton.style.marginTop = '8px';
         editPhoneButton.style.padding = '6px 10px';
@@ -8104,6 +8122,7 @@ function loadDriverManagementData() {
         const deleteDriverButton = document.createElement('button');
 
         deleteDriverButton.type = 'button';
+        deleteDriverButton.hidden = !hasAdminPermission('driver.delete');
         deleteDriverButton.textContent = 'ลบบัญชี';
         deleteDriverButton.style.marginTop = '8px';
         deleteDriverButton.style.marginLeft = '8px';
@@ -8230,6 +8249,7 @@ card.appendChild(seats);
 const deleteButton = document.createElement('button');
 
 deleteButton.type = 'button';
+deleteButton.hidden = !hasAdminPermission('vehicle.delete');
 deleteButton.textContent = 'ลบข้อมูลรถ';
 deleteButton.style.marginTop = '8px';
 deleteButton.style.background = '#dc3545';
@@ -8508,6 +8528,7 @@ function loadTripScheduleManagementData() {
 
         const editButton = document.createElement('button');
         editButton.type = 'button';
+        editButton.hidden = !hasAdminPermission('trip.manage');
         editButton.textContent = 'แก้ไขรอบนี้';
         editButton.style.marginTop = '8px';
 
@@ -8537,6 +8558,7 @@ function loadTripScheduleManagementData() {
 
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
+        deleteButton.hidden = !hasAdminPermission('trip.delete');
         deleteButton.textContent = 'ลบรอบนี้';
         deleteButton.style.marginTop = '8px';
         deleteButton.style.marginLeft = '8px';
