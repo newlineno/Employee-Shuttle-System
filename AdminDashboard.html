@@ -4511,26 +4511,32 @@
     style="width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:6px;resize:vertical;font-family:Arial,sans-serif;"
   ></textarea>
 
-  <div style="display:flex;gap:10px;flex-wrap:wrap;">
-    <button
-      type="button"
-      id="publishAnnouncementButton"
-      onclick="publishAnnouncement()"
-    >
-      เผยแพร่ประกาศ
-    </button>
-      เผยแพร่ประกาศ
-    </button>
+  
+<div style="display:flex;gap:10px;flex-wrap:wrap;">
 
-    <button
-      type="button"
-      id="clearAnnouncementButton"
-      onclick="clearAnnouncementFromAdmin()"
-      style="background:#c62828;"
-    >
-      ล้างประกาศ
-    </button>
-  </div>
+  <!-- ปุ่มเผยแพร่ประกาศ -->
+  <button
+    type="button"
+    id="publishAnnouncementButton"
+    data-admin-permission="announcement.manage"
+    onclick="publishAnnouncement()"
+  >
+    เผยแพร่ประกาศ
+  </button>
+
+  <!-- ปุ่มล้างประกาศ -->
+  <button
+    type="button"
+    id="clearAnnouncementButton"
+    data-admin-permission="announcement.delete"
+    onclick="clearAnnouncementFromAdmin()"
+    style="background:#c62828;"
+  >
+    ล้างประกาศ
+  </button>
+
+</div>
+
 
   <hr style="margin:20px 0;border:0;border-top:1px solid #ddd;">
 
@@ -4573,6 +4579,7 @@
       ยังไม่มี Banner ที่กำลังแสดง
     </p>
 
+    
     <button
       type="button"
       id="openBannerManagerButton"
@@ -4585,6 +4592,7 @@
     >
       ＋ เพิ่ม Banner
     </button>
+
 
     
 <div
@@ -7496,45 +7504,8 @@ function applySubAdminActionPermissions() {
 
     element.hidden = !hasAdminPermission(permissionKey);
   });
-
-}
-
-  // กำหนดสิทธิ์ให้ปุ่มและช่องกรอกข้อมูล
-  const permissionElements = document.querySelectorAll(
-    '[data-admin-permission]'
-  );
-
-  permissionElements.forEach(function(element) {
-    const permissionKey = element.getAttribute(
-      'data-admin-permission'
-    );
-
-    element.hidden = !hasAdminPermission(permissionKey);
-  });
-
-  // ปุ่มเผยแพร่ประกาศ
-  const publishButton = document.getElementById(
-    'publishAnnouncementButton'
-  );
-
-  if (publishButton) {
-    publishButton.hidden = !hasAdminPermission(
-      'announcement.manage'
-    );
-  }
-
-  // ปุ่มล้างประกาศ
-  const clearButton = document.getElementById(
-    'clearAnnouncementButton'
-  );
-
-  if (clearButton) {
-    clearButton.hidden = !hasAdminPermission(
-      'announcement.delete'
-    );
-  }
-
-  // ปุ่มเปิดการจัดการ Banner
+  // ปุ่มเปิดจัดการ Banner
+  // อนุญาตให้ผู้ที่มีสิทธิ์จัดการหรือสิทธิ์ลบเปิดได้
   const bannerManagerButton = document.getElementById(
     'openBannerManagerButton'
   );
@@ -7545,6 +7516,8 @@ function applySubAdminActionPermissions() {
       hasAdminPermission('banner.delete')
     );
   }
+}
+
 
     function checkLogin() {
   if (!token) {
