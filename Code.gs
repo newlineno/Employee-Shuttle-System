@@ -2715,6 +2715,154 @@ function resetSubAdminPassword(token, targetAccountId, newPassword) {
 }
 
 
+// ==========================================
+// SUPER ADMIN เปลี่ยนรหัสผ่านของตัวเอง
+// ==========================================
+
+function changeMySuperAdminPassword(
+  token,
+  currentPassword,
+  newPassword,
+  confirmNewPassword
+) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    // ตรวจสอบเซสชันและบทบาทจากฝั่งเซิร์ฟเวอร์
+    const actor = requireSuperAdminSession_(token);
+
+    currentPassword = String(currentPassword || '');
+    newPassword = String(newPassword || '');
+    confirmNewPassword = String(confirmNewPassword || '');
+
+    if (!currentPassword || !newPassword || !confirmNewPassword) {
+      throw new Error('กรุณากรอกรหัสผ่านให้ครบทุกช่อง');
+    }
+
+    if (newPassword.length < 12 || newPassword.length > 128) {
+      throw new Error('รหัสผ่านใหม่ต้องมีความยาว 12-128 ตัวอักษร');
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      throw new Error('รหัสผ่านใหม่และการยืนยันไม่ตรงกัน');
+    }
+
+    if (currentPassword === newPassword) {
+      throw new Error('รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านปัจจุบัน');
+    }
+
+    // ค้นหาบัญชีจากตัวตนที่ผ่านการตรวจสอบแล้วเท่านั้น
+    const account = getAdminAccountRecord_(actor.username);
+
+    if (
+      !account ||
+      account.role !== 'SUPER_ADMIN' ||
+      account.status !== 'เปิดใช้งาน' ||
+      account.accountId !== actor.accountId
+    ) {
+      throw new Error('ไม่พบบัญชี Super Admin ที่กำลังใช้งาน');
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตบัญชีผู้ดูแล');
+    }
+
+    const rowNumber = account.rowNumber;
+
+    // อ่าน Salt และ Password Hash ปัจจุบัน
+    const accountData = sheet
+      .getRange(rowNumber, 1, 1, 10)
+      .getValues()[0];
+
+    const savedSalt = String(accountData[2] || '');
+    const savedHash = String(accountData[3] || '');
+
+    if (!savedSalt || !savedHash) {
+      throw new Error('ข้อมูลรหัสผ่านของบัญชีไม่สมบูรณ์');
+    }
+
+    const props = PropertiesService.getScriptProperties();
+    const pepper = props.getProperty('ADMIN_PASSWORD_PEPPER');
+
+    if (!pepper) {
+      throw new Error('ไม่พบค่าความปลอดภัยสำหรับระบบรหัสผ่าน');
+    }
+
+    // ตรวจสอบรหัสผ่านปัจจุบัน
+    const currentHash = hashAdminPassword_(
+      currentPassword,
+      savedSalt,
+      pepper
+    );
+
+    if (currentHash !== savedHash) {
+      throw new Error('รหัสผ่านปัจจุบันไม่ถูกต้อง');
+    }
+
+    // สร้าง Salt และ Hash ใหม่ด้วยระบบเดิม
+    const newSalt =
+      Utilities.getUuid() + Utilities.getUuid();
+
+    const newPasswordHash = hashAdminPassword_(
+      newPassword,
+      newSalt,
+      pepper
+    );
+
+    // ตรวจสอบว่าชีตประวัติความปลอดภัยพร้อมใช้งานก่อนบันทึก
+    const auditSheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('ประวัติความปลอดภัย');
+
+    if (!auditSheet) {
+      throw new Error('ไม่พบชีตประวัติความปลอดภัย กรุณาตรวจสอบฐานข้อมูล');
+    }
+
+    // บันทึก Salt และ Hash ใหม่ลงคอลัมน์ C และ D
+    sheet
+      .getRange(rowNumber, 3, 1, 2)
+      .setValues([[newSalt, newPasswordHash]]);
+
+    // บันทึกประวัติ โดยไม่บันทึกรหัสผ่าน
+    logAdminSecurityEvent_(
+      actor,
+      'CHANGE_SUPER_ADMIN_PASSWORD',
+      actor,
+      'Super Admin เปลี่ยนรหัสผ่านบัญชีของตัวเอง'
+    );
+
+    SpreadsheetApp.flush();
+
+    // ยกเลิกเซสชันเดิม บังคับให้เข้าสู่ระบบใหม่
+    CacheService.getScriptCache().remove(
+      'ADMIN_SESSION_' + token
+    );
+
+    return {
+      success: true,
+      message: 'เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบใหม่'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
 // โหลดประวัติความปลอดภัยสำหรับ Super Admin
 function getAdminSecurityHistory(token, limit) {
   try {
