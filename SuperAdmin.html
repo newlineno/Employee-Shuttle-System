@@ -866,6 +866,79 @@ textarea:focus-visible {
     </section>
 
 
+<!-- เปลี่ยนรหัสผ่านบัญชี Super Admin -->
+<section class="panel" id="superAdminPasswordSection">
+
+  <h3>บัญชีของฉัน</h3>
+
+  <p class="description">
+    เปลี่ยนรหัสผ่านของบัญชี Super Admin ที่กำลังเข้าสู่ระบบ
+    เพื่อเพิ่มความปลอดภัยให้กับบัญชีผู้ดูแลระบบหลัก
+  </p>
+
+  <div style="width:100%;max-width:560px;">
+
+    <label for="superAdminCurrentPassword">
+      รหัสผ่านปัจจุบัน
+    </label>
+    <input
+      type="password"
+      id="superAdminCurrentPassword"
+      autocomplete="current-password"
+      maxlength="128"
+      placeholder="กรอกรหัสผ่านปัจจุบัน"
+    >
+
+    <label for="superAdminNewPassword" style="margin-top:16px;">
+      รหัสผ่านใหม่
+    </label>
+    <input
+      type="password"
+      id="superAdminNewPassword"
+      autocomplete="new-password"
+      minlength="12"
+      maxlength="128"
+      placeholder="ตั้งรหัสผ่านใหม่อย่างน้อย 12 ตัวอักษร"
+    >
+
+    <label for="superAdminConfirmPassword" style="margin-top:16px;">
+      ยืนยันรหัสผ่านใหม่
+    </label>
+    <input
+      type="password"
+      id="superAdminConfirmPassword"
+      autocomplete="new-password"
+      minlength="12"
+      maxlength="128"
+      placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+    >
+
+    <p style="margin:12px 0;color:var(--muted);font-size:13px;">
+      รหัสผ่านต้องมีความยาว 12–128 ตัวอักษร
+      และต้องกรอกรหัสผ่านใหม่ให้ตรงกันทั้งสองช่อง
+    </p>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      id="changeSuperAdminPasswordButton"
+      onclick="changeMySuperAdminPassword()"
+      style="width:100%;max-width:260px;margin-top:8px;"
+    >
+      เปลี่ยนรหัสผ่าน
+    </button>
+
+    <div
+      id="superAdminPasswordStatus"
+      class="status"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+  </div>
+</section>
+
+
 <section class="panel">
   <h3>สร้างบัญชี Sub Admin</h3>
   <p class="description">
@@ -1793,6 +1866,119 @@ function uploadManagedProfileImage() {
 
   reader.readAsDataURL(file);
 }
+
+
+// เปลี่ยนรหัสผ่านของบัญชี Super Admin ที่กำลังเข้าสู่ระบบ
+function changeMySuperAdminPassword() {
+  const currentPassword =
+    document.getElementById('superAdminCurrentPassword').value;
+
+  const newPassword =
+    document.getElementById('superAdminNewPassword').value;
+
+  const confirmNewPassword =
+    document.getElementById('superAdminConfirmPassword').value;
+
+  const button =
+    document.getElementById('changeSuperAdminPasswordButton');
+
+  const status =
+    document.getElementById('superAdminPasswordStatus');
+
+  // ตรวจสอบข้อมูลก่อนส่งไปยังเซิร์ฟเวอร์
+  if (!currentPassword || !newPassword || !confirmNewPassword) {
+    status.textContent = 'กรุณากรอกรหัสผ่านให้ครบทุกช่อง';
+    status.style.color = '#D94D58';
+    return;
+  }
+
+  if (newPassword.length < 12 || newPassword.length > 128) {
+    status.textContent = 'รหัสผ่านใหม่ต้องมีความยาว 12–128 ตัวอักษร';
+    status.style.color = '#D94D58';
+    return;
+  }
+
+  if (newPassword !== confirmNewPassword) {
+    status.textContent = 'รหัสผ่านใหม่และการยืนยันไม่ตรงกัน';
+    status.style.color = '#D94D58';
+    return;
+  }
+
+  if (currentPassword === newPassword) {
+    status.textContent = 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านปัจจุบัน';
+    status.style.color = '#D94D58';
+    return;
+  }
+
+  if (!confirm(
+    'ยืนยันเปลี่ยนรหัสผ่านบัญชี Super Admin ใช่หรือไม่?\n\n' +
+    'เมื่อเปลี่ยนสำเร็จ ระบบจะออกจากระบบและให้เข้าสู่ระบบใหม่'
+  )) {
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'กำลังเปลี่ยนรหัสผ่าน...';
+
+  status.textContent = 'กำลังตรวจสอบและเปลี่ยนรหัสผ่าน...';
+  status.style.color = '#3285D1';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || result.success !== true) {
+        button.disabled = false;
+        button.textContent = 'เปลี่ยนรหัสผ่าน';
+
+        status.textContent =
+          result ? result.message : 'ไม่สามารถเปลี่ยนรหัสผ่านได้';
+
+        status.style.color = '#D94D58';
+        return;
+      }
+
+      // ล้างช่องรหัสผ่านทั้งหมด
+      document.getElementById('superAdminCurrentPassword').value = '';
+      document.getElementById('superAdminNewPassword').value = '';
+      document.getElementById('superAdminConfirmPassword').value = '';
+
+      status.textContent =
+        result.message ||
+        'เปลี่ยนรหัสผ่านสำเร็จ กำลังกลับไปหน้าเข้าสู่ระบบ...';
+
+      status.style.color = '#16845B';
+
+      button.textContent = 'เปลี่ยนสำเร็จแล้ว';
+
+      // ล้าง token ในเบราว์เซอร์และกลับไปหน้าเข้าสู่ระบบ
+      sessionStorage.removeItem('adminToken');
+
+      setTimeout(function() {
+        window.top.location.href = '?page=adminLogin';
+      }, 2000);
+
+    })
+    .withFailureHandler(function(error) {
+
+      button.disabled = false;
+      button.textContent = 'เปลี่ยนรหัสผ่าน';
+
+      status.textContent =
+        error && error.message
+          ? error.message
+          : 'เกิดข้อผิดพลาด ไม่สามารถเปลี่ยนรหัสผ่านได้';
+
+      status.style.color = '#D94D58';
+
+    })
+    .changeMySuperAdminPassword(
+      token,
+      currentPassword,
+      newPassword,
+      confirmNewPassword
+    );
+}
+
 
   function checkAccess() {
     const gate = document.getElementById('accessGateMessage');
