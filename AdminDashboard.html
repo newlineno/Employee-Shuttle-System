@@ -9714,24 +9714,72 @@ function openSuperAdminPage() {
     .getWebAppUrl();
 }
 
-    function logout() {
-  if (!token) {
-    sessionStorage.removeItem('adminToken');
-    window.top.location.href = '?page=adminLogin';
-    return;
-  }
 
-  google.script.run
-    .withSuccessHandler(function() {
-      sessionStorage.removeItem('adminToken');
-      window.top.location.href = '?page=adminLogin';
-    })
-    .withFailureHandler(function() {
-      sessionStorage.removeItem('adminToken');
-      window.top.location.href = '?page=adminLogin';
-    })
-    .logoutAdmin(token);
-}
+    function logout() {
+
+      // ป้องกันการกดออกจากระบบซ้ำ
+      if (window.isLoggingOut) return;
+      window.isLoggingOut = true;
+
+      const currentToken = token;
+
+      // ล้างข้อมูลเซสชันในเบราว์เซอร์
+      function redirectToAdminLogin() {
+
+        sessionStorage.removeItem('adminToken');
+
+        // ขอ URL จริงของ Web App
+        google.script.run
+          .withSuccessHandler(function(webAppUrl) {
+
+            if (!webAppUrl) {
+              window.isLoggingOut = false;
+              alert('ไม่พบ URL ของระบบ กรุณาลองใหม่');
+              return;
+            }
+
+            // กลับไปหน้า Login ผ่าน URL จริง
+            window.top.location.href =
+              webAppUrl + '?page=adminLogin';
+
+          })
+          .withFailureHandler(function(error) {
+
+            window.isLoggingOut = false;
+
+            alert(
+              'ออกจากระบบแล้ว แต่ไม่สามารถเปิดหน้า Login ได้: ' +
+              (error.message || 'เกิดข้อผิดพลาด')
+            );
+
+          })
+          .getWebAppUrl();
+      }
+
+      // หากไม่มี Token ให้ล้างข้อมูลและกลับหน้า Login
+      if (!currentToken) {
+        redirectToAdminLogin();
+        return;
+      }
+
+      // ยกเลิก Session ฝั่งเซิร์ฟเวอร์ก่อน
+      google.script.run
+        .withSuccessHandler(function(result) {
+
+          // ไม่ว่าผลการยกเลิก Session จะเป็นอย่างไร
+          // ให้ล้าง Token และกลับหน้า Login
+          redirectToAdminLogin();
+
+        })
+        .withFailureHandler(function(error) {
+
+          // หากเซิร์ฟเวอร์ขัดข้อง ก็ไม่ค้างอยู่หน้าเดิม
+          redirectToAdminLogin();
+
+        })
+        .logoutAdmin(currentToken);
+    }
+
     loadAdminAnnouncement();
 
     checkLogin();
