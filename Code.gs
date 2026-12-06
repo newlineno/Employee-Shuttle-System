@@ -523,8 +523,7 @@ if (travelDate < todayString) {
 
     if (
       startIndex === -1 ||
-      destinationIndex === -1 ||
-      startIndex >= destinationIndex
+      destinationIndex === -1
     ) {
       throw new Error(
         'ไม่พบเส้นทางของรอบรถ กรุณาตรวจสอบการตั้งค่าลำดับเส้นทาง'
@@ -3821,15 +3820,10 @@ function getAvailableTrips(dateString) {
         ).getDisplayValues()
       : [];
 
+    
     function getRouteAreas(direction, start, destination) {
 
-      const normalizedDirection = String(direction || '').trim();
-
-      let routeDirection = normalizedDirection;
-
-      if (!['ขาไป', 'ขากลับ'].includes(routeDirection)) {
-        routeDirection = 'ขาไป';
-      }
+      const routeDirection = String(direction || '').trim();
 
       const allAreas = routeRows
         .filter(row =>
@@ -3846,18 +3840,29 @@ function getAvailableTrips(dateString) {
       const startIndex = allAreas.indexOf(startArea);
       const endIndex = allAreas.indexOf(endArea);
 
-      // หากพื้นที่ต้นทางหรือปลายทางไม่อยู่ในลำดับที่กำหนด
-      // ให้ใช้ต้นทางและปลายทางเดิมเพื่อไม่ให้รอบรถเดิมเสีย
-      if (
-        startIndex === -1 ||
-        endIndex === -1 ||
-        startIndex >= endIndex
-      ) {
+      // ตรวจสอบว่าพบต้นทางและปลายทางในลำดับเส้นทาง
+      if (startIndex === -1 || endIndex === -1) {
         return [startArea, endArea].filter(Boolean);
       }
 
-      return allAreas.slice(startIndex, endIndex + 1);
-    }   
+      // รองรับทั้งเส้นทางที่เรียงจากต้นทางไปปลายทาง
+      // และเส้นทางที่เรียงย้อนกลับ
+      const firstIndex = Math.min(startIndex, endIndex);
+      const lastIndex = Math.max(startIndex, endIndex);
+
+      const routeSegment = allAreas.slice(
+        firstIndex,
+        lastIndex + 1
+      );
+
+      // ให้ลำดับเริ่มจากต้นทางจริงเสมอ
+      if (startIndex > endIndex) {
+        routeSegment.reverse();
+      }
+
+      return routeSegment;
+    }
+
 
     const trips = [];
 
