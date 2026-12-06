@@ -2714,6 +2714,73 @@ function resetSubAdminPassword(token, targetAccountId, newPassword) {
   }
 }
 
+function updateMySuperAdminName(token, newName) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const actor = requireSuperAdminSession_(token);
+
+    newName = String(newName || '').trim();
+
+    if (!newName || newName.length > 100) {
+      throw new Error('กรุณากรอกชื่อไม่เกิน 100 ตัวอักษร');
+    }
+
+    const account = getAdminAccountRecord_(actor.username);
+
+    if (
+      !account ||
+      account.role !== 'SUPER_ADMIN' ||
+      account.status !== 'เปิดใช้งาน' ||
+      account.accountId !== actor.accountId
+    ) {
+      throw new Error('ไม่พบบัญชี Super Admin ที่กำลังใช้งาน');
+    }
+
+    if (newName === account.adminName) {
+      throw new Error('ชื่อใหม่เหมือนกับชื่อเดิม');
+    }
+
+    const sheet = SpreadsheetApp
+      .getActiveSpreadsheet()
+      .getSheetByName('บัญชีผู้ดูแล');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตบัญชีผู้ดูแล');
+    }
+
+    // คอลัมน์ B คือชื่อผู้ดูแล
+    sheet.getRange(account.rowNumber, 2).setValue(newName);
+
+    logAdminSecurityEvent_(
+      actor,
+      'CHANGE_SUPER_ADMIN_NAME',
+      actor,
+      'เปลี่ยนชื่อผู้ดูแลระบบหลักเป็น: ' + newName
+    );
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      message: 'เปลี่ยนชื่อผู้ดูแลระบบหลักเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
 
 // ==========================================
 // SUPER ADMIN เปลี่ยนรหัสผ่านของตัวเอง

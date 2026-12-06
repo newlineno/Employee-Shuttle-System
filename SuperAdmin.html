@@ -846,7 +846,10 @@ textarea:focus-visible {
       <header class="header">
         <div class="header-inner">
           <div>
-            <h2>Super Admin</h2>
+            <h2>
+              Super Admin
+              <span id="superAdminHeaderName"></span>
+            </h2>
             <p>ระบบจัดการผู้ดูแลและกำหนดสิทธิ์</p>
           </div>
 
@@ -870,6 +873,36 @@ textarea:focus-visible {
 <section class="panel" id="superAdminPasswordSection">
 
   <h3>บัญชีของฉัน</h3>
+
+    <div style="width:100%;max-width:560px;margin-bottom:24px;">
+      <label for="superAdminName">ชื่อผู้ดูแลระบบหลัก</label>
+
+      <input
+        type="text"
+        id="superAdminName"
+        maxlength="100"
+        autocomplete="name"
+        placeholder="กรอกชื่อที่ต้องการแสดง"
+      >
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        id="saveSuperAdminNameButton"
+        onclick="saveMySuperAdminName()"
+        style="margin-top:10px;"
+      >
+        บันทึกชื่อ
+      </button>
+
+      <div
+        id="superAdminNameStatus"
+        class="status"
+        role="status"
+        aria-live="polite"
+      ></div>
+    </div>
+
 
   <p class="description">
     เปลี่ยนรหัสผ่านของบัญชี Super Admin ที่กำลังเข้าสู่ระบบ
@@ -1188,16 +1221,26 @@ textarea:focus-visible {
       <p class="description">
         ตรวจสอบประวัติการจัดการบัญชีและการเปลี่ยนแปลงสิทธิ์ของผู้ดูแล
       </p>
+      
+          <div class="toolbar">
+            <button
+              type="button"
+              class="btn btn-primary"
+              onclick="loadSecurityHistory()"
+            >
+              โหลดประวัติใหม่
+            </button>
 
-      <div class="toolbar">
-        <button
-          type="button"
-          class="btn btn-primary"
-          onclick="loadSecurityHistory()"
-        >
-          โหลดประวัติใหม่
-        </button>
-      </div>
+            <button
+              type="button"
+              class="btn btn-primary"
+              id="toggleSecurityHistoryButton"
+              onclick="toggleSecurityHistory()"
+              hidden
+            >
+              ดูทั้งหมด
+            </button>
+          </div>
 
       <div id="securityHistoryList">
         <div class="empty">กดโหลดประวัติเพื่อดูรายการ</div>
@@ -1303,7 +1346,9 @@ textarea:focus-visible {
 
   <script>
     const token = sessionStorage.getItem('adminToken');
-
+    
+    let securityHistoryData = [];
+    let showAllSecurityHistory = false;
     let permissionCatalog = [];
     let currentAccountId = '';
 
@@ -1649,14 +1694,121 @@ function resetAccountPassword() {
 }
 
 
+
+// แสดงรายการประวัติความปลอดภัย
+function renderSecurityHistory() {
+  const list = document.getElementById('securityHistoryList');
+  const status = document.getElementById('securityHistoryStatus');
+  const toggleButton =
+    document.getElementById('toggleSecurityHistoryButton');
+
+  const history = securityHistoryData || [];
+
+  // เลือกแสดง 5 รายการ หรือทั้งหมด
+  const displayHistory = showAllSecurityHistory
+    ? history
+    : history.slice(0, 5);
+
+  if (history.length === 0) {
+    list.innerHTML =
+      '<div class="empty">ยังไม่มีประวัติความปลอดภัย</div>';
+
+    toggleButton.hidden = true;
+    status.textContent = '';
+    return;
+  }
+
+  list.innerHTML = '';
+
+  displayHistory.forEach(function(item) {
+    const card = document.createElement('div');
+
+    card.style.cssText =
+      'padding:14px;margin-bottom:10px;' +
+      'border:1px solid var(--border);' +
+      'border-radius:10px;background:#fff;';
+
+    const date = document.createElement('div');
+
+    date.style.cssText =
+      'font-size:13px;color:var(--muted);margin-bottom:6px;';
+
+    date.textContent = item.date
+      ? new Date(item.date).toLocaleString('th-TH')
+      : 'ไม่ระบุวันเวลา';
+
+    const action = document.createElement('strong');
+
+    action.style.display = 'block';
+    action.textContent =
+      item.action || 'ไม่ระบุการดำเนินการ';
+
+    const actor = document.createElement('div');
+
+    actor.textContent =
+      'ผู้ดำเนินการ: ' + (item.actorUsername || '-');
+
+    const target = document.createElement('div');
+
+    target.textContent =
+      'บัญชีเป้าหมาย: ' + (item.targetUsername || '-');
+
+    const detail = document.createElement('div');
+
+    detail.style.cssText =
+      'margin-top:6px;color:var(--muted);font-size:13px;';
+
+    detail.textContent = item.detail || '';
+
+    card.appendChild(date);
+    card.appendChild(action);
+    card.appendChild(actor);
+    card.appendChild(target);
+    card.appendChild(detail);
+
+    list.appendChild(card);
+  });
+
+  // แสดงปุ่มเมื่อมีประวัติมากกว่า 5 รายการ
+  if (history.length > 5) {
+    toggleButton.hidden = false;
+
+    toggleButton.textContent = showAllSecurityHistory
+      ? 'ย่อประวัติ'
+      : 'ดูทั้งหมด (' + history.length + ' รายการ)';
+
+  } else {
+    toggleButton.hidden = true;
+  }
+
+  status.textContent =
+    'แสดง ' + displayHistory.length +
+    ' จาก ' + history.length + ' รายการ';
+
+  status.style.color = '#718096';
+}
+
+
+// สลับระหว่างย่อและแสดงทั้งหมด
+function toggleSecurityHistory() {
+  showAllSecurityHistory = !showAllSecurityHistory;
+
+  renderSecurityHistory();
+}
+
+
+// โหลดประวัติจาก Google Sheets
 function loadSecurityHistory() {
   const list = document.getElementById('securityHistoryList');
   const status = document.getElementById('securityHistoryStatus');
+  const toggleButton =
+    document.getElementById('toggleSecurityHistoryButton');
 
   list.innerHTML =
     '<div class="empty">กำลังโหลดประวัติ...</div>';
 
   status.textContent = '';
+  toggleButton.hidden = true;
 
   google.script.run
     .withSuccessHandler(function(result) {
@@ -1672,63 +1824,17 @@ function loadSecurityHistory() {
         return;
       }
 
-      const history = result.history || [];
+      // เก็บข้อมูลไว้ก่อน ยังไม่แสดงทั้งหมด
+      securityHistoryData = result.history || [];
 
-      if (history.length === 0) {
-        list.innerHTML =
-          '<div class="empty">ยังไม่มีประวัติความปลอดภัย</div>';
-        return;
-      }
+      // ทุกครั้งที่โหลดใหม่ ให้กลับไปแสดงแบบย่อ
+      showAllSecurityHistory = false;
 
-      list.innerHTML = '';
-
-      history.forEach(function(item) {
-        const card = document.createElement('div');
-
-        card.style.cssText =
-          'padding:14px;margin-bottom:10px;' +
-          'border:1px solid var(--border);' +
-          'border-radius:10px;background:#fff;';
-
-        const date = document.createElement('div');
-        date.style.cssText =
-          'font-size:13px;color:var(--muted);margin-bottom:6px;';
-        date.textContent = item.date
-          ? new Date(item.date).toLocaleString('th-TH')
-          : 'ไม่ระบุวันเวลา';
-
-        const action = document.createElement('strong');
-        action.style.display = 'block';
-        action.textContent = item.action || 'ไม่ระบุการดำเนินการ';
-
-        const actor = document.createElement('div');
-        actor.textContent =
-          'ผู้ดำเนินการ: ' + (item.actorUsername || '-');
-
-        const target = document.createElement('div');
-        target.textContent =
-          'บัญชีเป้าหมาย: ' + (item.targetUsername || '-');
-
-        const detail = document.createElement('div');
-        detail.style.cssText =
-          'margin-top:6px;color:var(--muted);font-size:13px;';
-        detail.textContent = item.detail || '';
-
-        card.appendChild(date);
-        card.appendChild(action);
-        card.appendChild(actor);
-        card.appendChild(target);
-        card.appendChild(detail);
-
-        list.appendChild(card);
-      });
-
-      status.textContent =
-        'แสดงประวัติ ' + history.length + ' รายการ';
-      status.style.color = '#16845B';
+      renderSecurityHistory();
 
     })
     .withFailureHandler(function(error) {
+
       list.innerHTML =
         '<div class="empty">เกิดข้อผิดพลาดในการโหลดประวัติ</div>';
 
@@ -1736,9 +1842,11 @@ function loadSecurityHistory() {
         error.message || 'ไม่สามารถเชื่อมต่อระบบได้';
 
       status.style.color = '#D94D58';
+
     })
     .getAdminSecurityHistory(token, 100);
 }
+
 
 // อัปโหลดรูปโปรไฟล์ Sub Admin โดย Super Admin
 function uploadManagedProfileImage() {
@@ -2013,6 +2121,20 @@ function changeMySuperAdminPassword() {
 
         // แสดงหน้าเมื่อเซิร์ฟเวอร์ยืนยันว่าเป็น Super Admin แล้ว
         document.body.classList.add('super-admin-authorized');
+
+        const headerName = document.getElementById('superAdminHeaderName');
+
+        if (headerName) {
+          headerName.textContent = result.adminName
+            ? ' — ' + result.adminName
+            : '';
+        }
+
+        const nameInput = document.getElementById('superAdminName');
+
+        if (nameInput) {
+          nameInput.value = result.adminName || '';
+        }
 
         // โหลดข้อมูลหลังผ่านการตรวจสอบเท่านั้น
         loadAccounts();
@@ -2299,6 +2421,70 @@ function changeMySuperAdminPassword() {
           window.top.location.href = '?page=adminLogin';
         })
         .logoutAdmin(token);
+    }
+
+    function saveMySuperAdminName() {
+      const input = document.getElementById('superAdminName');
+      const button = document.getElementById('saveSuperAdminNameButton');
+      const status = document.getElementById('superAdminNameStatus');
+
+      const adminName = String(input.value || '').trim();
+
+      if (!adminName) {
+        status.textContent = 'กรุณากรอกชื่อผู้ดูแลระบบหลัก';
+        status.style.color = '#D94D58';
+        return;
+      }
+
+      if (adminName.length > 100) {
+        status.textContent = 'ชื่อต้องไม่เกิน 100 ตัวอักษร';
+        status.style.color = '#D94D58';
+        return;
+      }
+
+      if (!confirm('ยืนยันเปลี่ยนชื่อผู้ดูแลระบบหลักใช่หรือไม่?')) {
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'กำลังบันทึก...';
+      status.textContent = '';
+
+      google.script.run
+        .withSuccessHandler(function(result) {
+          button.disabled = false;
+          button.textContent = 'บันทึกชื่อ';
+
+          if (!result || !result.success) {
+            status.textContent = result
+              ? result.message
+              : 'ไม่สามารถบันทึกชื่อได้';
+
+            status.style.color = '#D94D58';
+            return;
+          }
+
+          status.textContent = result.message || 'เปลี่ยนชื่อเรียบร้อยแล้ว';
+          status.style.color = '#16845B';
+
+          const headerName = document.getElementById('superAdminHeaderName');
+
+          if (headerName) {
+            headerName.textContent = adminName;
+          }
+
+          loadSecurityHistory();
+        })
+        .withFailureHandler(function(error) {
+          button.disabled = false;
+          button.textContent = 'บันทึกชื่อ';
+
+          status.textContent =
+            error.message || 'เกิดข้อผิดพลาดในการบันทึกชื่อ';
+
+          status.style.color = '#D94D58';
+        })
+        .updateMySuperAdminName(token, adminName);
     }
 
     checkAccess();
