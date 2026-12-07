@@ -8812,8 +8812,6 @@ function editTripSchedule(trip) {
 let pendingAdminEmergencyCancel = null;
 
 function deleteTripScheduleAdmin(trip, button) {
-
-function deleteTripScheduleAdmin(trip, button) {
   if (!hasAdminPermission('trip.delete')) {
     alert('บัญชีของคุณไม่มีสิทธิ์ยกเลิกรอบรถ');
     return;
