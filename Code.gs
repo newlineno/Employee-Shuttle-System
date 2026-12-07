@@ -5606,10 +5606,11 @@ function cleanupOldBookings() {
     const rowsToArchive = [];
     const sheetRowsToDelete = [];
 
-    // เลือกรายการที่วันเดินทางผ่านไปแล้วเท่านั้น
-    // ไม่จำกัดสถานะการจอง
+        // เลือกเฉพาะรายการที่วันเดินทางผ่านไปแล้ว
+    // และมีสถานะเดินทางเสร็จสิ้นหรือยกเลิกเท่านั้น
     rows.forEach((row, index) => {
       const travelDate = row[5];
+      const bookingStatus = String(row[11] || '').trim();
 
       if (!(travelDate instanceof Date) ||
           isNaN(travelDate.getTime())) {
@@ -5622,7 +5623,11 @@ function cleanupOldBookings() {
         'yyyy-MM-dd'
       );
 
-      if (travelDateText < todayText) {
+      const isEligibleStatus =
+        bookingStatus === 'เดินทางเสร็จสิ้น' ||
+        bookingStatus === 'ยกเลิก';
+
+      if (travelDateText < todayText && isEligibleStatus) {
         rowsToArchive.push(row);
         sheetRowsToDelete.push(index + 2);
       }
@@ -5897,18 +5902,24 @@ function deleteOldBookingsManually(token, travelDate, tripId) {
     const rowsToArchive = [];
     const rowsToDelete = [];
 
-    rows.forEach((row, index) => {
+        rows.forEach((row, index) => {
       if (!(row[5] instanceof Date)) return;
 
       const bookingDate = Utilities.formatDate(
         row[5], timeZone, 'yyyy-MM-dd'
       );
 
+      const bookingStatus = String(row[11] || '').trim();
+
       const sameDate = bookingDate === dateText;
       const sameTrip = !selectedTripId ||
         String(row[6]).trim() === selectedTripId;
 
-      if (sameDate && sameTrip) {
+      const isEligibleStatus =
+        bookingStatus === 'เดินทางเสร็จสิ้น' ||
+        bookingStatus === 'ยกเลิก';
+
+      if (sameDate && sameTrip && isEligibleStatus) {
         rowsToArchive.push(row);
         rowsToDelete.push(index + 2);
       }
@@ -5922,8 +5933,18 @@ function deleteOldBookingsManually(token, travelDate, tripId) {
       };
     }
 
-    // สำรองข้อมูลก่อนลบ
-    archiveBookingRows_(rowsToArchive);
+        // สำรองข้อมูลก่อนลบ
+    const archiveResult = archiveBookingRows_(rowsToArchive);
+
+    // ต้องตรวจสอบว่าข้อมูลสำรองครบทุกแถวก่อนลบต้นฉบับ
+    if (
+      !archiveResult ||
+      archiveResult.verified !== rowsToArchive.length
+    ) {
+      throw new Error(
+        'ตรวจสอบข้อมูลสำรองไม่ครบ จึงยกเลิกการลบต้นฉบับ'
+      );
+    }
 
     // ลบจากล่างขึ้นบน
     rowsToDelete.reverse().forEach(rowNumber => {
