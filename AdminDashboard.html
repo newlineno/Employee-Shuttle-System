@@ -8830,7 +8830,7 @@ function deleteTripScheduleAdmin(trip, button) {
   button.disabled = true;
   button.textContent = 'กำลังลบ...';
 
-  const token = localStorage.getItem('adminToken');
+  const token = sessionStorage.getItem('adminToken');
 
   google.script.run
     .withSuccessHandler(function(result) {
