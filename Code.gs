@@ -8958,6 +8958,7 @@ function formatEmergencyTripDate_(value) {
 
 
 // ตรวจสอบว่ารอบถูกยกเลิกฉุกเฉินในวันที่ระบุหรือไม่
+
 function isEmergencyTripCancelled_(type, tripId, travelDate) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
@@ -8970,393 +8971,35 @@ function isEmergencyTripCancelled_(type, tripId, travelDate) {
   }
 
   const rows = sheet.getRange(
-    2, 1, sheet.getLastRow() - 1, 12
+    2,
+    1,
+    sheet.getLastRow() - 1,
+    12
   ).getValues();
 
   return rows.some(function(row) {
+    // รองรับประวัติเดิม 10 คอลัมน์
+    const legacyStatus = String(
+      row[9] || ''
+    ).trim();
+
+    // รองรับประวัติใหม่ 12 คอลัมน์
+    const currentStatus = String(
+      row[11] || ''
+    ).trim();
+
     return (
       formatEmergencyTripDate_(row[1]) === travelDate &&
       String(row[2] || '').trim() === type &&
       String(row[3] || '').trim() === tripId &&
-      String(row[11] || '').trim() === 'ยกเลิกแล้ว'
+      (
+        legacyStatus === 'ยกเลิกแล้ว' ||
+        currentStatus === 'ยกเลิกแล้ว'
+      )
     );
   });
 }
 
-
-// ฟังก์ชันยกเลิกรอบฉุกเฉิน
-function emergencyCancelTrip(
-  token,
-  type,
-  tripId,
-  travelDate,
-  reason
-) {
-  const lock = LockService.getScriptLock();
-
-  try {
-    lock.waitLock(30000);
-
-    // 1. ตรวจสอบผู้ใช้งาน
-    const adminIdentity = checkAdminIdentity_(token);
-
-    const isAdmin = !!(
-      adminIdentity &&
-      adminIdentity.success
-    );
-
-    const driver = isAdmin
-      ? null
-      : checkDriverSession(token);
-
-    const isDriver = !!(
-      driver &&
-      driver.success
-    );
-
-    if (isAdmin) {
-      requireAdminPermission_(token, 'trip.delete');
-    } else if (!isDriver) {
-      throw new Error(
-        'กรุณาเข้าสู่ระบบก่อนยกเลิกรอบรถ'
-      );
-    }
-
-    // 2. ตรวจสอบข้อมูลที่ได้รับ
-    type = String(type || '').trim();
-    tripId = String(tripId || '').trim();
-    travelDate = String(travelDate || '').trim();
-    reason = String(reason || '').trim();
-
-    if (!['regular', 'special'].includes(type)) {
-      throw new Error('ประเภทของรอบรถไม่ถูกต้อง');
-    }
-
-    if (!tripId) {
-      throw new Error('ไม่พบรหัสรอบรถ');
-    }
-
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate)) {
-      throw new Error('กรุณาระบุวันที่เดินทางให้ถูกต้อง');
-    }
-
-    const dateParts = travelDate.split('-').map(Number);
-
-    const travelDateObject = new Date(
-      dateParts[0],
-      dateParts[1] - 1,
-      dateParts[2]
-    );
-
-    if (
-      travelDateObject.getFullYear() !== dateParts[0] ||
-      travelDateObject.getMonth() !== dateParts[1] - 1 ||
-      travelDateObject.getDate() !== dateParts[2]
-    ) {
-      throw new Error('วันที่เดินทางไม่ถูกต้อง');
-    }
-
-    const today = Utilities.formatDate(
-      new Date(),
-      'Asia/Vientiane',
-      'yyyy-MM-dd'
-    );
-
-    if (travelDate < today) {
-      throw new Error(
-        'ไม่สามารถยกเลิกรอบของวันที่ผ่านมาแล้วได้'
-      );
-    }
-
-    if (!reason || reason.length < 5) {
-      throw new Error(
-        'กรุณาระบุเหตุผลการยกเลิกอย่างน้อย 5 ตัวอักษร'
-      );
-    }
-
-    if (reason.length > 500) {
-      throw new Error('เหตุผลการยกเลิกยาวเกิน 500 ตัวอักษร');
-    }
-
-    // 3. เปิดชีตที่เกี่ยวข้อง
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-
-    const tripSheet = ss.getSheetByName(
-      type === 'regular' ? 'รอบเดินรถ' : 'รอบพิเศษ'
-    );
-
-    const bookingSheet = ss.getSheetByName('ข้อมูลการจอง');
-    const assignmentSheet = ss.getSheetByName('มอบหมายรถ');
-    const alertSheet = ss.getSheetByName('การแจ้งเตือน');
-
-    if (
-      !tripSheet ||
-      !bookingSheet ||
-      !assignmentSheet ||
-      !alertSheet
-    ) {
-      throw new Error(
-        'ไม่พบชีตข้อมูลที่จำเป็นสำหรับยกเลิกรอบฉุกเฉิน'
-      );
-    }
-
-    const historySheet =
-      getEmergencyTripCancellationSheet_();
-
-    // 4. ค้นหารอบที่ต้องการยกเลิก
-    const tripRows = tripSheet.getDataRange().getValues();
-
-    let targetTripRow = null;
-
-    for (let i = 1; i < tripRows.length; i++) {
-      if (
-        String(tripRows[i][0] || '').trim() === tripId
-      ) {
-        if (type === 'special') {
-          const savedDate = formatEmergencyTripDate_(
-            tripRows[i][1]
-          );
-
-          if (savedDate !== travelDate) {
-            continue;
-          }
-        }
-
-        targetTripRow = tripRows[i];
-        break;
-      }
-    }
-
-    if (!targetTripRow) {
-      throw new Error(
-        'ไม่พบรอบรถที่ตรงกับรหัสและวันที่เลือก'
-      );
-    }
-
-    // 5. ตรวจสอบวันที่ของรอบประจำ
-    if (type === 'regular') {
-      const weekday = travelDateObject.getDay();
-
-      if (weekday !== Number(targetTripRow[1])) {
-        throw new Error(
-          'วันที่เลือกไม่ตรงกับวันประจำของรอบนี้'
-        );
-      }
-    }
-
-    // 6. ตรวจสอบเจ้าของรอบ
-    // รอบประจำ: คอลัมน์ N (index 13)
-    // รอบพิเศษ: คอลัมน์ M (index 12)
-    const ownerColumnIndex =
-      type === 'regular' ? 13 : 12;
-
-    const ownerUsername = String(
-      targetTripRow[ownerColumnIndex] || ''
-    ).trim();
-
-    if (isDriver) {
-      if (!ownerUsername) {
-        throw new Error(
-          'ไม่สามารถยกเลิกรอบนี้ได้ เนื่องจากไม่มีข้อมูลผู้สร้างรอบ'
-        );
-      }
-
-      if (
-        ownerUsername.toLowerCase() !==
-        String(driver.username || '').trim().toLowerCase()
-      ) {
-        throw new Error(
-          'คุณไม่มีสิทธิ์ยกเลิกรอบนี้ เนื่องจากไม่ได้เป็นผู้สร้างรอบ'
-        );
-      }
-    }
-
-    // 7. ตรวจสอบว่ารอบนี้ถูกยกเลิกไปแล้วหรือยัง
-    if (
-      isEmergencyTripCancelled_(
-        type,
-        tripId,
-        travelDate
-      )
-    ) {
-      throw new Error(
-        'รอบรถนี้ถูกยกเลิกฉุกเฉินในวันที่เลือกไปแล้ว'
-      );
-    }
-
-    const tripName = String(
-      type === 'regular'
-        ? targetTripRow[3]
-        : targetTripRow[2]
-    ).trim();
-
-    // 8. ยกเลิกเฉพาะรายการจองของวันที่และรอบนี้
-    const bookingLastRow = bookingSheet.getLastRow();
-
-    let cancelledBookingCount = 0;
-
-    if (bookingLastRow >= 2) {
-      const bookingRows = bookingSheet.getRange(
-        2, 1, bookingLastRow - 1, 14
-      ).getValues();
-
-      bookingRows.forEach(function(row, index) {
-        const savedDate = formatEmergencyTripDate_(
-          row[5]
-        );
-
-        const savedTripId = String(
-          row[6] || ''
-        ).trim();
-
-        const bookingStatus = String(
-          row[11] || ''
-        ).trim();
-
-        if (
-          savedDate === travelDate &&
-          savedTripId === tripId &&
-          bookingStatus !== 'ยกเลิก'
-        ) {
-          const sheetRow = index + 2;
-
-          bookingSheet.getRange(
-            sheetRow, 12
-          ).setValue('ยกเลิก');
-
-          const oldNote = String(
-            row[12] || ''
-          ).trim();
-
-          const emergencyNote =
-            '[ยกเลิกฉุกเฉิน] ' + reason;
-
-          bookingSheet.getRange(
-            sheetRow, 13
-          ).setValue(
-            oldNote
-              ? oldNote + ' | ' + emergencyNote
-              : emergencyNote
-          );
-
-          cancelledBookingCount++;
-        }
-      });
-    }
-
-    // 9. ปิดสถานะการมอบหมายรถเฉพาะวันนั้น
-    const assignmentLastRow =
-      assignmentSheet.getLastRow();
-
-    let cancelledAssignmentCount = 0;
-
-    if (assignmentLastRow >= 2) {
-      const assignmentRows = assignmentSheet.getRange(
-        2, 1, assignmentLastRow - 1, 10
-      ).getValues();
-
-      assignmentRows.forEach(function(row, index) {
-        const savedDate = formatEmergencyTripDate_(
-          row[1]
-        );
-
-        const savedTripId = String(
-          row[2] || ''
-        ).trim();
-
-        const assignmentStatus = String(
-          row[8] || ''
-        ).trim();
-
-        if (
-          savedDate === travelDate &&
-          savedTripId === tripId &&
-          assignmentStatus !== 'ยกเลิก' &&
-          assignmentStatus !== 'ยกเลิกฉุกเฉิน'
-        ) {
-          assignmentSheet.getRange(
-            index + 2, 9
-          ).setValue('ยกเลิกฉุกเฉิน');
-
-          cancelledAssignmentCount++;
-        }
-      });
-    }
-
-    // 10. บันทึกประวัติการยกเลิก
-    const actorType = isAdmin
-      ? 'แอดมิน'
-      : 'คนขับ';
-
-    const actorUsername = isAdmin
-      ? String(
-          adminIdentity.username ||
-          adminIdentity.user?.username ||
-          'ADMIN'
-        ).trim()
-      : String(driver.username || '').trim();
-
-    historySheet.appendRow([
-      new Date(),
-      travelDate,
-      type,
-      tripId,
-      tripName,
-      ownerUsername || 'ไม่พบข้อมูลผู้สร้าง',
-      actorType,
-      actorUsername,
-      reason,
-      cancelledBookingCount,
-      cancelledAssignmentCount,
-      'ยกเลิกแล้ว'
-    ]);
-
-    // 11. แจ้งเตือนให้ผู้ดูแลติดต่อลูกค้าที่ได้รับผลกระทบ
-    const alertId =
-      'EC-' +
-      Utilities.getUuid().replace(/-/g, '').substring(0, 12).toUpperCase();
-
-    alertSheet.appendRow([
-      alertId,
-      travelDate,
-      tripId,
-      tripName,
-      'ยกเลิกรอบฉุกเฉิน',
-      'ผู้ยกเลิก: ' + actorUsername +
-        ' | เหตุผล: ' + reason +
-        ' | กรุณาติดต่อผู้โดยสารที่ได้รับผลกระทบ',
-      cancelledBookingCount,
-      '',
-      'รอดำเนินการ'
-    ]);
-
-    SpreadsheetApp.flush();
-
-    return {
-      success: true,
-      tripId: tripId,
-      travelDate: travelDate,
-      cancelledBookingCount: cancelledBookingCount,
-      cancelledAssignmentCount: cancelledAssignmentCount,
-      message:
-        'ยกเลิกรอบฉุกเฉินเรียบร้อยแล้ว' +
-        ' ยกเลิกการจอง ' + cancelledBookingCount +
-        ' รายการ และยกเลิกการมอบหมายรถ ' +
-        cancelledAssignmentCount + ' รายการ'
-    };
-
-  } catch (error) {
-    return {
-      success: false,
-      message: error.message
-    };
-
-  } finally {
-    if (lock.hasLock()) {
-      lock.releaseLock();
-    }
-  }
-}
 
 
 // ปิดการลบถาวรแบบเดิม เพื่อป้องกันการลบข้อมูลย้อนหลัง

@@ -8809,24 +8809,9 @@ function editTripSchedule(trip) {
 }
 
 
-function deleteTripScheduleAdmin(trip, button) {
-
-  if (!hasAdminPermission('trip.delete')) {
-    alert('บัญชีของคุณไม่มีสิทธิ์ยกเลิกรอบรถ');
-    return;
-  }
-
-  let travelDate = trip.travelDate || '';
-
-  if (trip.type === 'regular') {
-    travelDate = prompt(
-      'ระบุวันที่ต้องการยกเลิกรอบนี้\nรูปแบบ YYYY-MM-DD\n\nตัวอย่าง: 2026-12-08'
-    );
-
-    if (travelDate === null) return;
-
-    travelDate = travelDate.trim();
 let pendingAdminEmergencyCancel = null;
+
+function deleteTripScheduleAdmin(trip, button) {
 
 function deleteTripScheduleAdmin(trip, button) {
   if (!hasAdminPermission('trip.delete')) {
