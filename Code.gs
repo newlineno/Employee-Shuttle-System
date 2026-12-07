@@ -155,6 +155,41 @@ function setupDatabase() {
       .setWrap(true);
   });
 
+
+  // ==========================================
+  // เพิ่มหัวคอลัมน์ผู้สร้างรอบ โดยรักษาข้อมูลเดิม
+  // ==========================================
+
+  const tripOwnerHeaders = [
+    {
+      sheetName: 'รอบเดินรถ',
+      column: 14,
+      header: 'ชื่อผู้ใช้ผู้สร้างรอบ'
+    },
+    {
+      sheetName: 'รอบพิเศษ',
+      column: 13,
+      header: 'ชื่อผู้ใช้ผู้สร้างรอบ'
+    }
+  ];
+
+  tripOwnerHeaders.forEach(function(item) {
+    const sheet = ss.getSheetByName(item.sheetName);
+
+    if (!sheet) return;
+
+    const headerCell = sheet.getRange(1, item.column);
+
+    if (!String(headerCell.getValue() || '').trim()) {
+      headerCell
+        .setValue(item.header)
+        .setFontWeight('bold')
+        .setBackground('#D9EAD3')
+        .setWrap(true);
+    }
+  });
+
+
       // =====================================
   // MIGRATE PICKUP / DROPOFF DIRECTIONS
   // =====================================
@@ -4807,7 +4842,8 @@ function getDriverDashboardData(token) {
         dropoff: String(row[9] || ''),
         passengerCount: count,
         status: String(row[11] || ''),
-        note: String(row[12] || '')
+        note: String(row[12] || ''),
+        creatorUsername: String(row[13] || '')
       });
     });
 
@@ -7589,6 +7625,48 @@ function prepareBookingArchiveVehicleColumn() {
 // ==========================================
 
 
+/**
+ * ตรวจสอบว่าคนขับเป็นเจ้าของรอบหรือไม่
+ * รองรับทั้งข้อมูลใหม่ที่มี username และข้อมูลเก่าที่มีชื่อคนขับ
+ */
+function isDriverTripOwner_(row, type, driver) {
+  if (!row || !driver || !driver.username) {
+    return false;
+  }
+
+  const ownerColumnIndex = type === 'regular' ? 13 : 12;
+  const driverNameColumnIndex = type === 'regular' ? 10 : 9;
+
+  const ownerUsername = String(
+    row[ownerColumnIndex] || ''
+  ).trim().toLowerCase();
+
+  const currentUsername = String(
+    driver.username || ''
+  ).trim().toLowerCase();
+
+  // ข้อมูลใหม่: ตรวจสอบด้วยชื่อผู้ใช้ก่อน
+  if (ownerUsername) {
+    return ownerUsername === currentUsername;
+  }
+
+  // ข้อมูลเก่า: อนุญาตเฉพาะเมื่อชื่อคนขับตรงกับบัญชีที่เข้าสู่ระบบ
+  const savedDriverName = String(
+    row[driverNameColumnIndex] || ''
+  ).trim().toLowerCase();
+
+  const currentDriverName = String(
+    driver.driverName || ''
+  ).trim().toLowerCase();
+
+  return !!(
+    savedDriverName &&
+    currentDriverName &&
+    savedDriverName === currentDriverName
+  );
+}
+
+
 function saveTripSchedule(token, data) {
   const lock = LockService.getScriptLock();
 
@@ -7700,23 +7778,29 @@ function saveTripSchedule(token, data) {
         throw new Error('ไม่พบรอบรถที่ต้องการแก้ไข');
       }
 
-      // ตรวจสอบเจ้าของรอบรถ
+      
+      // ตรวจสอบเจ้าของรอบ รองรับข้อมูลเก่าที่ไม่มี username
       const oldRow = rows[targetRow - 1];
-      const ownerColumnIndex = type === 'regular' ? 13 : 12;
 
-      creatorUsername = String(
-        oldRow[ownerColumnIndex] || ''
-      ).trim();
+      if (isDriver) {
+        if (!isDriverTripOwner_(oldRow, type, driver)) {
+          throw new Error(
+            'คุณไม่มีสิทธิ์แก้ไขรอบนี้ เนื่องจากไม่พบข้อมูลยืนยันว่าเป็นรอบของคุณ'
+          );
+        }
 
-      if (
-        isDriver &&
-        creatorUsername.toLowerCase() !==
-        String(driver.username || '').trim().toLowerCase()
-      ) {
-        throw new Error(
-          'คุณไม่มีสิทธิ์แก้ไขรอบรถนี้ เนื่องจากไม่ได้เป็นผู้สร้างรอบ'
-        );
+        // บันทึก username ให้รอบเก่าที่ผ่านการตรวจสอบแล้ว
+        creatorUsername = String(driver.username || '').trim();
+
+      } else {
+        // แอดมินแก้ไขได้ แต่ต้องรักษาชื่อผู้สร้างเดิมไว้
+        const ownerColumnIndex = type === 'regular' ? 13 : 12;
+
+        creatorUsername = String(
+          oldRow[ownerColumnIndex] || ''
+        ).trim();
       }
+
 
     } else {
       // บันทึก username ของคนขับที่สร้างรอบใหม่
@@ -8162,7 +8246,8 @@ function getTripScheduleManagementData(token) {
         vehicleId: String(row[9] || ''),
         driverName: String(row[10] || ''),
         status: String(row[11] || ''),
-        note: String(row[12] || '')
+        note: String(row[12] || ''),
+        creatorUsername: String(row[13] || '')
       });
     });
 
@@ -8188,7 +8273,8 @@ function getTripScheduleManagementData(token) {
         vehicleId: String(row[8] || ''),
         driverName: String(row[9] || ''),
         status: String(row[10] || ''),
-        note: String(row[11] || '')
+        note: String(row[11] || ''),
+        creatorUsername: String(row[12] || '')
       });
     });
 
@@ -8795,26 +8881,18 @@ function deleteTripSchedule(token, type, tripId) {
       throw new Error('ไม่พบรอบรถที่ต้องการลบ');
     }
 
-    // ตรวจสอบเจ้าของรอบก่อนอนุญาตให้คนขับลบ
-if (isDriver) {
-  const targetTripRow = tripRows[targetRow - 1];
+    
+    // ตรวจสอบเจ้าของรอบ รองรับข้อมูลเก่าที่ไม่มี username
+    if (isDriver) {
+      const targetTripRow = tripRows[targetRow - 1];
 
-  const ownerColumnIndex = type === 'regular' ? 13 : 12;
+      if (!isDriverTripOwner_(targetTripRow, type, driver)) {
+        throw new Error(
+          'คุณไม่มีสิทธิ์ลบรอบนี้ เนื่องจากไม่พบข้อมูลยืนยันว่าเป็นรอบของคุณ'
+        );
+      }
+    }
 
-  const ownerUsername = String(
-    targetTripRow[ownerColumnIndex] || ''
-  ).trim();
-
-  if (
-    !ownerUsername ||
-    ownerUsername.toLowerCase() !==
-    String(driver.username || '').trim().toLowerCase()
-  ) {
-    throw new Error(
-      'คุณไม่มีสิทธิ์ลบรอบรถนี้ เนื่องจากไม่ได้เป็นผู้สร้างรอบ'
-    );
-  }
-}
 
     // 5. ตรวจสอบรายการจองปัจจุบันทุกสถานะ
     function hasBookingReference(sheet) {

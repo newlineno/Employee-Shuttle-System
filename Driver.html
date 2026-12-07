@@ -3392,56 +3392,87 @@ function renderDriverTripSchedules(trips) {
       editButton
     );
 
-    // คนขับลบได้เฉพาะรอบพิเศษ
-    if (trip.type === "special") {
+    // แสดงปุ่มยกเลิกเฉพาะรอบที่คนขับเป็นผู้สร้าง
+    if (trip.isOwner === true) {
 
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.textContent = "ลบรอบพิเศษนี้";
-      deleteButton.style.marginTop = "8px";
-      deleteButton.style.marginLeft = "8px";
-      deleteButton.style.background = "#dc3545";
-      deleteButton.style.color = "#fff";
-      deleteButton.style.border = "none";
-      deleteButton.style.padding = "8px 14px";
-      deleteButton.style.borderRadius = "6px";
-      deleteButton.style.cursor = "pointer";
+      const cancelButton = document.createElement("button");
+      cancelButton.type = "button";
+      cancelButton.textContent = "ยกเลิกรอบฉุกเฉิน";
+      cancelButton.style.marginTop = "8px";
+      cancelButton.style.marginLeft = "8px";
+      cancelButton.style.background = "#dc3545";
+      cancelButton.style.color = "#fff";
+      cancelButton.style.border = "none";
+      cancelButton.style.padding = "8px 14px";
+      cancelButton.style.borderRadius = "6px";
+      cancelButton.style.cursor = "pointer";
 
-      deleteButton.onclick = function() {
-        deleteDriverTripSchedule(trip, deleteButton);
+      cancelButton.onclick = function() {
+        cancelDriverTripEmergency(trip, cancelButton);
       };
 
-      card.appendChild(deleteButton);
+      card.appendChild(cancelButton);
+    }
+
+        container.appendChild(card);
+      });
     }
 
 
-    container.appendChild(card);
-  });
-}
+function cancelDriverTripEmergency(trip, button) {
 
+  if (trip.isOwner !== true) {
+    alert("คุณไม่มีสิทธิ์ยกเลิกรอบนี้ เพราะไม่ได้เป็นผู้สร้างรอบ");
+    return;
+  }
 
-function deleteDriverTripSchedule(trip, button) {
+  let travelDate = trip.travelDate || "";
 
-  // ป้องกันการเรียกฟังก์ชันด้วยรอบประจำ
-  if (trip.type !== "special") {
-    alert("คนขับสามารถลบได้เฉพาะรอบพิเศษเท่านั้น");
+  // รอบประจำต้องระบุวันที่ต้องการยกเลิก
+  if (trip.type === "regular") {
+    travelDate = prompt(
+      "ระบุวันที่ต้องการยกเลิกรอบนี้\nรูปแบบ YYYY-MM-DD\n\nตัวอย่าง: 2026-12-08"
+    );
+
+    if (travelDate === null) return;
+
+    travelDate = travelDate.trim();
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate)) {
+    alert("กรุณาระบุวันที่ในรูปแบบ YYYY-MM-DD");
+    return;
+  }
+
+  const reason = prompt(
+    "กรุณาระบุเหตุผลในการยกเลิกรอบฉุกเฉิน"
+  );
+
+  if (reason === null) return;
+
+  if (reason.trim().length < 5) {
+    alert("กรุณาระบุเหตุผลอย่างน้อย 5 ตัวอักษร");
     return;
   }
 
   const confirmed = confirm(
-    "คุณต้องการลบรอบพิเศษนี้ใช่หรือไม่?\n\n" +
+    "ยืนยันการยกเลิกรอบฉุกเฉินหรือไม่?\n\n" +
     "ชื่อรอบ: " + trip.name + "\n" +
     "รหัสรอบ: " + trip.tripId + "\n" +
-    "วันที่เดินทาง: " + (trip.travelDate || "-") + "\n\n" +
-    "ระบบจะไม่อนุญาตให้ลบหากมีประวัติการจองหรือการมอบหมายรถ"
+    "ประเภท: " + (trip.typeName || trip.type) + "\n" +
+    "วันที่เดินทาง: " + travelDate + "\n" +
+    "เหตุผล: " + reason + "\n\n" +
+    "ระบบจะยกเลิกการจองและการมอบหมายรถเฉพาะวันที่นี้"
   );
 
   if (!confirmed) return;
 
-  const message = document.getElementById("driverScheduleMessage");
+  const message = document.getElementById(
+    "driverScheduleMessage"
+  );
 
   button.disabled = true;
-  message.textContent = "กำลังตรวจสอบและลบรอบพิเศษ...";
+  message.textContent = "กำลังดำเนินการยกเลิกรอบฉุกเฉิน...";
 
   google.script.run
     .withSuccessHandler(function(result) {
@@ -3451,12 +3482,11 @@ function deleteDriverTripSchedule(trip, button) {
       if (!result || !result.success) {
         message.textContent = result
           ? result.message
-          : "ไม่สามารถลบรอบพิเศษได้";
+          : "ไม่สามารถยกเลิกรอบได้";
         return;
       }
 
-      message.textContent =
-        result.message || "ลบรอบพิเศษเรียบร้อยแล้ว";
+      message.textContent = result.message;
 
       loadDriverTripSchedules();
 
@@ -3466,10 +3496,16 @@ function deleteDriverTripSchedule(trip, button) {
       button.disabled = false;
 
       message.textContent =
-        error.message || "เกิดข้อผิดพลาดในการลบรอบ";
+        error.message || "เกิดข้อผิดพลาด";
 
     })
-    .deleteTripSchedule(driverToken, "special", trip.tripId);
+    .emergencyCancelTrip(
+      driverToken,
+      trip.type,
+      trip.tripId,
+      travelDate,
+      reason.trim()
+    );
 }
 
 
