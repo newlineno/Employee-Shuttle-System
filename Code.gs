@@ -3768,7 +3768,10 @@ function getAvailableTrips(dateString) {
         const cancelledDate = formatDate(row[1]);
         const cancelledType = String(row[2] || '').trim();
         const cancelledTripId = String(row[3] || '').trim();
-        const cancelStatus = String(row[9] || '').trim();
+        
+        const cancelStatus = String(
+          row[11] || row[9] || ''
+        ).trim();
 
         if (
           cancelledDate &&
