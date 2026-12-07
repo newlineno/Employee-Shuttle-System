@@ -8795,6 +8795,27 @@ function deleteTripSchedule(token, type, tripId) {
       throw new Error('ไม่พบรอบรถที่ต้องการลบ');
     }
 
+    // ตรวจสอบเจ้าของรอบก่อนอนุญาตให้คนขับลบ
+if (isDriver) {
+  const targetTripRow = tripRows[targetRow - 1];
+
+  const ownerColumnIndex = type === 'regular' ? 13 : 12;
+
+  const ownerUsername = String(
+    targetTripRow[ownerColumnIndex] || ''
+  ).trim();
+
+  if (
+    !ownerUsername ||
+    ownerUsername.toLowerCase() !==
+    String(driver.username || '').trim().toLowerCase()
+  ) {
+    throw new Error(
+      'คุณไม่มีสิทธิ์ลบรอบรถนี้ เนื่องจากไม่ได้เป็นผู้สร้างรอบ'
+    );
+  }
+}
+
     // 5. ตรวจสอบรายการจองปัจจุบันทุกสถานะ
     function hasBookingReference(sheet) {
       const rows = sheet.getDataRange().getValues();
