@@ -3321,13 +3321,12 @@ function loadDriverTripSchedules() {
 
 
 // แสดงรายการรอบรถ
-
 function renderDriverTripSchedules(trips) {
 
   const container = document.getElementById("driverScheduleList");
   container.innerHTML = "";
 
-  if (!trips || !trips.length) {
+  if (!trips.length) {
     container.textContent = "ยังไม่มีข้อมูลรอบเดินรถ";
     return;
   }
@@ -3335,68 +3334,54 @@ function renderDriverTripSchedules(trips) {
   trips.forEach(function(trip) {
 
     const card = document.createElement("div");
-    card.className = "assignment-card";
-    card.style.marginBottom = "7px";
-    card.style.padding = "9px 11px";
+      card.className = "assignment-card";
+      card.style.marginBottom = "7px";
+      card.style.padding = "9px 11px";
 
-    // ชื่อรอบ
     const title = document.createElement("h3");
     title.textContent = trip.name || "รอบรถ";
     title.style.fontSize = "15px";
     title.style.margin = "0 0 5px";
-
-    // ประเภท
+    
     const type = document.createElement("p");
     type.textContent =
       "ประเภท: " + (trip.typeName || trip.type);
 
-    // วันเดินทาง
     const date = document.createElement("p");
     date.textContent = trip.type === "regular"
       ? "วันประจำ: " + (trip.weekdayName || "-")
       : "วันที่เดินทาง: " + (trip.travelDate || "-");
 
-    // เส้นทาง
     const route = document.createElement("p");
     route.textContent =
       "เส้นทาง: " + (trip.start || "-") +
       " → " + (trip.destination || "-");
 
-    // เวลา
     const time = document.createElement("p");
     time.textContent =
       "เวลา: " + (trip.departure || "-") +
       " - " + (trip.arrival || "-");
 
-    // สถานะ
     const status = document.createElement("p");
     status.textContent = "สถานะ: " + (trip.status || "-");
-
-    // สถานะเจ้าของรอบ
-    const ownerStatus = document.createElement("p");
-
-    if (trip.isOwner) {
-      ownerStatus.textContent = "ผู้สร้างรอบ: คุณ";
-      ownerStatus.style.color = "#198754";
-      ownerStatus.style.fontWeight = "bold";
-    } else {
-      ownerStatus.textContent = "ผู้สร้างรอบ: คนขับท่านอื่นหรือบัญชีเดิม";
-      ownerStatus.style.color = "#777";
-    }
-
-    [
-      type,
-      date,
-      route,
-      time,
-      status,
-      ownerStatus
-    ].forEach(function(item) {
-      item.style.fontSize = "14px";
-      item.style.margin = "3px 0";
-      item.style.lineHeight = "1.4";
+    [type, date, route, time, status].forEach(function(item) {
+    item.style.fontSize = "14px";
+    item.style.margin = "3px 0";
+    item.style.lineHeight = "1.4";
     });
 
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "refresh";
+    editButton.textContent = "แก้ไขรอบนี้";
+    editButton.style.marginTop = "8px";
+
+    editButton.onclick = function() {
+      editDriverTripSchedule(trip.tripId);
+    };
+
+    
+    // ปุ่มแก้ไขรอบ
     card.append(
       title,
       type,
@@ -3404,36 +3389,11 @@ function renderDriverTripSchedules(trips) {
       route,
       time,
       status,
-      ownerStatus
+      editButton
     );
 
-    // =====================================
-    // ปุ่มแก้ไข: แสดงเฉพาะผู้มีสิทธิ์
-    // =====================================
-
-    if (trip.canEdit === true) {
-
-      const editButton = document.createElement("button");
-      editButton.type = "button";
-      editButton.className = "refresh";
-      editButton.textContent = "แก้ไขรอบนี้";
-      editButton.style.marginTop = "8px";
-
-      editButton.onclick = function() {
-        editDriverTripSchedule(trip.tripId);
-      };
-
-      card.appendChild(editButton);
-    }
-
-    // =====================================
-    // ปุ่มลบ: แสดงเฉพาะเจ้าของรอบพิเศษ
-    // =====================================
-
-    if (
-      trip.type === "special" &&
-      trip.canDelete === true
-    ) {
+    // คนขับลบได้เฉพาะรอบพิเศษ
+    if (trip.type === "special") {
 
       const deleteButton = document.createElement("button");
       deleteButton.type = "button";
@@ -3454,17 +3414,13 @@ function renderDriverTripSchedules(trips) {
       card.appendChild(deleteButton);
     }
 
+
     container.appendChild(card);
   });
 }
 
 
-
 function deleteDriverTripSchedule(trip, button) {
-    if (trip.canDelete !== true) {
-    alert("คุณไม่มีสิทธิ์ลบรอบนี้");
-    return;
-  }
 
   // ป้องกันการเรียกฟังก์ชันด้วยรอบประจำ
   if (trip.type !== "special") {
@@ -3575,11 +3531,6 @@ function editDriverTripSchedule(tripId) {
 
       if (!trip) {
         message.textContent = "ไม่พบข้อมูลรอบรถที่ต้องการแก้ไข";
-        return;
-      }
-      if (trip.canEdit !== true) {
-        message.textContent =
-          "คุณไม่มีสิทธิ์แก้ไขรอบนี้ เนื่องจากไม่ได้เป็นผู้สร้างรอบ";
         return;
       }
 

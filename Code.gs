@@ -1,4 +1,3 @@
-
 function setupDatabase() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
@@ -26,15 +25,15 @@ function setupDatabase() {
       'รหัสรอบ', 'ชื่อรอบ', 'จุดขึ้นรถ', 'จุดลงรถ',
       'จำนวนผู้โดยสาร', 'สถานะ', 'หมายเหตุ',
       'รหัสรถที่เลือก'
-    ],
-
+    ],                
+      
     'ประวัติการจอง': [
       'เวลาจอง', 'รหัสการจอง', 'ประเภทผู้จอง',
       'ชื่อ-นามสกุล', 'เบอร์โทรศัพท์', 'วันที่เดินทาง',
       'รหัสรอบ', 'ชื่อรอบ', 'จุดขึ้นรถ', 'จุดลงรถ',
       'จำนวนผู้โดยสาร', 'สถานะ', 'หมายเหตุ',
       'รหัสรถที่เลือก'
-    ],
+    ],  
 
     'ประวัติการเดินทาง': [
       'รหัสรายการมอบหมาย',
@@ -50,7 +49,6 @@ function setupDatabase() {
       'เวลาถึง',
       'วันที่บันทึกประวัติ'
     ],
-
     'รายชื่อพนักงาน': [
       'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'แผนก',
       'สถานที่ทำงาน', 'สถานะ'
@@ -69,20 +67,17 @@ function setupDatabase() {
       'สถานะ',
       'ทิศทาง'
     ],
-
     'ลำดับเส้นทาง': [
       'ทิศทาง',
       'ลำดับ',
-      'จังหวัด/พื้นที่',
+      'จังหวัด/พื้นที่',  
       'สถานะ'
     ],
-
     'รอบเดินรถ': [
       'รหัสรอบ', 'วันประจำสัปดาห์', 'ชื่อวัน',
       'ชื่อรอบ', 'ทิศทาง', 'จุดเริ่มต้น',
       'จุดหมาย', 'เวลาออก', 'เวลาถึง',
-      'รหัสรถ', 'คนขับ', 'สถานะ', 'หมายเหตุ',
-      'ผู้สร้างรอบ (Username)'
+      'รหัสรถ', 'คนขับ', 'สถานะ', 'หมายเหตุ'
     ],
 
     'บัญชีผู้ดูแล': [
@@ -121,15 +116,13 @@ function setupDatabase() {
       'รหัสรอบพิเศษ', 'วันที่เดินทาง', 'ชื่อรอบ',
       'ทิศทาง', 'จุดเริ่มต้น', 'จุดหมาย',
       'เวลาออก', 'เวลาถึง', 'รหัสรถ',
-      'คนขับ', 'สถานะ', 'หมายเหตุ',
-      'ผู้สร้างรอบ (Username)'
+      'คนขับ', 'สถานะ', 'หมายเหตุ'
     ],
-
     'การแจ้งเตือน': [
       'รหัสแจ้งเตือน', 'วันที่เดินทาง', 'รหัสรอบ',
       'ชื่อรอบ', 'ประเภทการแจ้งเตือน', 'รายละเอียด',
       'จำนวนผู้โดยสาร', 'ความจุรถ', 'สถานะ'
-    ],
+      ],
 
     'ประกาศข่าวสาร': [
       'รหัสประกาศ',
@@ -138,12 +131,8 @@ function setupDatabase() {
       'ประเภทผู้ประกาศ',
       'วันที่ประกาศ',
       'สถานะ'
-    ]
+      ],
   };
-
-  // =====================================
-  // 1. สร้างชีตและหัวตาราง
-  // =====================================
 
   Object.entries(tables).forEach(([name, headers]) => {
     let sheet = ss.getSheetByName(name);
@@ -152,7 +141,7 @@ function setupDatabase() {
       sheet = ss.insertSheet(name);
     }
 
-    // เพิ่มหัวตารางเฉพาะชีตที่ยังว่าง
+    // เพิ่มหัวตารางเฉพาะชีตที่ยังว่างเท่านั้น
     if (sheet.getLastRow() === 0) {
       sheet.getRange(1, 1, 1, headers.length)
         .setValues([headers]);
@@ -166,58 +155,8 @@ function setupDatabase() {
       .setWrap(true);
   });
 
-  // =====================================
-  // 2. ตรวจสอบคอลัมน์ผู้สร้างรอบรถ
-  // =====================================
-
-  const ownerHeader = 'ผู้สร้างรอบ (Username)';
-
-  const ownerColumns = [
-    {
-      sheetName: 'รอบเดินรถ',
-      column: 14
-    },
-    {
-      sheetName: 'รอบพิเศษ',
-      column: 13
-    }
-  ];
-
-  ownerColumns.forEach(item => {
-    const sheet = ss.getSheetByName(item.sheetName);
-
-    if (!sheet) {
-      throw new Error('ไม่พบชีต ' + item.sheetName);
-    }
-
-    const currentHeader = String(
-      sheet.getRange(1, item.column).getValue() || ''
-    ).trim();
-
-    if (currentHeader && currentHeader !== ownerHeader) {
-      throw new Error(
-        'ไม่สามารถเพิ่มหัวตารางผู้สร้างรอบในชีต ' +
-        item.sheetName +
-        ' ได้ เนื่องจากคอลัมน์ที่ ' +
-        item.column +
-        ' มีหัวตารางอื่นอยู่แล้ว: ' +
-        currentHeader
-      );
-    }
-
-    if (!currentHeader) {
-      sheet.getRange(1, item.column)
-        .setValue(ownerHeader)
-        .setFontWeight('bold')
-        .setBackground('#D9EAD3')
-        .setWrap(true);
-    }
-
-    sheet.setFrozenRows(1);
-  });
-
-  // =====================================
-  // 3. MIGRATE PICKUP / DROPOFF DIRECTIONS
+      // =====================================
+  // MIGRATE PICKUP / DROPOFF DIRECTIONS
   // =====================================
 
   const pickupSheet = ss.getSheetByName('จุดขึ้น-ลง');
@@ -242,6 +181,7 @@ function setupDatabase() {
 
       const lastRow = pickupSheet.getLastRow();
 
+      // รักษาจุดเดิมให้ยังใช้งานได้ทั้งสองทิศทาง
       if (lastRow >= 2) {
         pickupSheet.getRange(
           2,
@@ -255,36 +195,36 @@ function setupDatabase() {
     pickupSheet.setFrozenRows(1);
   }
 
-  // =====================================
-  // 4. เตรียมเส้นทางมาตรฐานเริ่มต้น
-  // =====================================
+// =====================================
+// เตรียมเส้นทางมาตรฐานเริ่มต้น
+// =====================================
 
-  const routeSheet = ss.getSheetByName('ลำดับเส้นทาง');
+const routeSheet = ss.getSheetByName('ลำดับเส้นทาง');
 
-  if (routeSheet && routeSheet.getLastRow() === 1) {
-    const defaultRoutes = [
-      ['ขาไป', 1, 'ลำปาง', 'เปิดใช้งาน'],
-      ['ขาไป', 2, 'แพร่', 'เปิดใช้งาน'],
-      ['ขาไป', 3, 'น่าน', 'เปิดใช้งาน'],
-      ['ขาไป', 4, 'ลาว', 'เปิดใช้งาน'],
+if (routeSheet && routeSheet.getLastRow() === 1) {
 
-      ['ขากลับ', 1, 'ลาว', 'เปิดใช้งาน'],
-      ['ขากลับ', 2, 'น่าน', 'เปิดใช้งาน'],
-      ['ขากลับ', 3, 'แพร่', 'เปิดใช้งาน'],
-      ['ขากลับ', 4, 'ลำปาง', 'เปิดใช้งาน']
-    ];
+  const defaultRoutes = [
+    ['ขาไป', 1, 'ลำปาง', 'เปิดใช้งาน'],
+    ['ขาไป', 2, 'แพร่', 'เปิดใช้งาน'],
+    ['ขาไป', 3, 'น่าน', 'เปิดใช้งาน'],
+    ['ขาไป', 4, 'ลาว', 'เปิดใช้งาน'],
 
-    routeSheet.getRange(
-      2, 1, defaultRoutes.length, 4
-    ).setValues(defaultRoutes);
-  }
+    ['ขากลับ', 1, 'ลาว', 'เปิดใช้งาน'],
+    ['ขากลับ', 2, 'น่าน', 'เปิดใช้งาน'],
+    ['ขากลับ', 3, 'แพร่', 'เปิดใช้งาน'],
+    ['ขากลับ', 4, 'ลำปาง', 'เปิดใช้งาน']
+  ];
 
-  // =====================================
-  // 5. เพิ่มรอบประจำเริ่มต้น
-  // =====================================
+  routeSheet.getRange(
+    2, 1, defaultRoutes.length, 4
+  ).setValues(defaultRoutes);
 
+}
+
+  // เพิ่มรอบประจำเริ่มต้นเฉพาะกรณีที่ยังไม่มีข้อมูลรอบ
   const tripSheet = ss.getSheetByName('รอบเดินรถ');
 
+  // หากชีตยังไม่มีข้อมูล ให้เพิ่มรอบเดิม R001-R004 ก่อน
   if (tripSheet.getLastRow() === 1) {
     const trips = [
       ['R001', 3, 'วันพุธ', 'พุธขาไป', 'ขาไป',
@@ -304,7 +244,7 @@ function setupDatabase() {
       .setValues(trips);
   }
 
-  // เพิ่ม R005 และ R006 เฉพาะรหัสที่ยังไม่มี
+  // เพิ่ม R005 และ R006 เฉพาะรหัสที่ยังไม่มีในชีต
   const existingTripIds = tripSheet.getLastRow() >= 2
     ? tripSheet.getRange(
         2, 1, tripSheet.getLastRow() - 1, 1
@@ -331,15 +271,11 @@ function setupDatabase() {
     ).setValues(tripsToAdd);
   }
 
-  // =====================================
-  // 6. แจ้งผล
-  // =====================================
 
   SpreadsheetApp.getUi().alert(
     'ตรวจสอบและเตรียมฐานข้อมูล Employee Shuttle เรียบร้อยแล้ว'
   );
 }
-
 // เปิดหน้าเว็บไซต์จองรถ
 function doGet(e) {
   const page = e && e.parameter ? e.parameter.page : '';
@@ -4526,6 +4462,7 @@ function loginDriver(data) {
 
 
 // ตรวจสอบเซสชันคนขับ
+
 function checkDriverSession(token) {
   if (!token || typeof token !== 'string') {
     return { success: false };
@@ -4542,7 +4479,10 @@ function checkDriverSession(token) {
   try {
     const session = JSON.parse(saved);
 
-    if (session.role !== 'DRIVER' || !session.username) {
+    if (
+      session.role !== 'DRIVER' ||
+      !session.username
+    ) {
       cache.remove(key);
       return { success: false };
     }
@@ -4560,14 +4500,41 @@ function checkDriverSession(token) {
     ).getValues();
 
     const account = rows.find(row =>
-      String(row[0]).trim().toLowerCase() ===
-      session.username.toLowerCase()
+      String(row[0] || '').trim().toLowerCase() ===
+      String(session.username || '').trim().toLowerCase()
     );
 
+    // ตรวจสอบบัญชีและสถานะ
     if (
       !account ||
-      String(account[5]).trim() !== 'เปิดใช้งาน'
+      String(account[5] || '').trim() !== 'เปิดใช้งาน'
     ) {
+      cache.remove(key);
+      return { success: false };
+    }
+
+    // ตรวจสอบชื่อคนขับและรถกับข้อมูลบัญชีล่าสุด
+    const currentDriverName = String(
+      account[3] || ''
+    ).trim();
+
+    const currentVehicleId = String(
+      account[4] || ''
+    ).trim();
+
+    const sessionDriverName = String(
+      session.driverName || ''
+    ).trim();
+
+    const sessionVehicleId = String(
+      session.vehicleId || ''
+    ).trim();
+
+    if (
+      currentDriverName !== sessionDriverName ||
+      currentVehicleId !== sessionVehicleId
+    ) {
+      // ข้อมูลบัญชีเปลี่ยน ให้ยกเลิก Session เดิม
       cache.remove(key);
       return { success: false };
     }
@@ -4575,8 +4542,8 @@ function checkDriverSession(token) {
     return {
       success: true,
       username: session.username,
-      driverName: session.driverName,
-      vehicleId: session.vehicleId
+      driverName: currentDriverName,
+      vehicleId: currentVehicleId
     };
 
   } catch (error) {
@@ -4584,6 +4551,7 @@ function checkDriverSession(token) {
     return { success: false };
   }
 }
+
 
 
 // ดึงข้อมูลรอบรถและผู้โดยสารทั้งหมดของบริษัท
@@ -5670,10 +5638,11 @@ function cleanupOldBookings() {
     const rowsToArchive = [];
     const sheetRowsToDelete = [];
 
-    // เลือกรายการที่วันเดินทางผ่านไปแล้วเท่านั้น
-    // ไม่จำกัดสถานะการจอง
+        // เลือกเฉพาะรายการที่วันเดินทางผ่านไปแล้ว
+    // และมีสถานะเดินทางเสร็จสิ้นหรือยกเลิกเท่านั้น
     rows.forEach((row, index) => {
       const travelDate = row[5];
+      const bookingStatus = String(row[11] || '').trim();
 
       if (!(travelDate instanceof Date) ||
           isNaN(travelDate.getTime())) {
@@ -5686,7 +5655,11 @@ function cleanupOldBookings() {
         'yyyy-MM-dd'
       );
 
-      if (travelDateText < todayText) {
+      const isEligibleStatus =
+        bookingStatus === 'เดินทางเสร็จสิ้น' ||
+        bookingStatus === 'ยกเลิก';
+
+      if (travelDateText < todayText && isEligibleStatus) {
         rowsToArchive.push(row);
         sheetRowsToDelete.push(index + 2);
       }
@@ -5961,18 +5934,24 @@ function deleteOldBookingsManually(token, travelDate, tripId) {
     const rowsToArchive = [];
     const rowsToDelete = [];
 
-    rows.forEach((row, index) => {
+        rows.forEach((row, index) => {
       if (!(row[5] instanceof Date)) return;
 
       const bookingDate = Utilities.formatDate(
         row[5], timeZone, 'yyyy-MM-dd'
       );
 
+      const bookingStatus = String(row[11] || '').trim();
+
       const sameDate = bookingDate === dateText;
       const sameTrip = !selectedTripId ||
         String(row[6]).trim() === selectedTripId;
 
-      if (sameDate && sameTrip) {
+      const isEligibleStatus =
+        bookingStatus === 'เดินทางเสร็จสิ้น' ||
+        bookingStatus === 'ยกเลิก';
+
+      if (sameDate && sameTrip && isEligibleStatus) {
         rowsToArchive.push(row);
         rowsToDelete.push(index + 2);
       }
@@ -5986,8 +5965,18 @@ function deleteOldBookingsManually(token, travelDate, tripId) {
       };
     }
 
-    // สำรองข้อมูลก่อนลบ
-    archiveBookingRows_(rowsToArchive);
+        // สำรองข้อมูลก่อนลบ
+    const archiveResult = archiveBookingRows_(rowsToArchive);
+
+    // ต้องตรวจสอบว่าข้อมูลสำรองครบทุกแถวก่อนลบต้นฉบับ
+    if (
+      !archiveResult ||
+      archiveResult.verified !== rowsToArchive.length
+    ) {
+      throw new Error(
+        'ตรวจสอบข้อมูลสำรองไม่ครบ จึงยกเลิกการลบต้นฉบับ'
+      );
+    }
 
     // ลบจากล่างขึ้นบน
     rowsToDelete.reverse().forEach(rowNumber => {
@@ -7046,28 +7035,6 @@ function prepareBookingVehicleColumn() {
 }
 
 
-function installBookingStatusTrigger_() {
-  const triggers = ScriptApp.getProjectTriggers();
-
-  // ลบ Trigger เดิมของฟังก์ชันนี้ เพื่อไม่ให้ทำงานซ้ำ
-  triggers.forEach(trigger => {
-    if (
-      trigger.getHandlerFunction() ===
-      'updateCompletedDriverAssignments_'
-    ) {
-      ScriptApp.deleteTrigger(trigger);
-    }
-  });
-
-  // ตรวจสอบสถานะทุก 15 นาที
-  ScriptApp.newTrigger('updateCompletedDriverAssignments_')
-    .timeBased()
-    .everyMinutes(15)
-    .create();
-
-  return 'ตั้งเวลาตรวจสอบสถานะการเดินทางสำเร็จ';
-}
-
 function testUpdateCompletedDriverAssignments() {
   updateCompletedDriverAssignments_();
 }
@@ -7476,48 +7443,41 @@ function cleanupTravelHistoryAfter7Days_() {
 
 
 
+
 function installBookingStatusTrigger_() {
+  const handlers = [
+    'updateCompletedDriverAssignments_',
+    'runBookingStatusUpdate'
+  ];
+
+  // ลบ Trigger เก่าของทั้งสองชื่อ
+  // ป้องกันการทำงานซ้ำจากระบบเดิม
   const triggers = ScriptApp.getProjectTriggers();
 
   triggers.forEach(trigger => {
-    if (
-      trigger.getHandlerFunction() ===
-      'updateCompletedDriverAssignments_'
-    ) {
+    if (handlers.includes(trigger.getHandlerFunction())) {
       ScriptApp.deleteTrigger(trigger);
     }
   });
 
-  ScriptApp.newTrigger(
-    'updateCompletedDriverAssignments_'
-  )
+  // สร้าง Trigger หลักเพียงตัวเดียว
+  ScriptApp.newTrigger('updateCompletedDriverAssignments_')
     .timeBased()
     .everyMinutes(15)
     .create();
 
   return 'ตั้งเวลาตรวจสอบสถานะการเดินทางสำเร็จ';
 }
+
+
 function runBookingStatusUpdate() {
   updateCompletedDriverAssignments_();
 }
+
 function installBookingStatusTrigger() {
-  const handler = 'runBookingStatusUpdate';
-
-  const triggers = ScriptApp.getProjectTriggers();
-
-  triggers.forEach(trigger => {
-    if (trigger.getHandlerFunction() === handler) {
-      ScriptApp.deleteTrigger(trigger);
-    }
-  });
-
-  ScriptApp.newTrigger(handler)
-    .timeBased()
-    .everyMinutes(15)
-    .create();
-
-  return 'ตั้งเวลาตรวจสอบสถานะการเดินทางสำเร็จ';
+  return installBookingStatusTrigger_();
 }
+
 
 function writeBookingCleanupLog_(data) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -7726,6 +7686,7 @@ function saveTripSchedule(token, data) {
 
     let targetRow = 0;
     let finalTripId = tripId;
+    let creatorUsername = '';
 
     if (tripId) {
       for (let i = 1; i < rows.length; i++) {
@@ -7738,7 +7699,30 @@ function saveTripSchedule(token, data) {
       if (!targetRow) {
         throw new Error('ไม่พบรอบรถที่ต้องการแก้ไข');
       }
+
+      // ตรวจสอบเจ้าของรอบรถ
+      const oldRow = rows[targetRow - 1];
+      const ownerColumnIndex = type === 'regular' ? 13 : 12;
+
+      creatorUsername = String(
+        oldRow[ownerColumnIndex] || ''
+      ).trim();
+
+      if (
+        isDriver &&
+        creatorUsername.toLowerCase() !==
+        String(driver.username || '').trim().toLowerCase()
+      ) {
+        throw new Error(
+          'คุณไม่มีสิทธิ์แก้ไขรอบรถนี้ เนื่องจากไม่ได้เป็นผู้สร้างรอบ'
+        );
+      }
+
     } else {
+      // บันทึก username ของคนขับที่สร้างรอบใหม่
+      if (isDriver) {
+        creatorUsername = String(driver.username || '').trim();
+      }
       // สร้างรหัสรอบใหม่ที่ไม่ซ้ำกับทั้งสองชีต
       const regularSheet = ss.getSheetByName('รอบเดินรถ');
       const specialSheet = ss.getSheetByName('รอบพิเศษ');
@@ -7848,7 +7832,8 @@ function saveTripSchedule(token, data) {
         vehicleId,
         driverName,
         status,
-        note
+        note,
+        creatorUsername
       ];
 
     } else {
@@ -7886,101 +7871,141 @@ function saveTripSchedule(token, data) {
         vehicleId,
         driverName,
         status,
-        note
+        note,
+        creatorUsername
       ];
     }
 
 
     // ==========================================
-    // 6.5 ป้องกันการเปลี่ยนวันของรอบที่มีข้อมูลแล้ว
+    // 6.5 ป้องกันการแก้ข้อมูลสำคัญของรอบที่มีประวัติแล้ว
     // ==========================================
     if (targetRow) {
-
       const oldRow = rows[targetRow - 1];
+      const changedFields = [];
 
-      let scheduleChanged = false;
-
-      if (type === 'regular') {
-
-        // ตรวจสอบว่ามีการเปลี่ยนวันประจำสัปดาห์หรือไม่
-        scheduleChanged =
-          Number(oldRow[1]) !== Number(rowData[1]);
-
-      } else {
-
-        // แปลงวันที่เดิมให้เป็นรูปแบบ yyyy-MM-dd
-        function normalizeScheduleDate(value) {
-          if (value instanceof Date) {
-            return Utilities.formatDate(
-              value,
-              'Asia/Vientiane',
-              'yyyy-MM-dd'
-            );
-          }
-
-          return String(value || '').trim();
+      function normalizeScheduleDate(value) {
+        if (value instanceof Date) {
+          return Utilities.formatDate(
+            value,
+            'Asia/Vientiane',
+            'yyyy-MM-dd'
+          );
         }
-
-        scheduleChanged =
-          normalizeScheduleDate(oldRow[1]) !==
-          normalizeScheduleDate(rowData[1]);
+        return String(value || '').trim();
       }
 
-      if (scheduleChanged) {
+      function normalizeScheduleTime(value) {
+        if (value instanceof Date) {
+          return Utilities.formatDate(
+            value,
+            'Asia/Vientiane',
+            'HH:mm'
+          );
+        }
+        return String(value || '').trim();
+      }
 
-        const bookingSheet =
-          ss.getSheetByName('ข้อมูลการจอง');
+      if (type === 'regular') {
+        if (Number(oldRow[1]) !== Number(rowData[1])) {
+          changedFields.push('วันประจำสัปดาห์');
+        }
 
-        const assignmentSheet =
-          ss.getSheetByName('มอบหมายรถ');
+        if (String(oldRow[3] || '').trim() !== String(rowData[3] || '').trim()) {
+          changedFields.push('ชื่อรอบรถ');
+        }
 
-        if (!bookingSheet || !assignmentSheet) {
+        if (String(oldRow[4] || '').trim() !== String(rowData[4] || '').trim()) {
+          changedFields.push('ทิศทาง');
+        }
+
+        if (String(oldRow[5] || '').trim() !== String(rowData[5] || '').trim()) {
+          changedFields.push('จุดเริ่มต้น');
+        }
+
+        if (String(oldRow[6] || '').trim() !== String(rowData[6] || '').trim()) {
+          changedFields.push('จุดหมาย');
+        }
+
+        if (normalizeScheduleTime(oldRow[7]) !== normalizeScheduleTime(rowData[7])) {
+          changedFields.push('เวลาออกเดินทาง');
+        }
+
+        if (normalizeScheduleTime(oldRow[8]) !== normalizeScheduleTime(rowData[8])) {
+          changedFields.push('เวลาถึงปลายทาง');
+        }
+
+      } else {
+        if (
+          normalizeScheduleDate(oldRow[1]) !==
+          normalizeScheduleDate(rowData[1])
+        ) {
+          changedFields.push('วันที่เดินทาง');
+        }
+
+        if (String(oldRow[2] || '').trim() !== String(rowData[2] || '').trim()) {
+          changedFields.push('ชื่อรอบรถ');
+        }
+
+        if (String(oldRow[3] || '').trim() !== String(rowData[3] || '').trim()) {
+          changedFields.push('ทิศทาง');
+        }
+
+        if (String(oldRow[4] || '').trim() !== String(rowData[4] || '').trim()) {
+          changedFields.push('จุดเริ่มต้น');
+        }
+
+        if (String(oldRow[5] || '').trim() !== String(rowData[5] || '').trim()) {
+          changedFields.push('จุดหมาย');
+        }
+
+        if (normalizeScheduleTime(oldRow[6]) !== normalizeScheduleTime(rowData[6])) {
+          changedFields.push('เวลาออกเดินทาง');
+        }
+
+        if (normalizeScheduleTime(oldRow[7]) !== normalizeScheduleTime(rowData[7])) {
+          changedFields.push('เวลาถึงปลายทาง');
+        }
+      }
+
+      if (changedFields.length > 0) {
+        const bookingSheet = ss.getSheetByName('ข้อมูลการจอง');
+        const archiveSheet = ss.getSheetByName('ประวัติการจอง');
+        const assignmentSheet = ss.getSheetByName('มอบหมายรถ');
+
+        if (!bookingSheet || !archiveSheet || !assignmentSheet) {
           throw new Error(
-            'ไม่พบชีตข้อมูลการจองหรือมอบหมายรถ จึงไม่สามารถตรวจสอบข้อมูลเดิมได้'
+            'ไม่พบชีตข้อมูลการจอง ประวัติการจอง หรือมอบหมายรถ ' +
+            'จึงไม่สามารถยืนยันความปลอดภัยก่อนแก้ไขรอบได้'
           );
         }
 
-        const tripIdToCheck = finalTripId;
+        function hasTripReference(referenceSheet, columnNumber) {
+          const lastRow = referenceSheet.getLastRow();
 
-        // ตรวจสอบประวัติการจอง โดยดูรหัสรอบในคอลัมน์ G
-        let hasBooking = false;
+          if (lastRow < 2) return false;
 
-        if (bookingSheet.getLastRow() >= 2) {
-          const bookingTripIds = bookingSheet
-            .getRange(
-              2,
-              7,
-              bookingSheet.getLastRow() - 1,
-              1
-            )
-            .getValues();
-
-          hasBooking = bookingTripIds.some(row =>
-            String(row[0]).trim() === tripIdToCheck
-          );
+          return referenceSheet
+            .getRange(2, columnNumber, lastRow - 1, 1)
+            .getValues()
+            .some(row => String(row[0] || '').trim() === finalTripId);
         }
 
-        // ตรวจสอบประวัติการมอบหมายรถ โดยดูรหัสรอบในคอลัมน์ C
-        let hasAssignment = false;
+        // คอลัมน์ G = รหัสรอบ ในข้อมูลการจองและประวัติการจอง
+        const hasBooking =
+          hasTripReference(bookingSheet, 7) ||
+          hasTripReference(archiveSheet, 7);
 
-        if (assignmentSheet.getLastRow() >= 2) {
-          const assignmentTripIds = assignmentSheet
-            .getRange(
-              2,
-              3,
-              assignmentSheet.getLastRow() - 1,
-              1
-            )
-            .getValues();
-
-          hasAssignment = assignmentTripIds.some(row =>
-            String(row[0]).trim() === tripIdToCheck
-          );
-        }
+        // คอลัมน์ C = รหัสรอบ ในชีตมอบหมายรถ
+        const hasAssignment =
+          hasTripReference(assignmentSheet, 3);
 
         if (hasBooking || hasAssignment) {
           throw new Error(
-            'ไม่สามารถเปลี่ยนวันเดินทางของรอบนี้ได้ เนื่องจากมีประวัติการจองหรือการมอบหมายรถอยู่แล้ว กรุณาสร้างรอบใหม่แทน'
+            'ไม่สามารถแก้ไขข้อมูลสำคัญของรอบนี้ได้ (' +
+            changedFields.join(', ') +
+            ') เนื่องจากมีประวัติการจองหรือการมอบหมายรถอยู่แล้ว ' +
+            'กรุณาสร้างรอบใหม่แทน หากต้องการเปลี่ยนเส้นทางหรือเวลา'
           );
         }
       }
@@ -8032,38 +8057,24 @@ function saveTripSchedule(token, data) {
 // โหลดรายการรอบรถสำหรับแอดมินและคนขับ
 // ==========================================
 
-
 function getTripScheduleManagementData(token) {
   try {
-    // ==========================================
-    // 1. ตรวจสอบสิทธิ์ผู้ใช้งาน
-    // ==========================================
-
+    // ตรวจสอบสิทธิ์ Super Admin / Sub Admin
     const adminIdentity = checkAdminIdentity_(token);
-    const isAdmin = !!(adminIdentity && adminIdentity.success);
 
-    const driver = isAdmin
+    const hasTripPermission = adminIdentity.success && (
+      checkAdminPermission_(token, 'trip.view').success ||
+      checkAdminPermission_(token, 'booking.view').success
+    );
+
+    // หากไม่ใช่บัญชีแอดมิน ให้ตรวจสอบว่าเป็นคนขับรถหรือไม่
+    const driver = adminIdentity.success
       ? null
       : checkDriverSession(token);
 
-    const isDriver = !!(driver && driver.success);
-
-    let hasTripPermission = false;
-
-    if (isAdmin) {
-      hasTripPermission =
-        checkAdminPermission_(token, 'trip.view').success ||
-        checkAdminPermission_(token, 'booking.view').success;
-    }
-
-    if (!hasTripPermission && !isDriver) {
+    if (!hasTripPermission && !(driver && driver.success)) {
       throw new Error('ไม่มีสิทธิ์ดูข้อมูลรอบรถ');
     }
-
-    // ==========================================
-    // 2. เตรียมข้อมูลชีต
-    // ==========================================
-
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const timezone = 'Asia/Vientiane';
 
@@ -8076,10 +8087,6 @@ function getTripScheduleManagementData(token) {
 
     const regularRows = regularSheet.getDataRange().getValues();
     const specialRows = specialSheet.getDataRange().getValues();
-
-    // ==========================================
-    // 3. ฟังก์ชันจัดรูปแบบข้อมูล
-    // ==========================================
 
     function formatDate(value) {
       if (!value) return '';
@@ -8096,11 +8103,7 @@ function getTripScheduleManagementData(token) {
     }
 
     function formatTime(value) {
-      if (
-        value === '' ||
-        value === null ||
-        value === undefined
-      ) {
+      if (value === '' || value === null || value === undefined) {
         return '';
       }
 
@@ -8133,59 +8136,15 @@ function getTripScheduleManagementData(token) {
       'วันเสาร์'
     ];
 
-    // ==========================================
-    // 4. ตรวจสอบสิทธิ์ของแต่ละรอบ
-    // ==========================================
-
-    function buildPermissionData(type, ownerUsername) {
-      const owner = String(ownerUsername || '')
-        .trim()
-        .toLowerCase();
-
-      const currentUsername = isDriver
-        ? String(driver.username || '').trim().toLowerCase()
-        : '';
-
-      const isOwner = isDriver &&
-        owner !== '' &&
-        owner === currentUsername;
-
-      const canEdit = isAdmin
-        ? checkAdminPermission_(token, 'trip.manage').success
-        : isOwner;
-
-      const canDelete = isAdmin
-        ? checkAdminPermission_(token, 'trip.delete').success
-        : (isOwner && type === 'special');
-
-      return {
-        creatorUsername: ownerUsername || '',
-        isOwner: isOwner,
-        canEdit: canEdit,
-        canDelete: canDelete
-      };
-    }
-
-    // ==========================================
-    // 5. โหลดรอบรถ
-    // ==========================================
-
     const trips = [];
 
-    // รอบประจำ
+    // โหลดรอบประจำ
     regularRows.slice(1).forEach(row => {
       const tripId = String(row[0] || '').trim();
 
       if (!tripId) return;
 
       const weekday = Number(row[1]);
-
-      const ownerUsername = String(row[13] || '').trim();
-
-      const permissions = buildPermissionData(
-        'regular',
-        ownerUsername
-      );
 
       trips.push({
         tripId: tripId,
@@ -8203,27 +8162,15 @@ function getTripScheduleManagementData(token) {
         vehicleId: String(row[9] || ''),
         driverName: String(row[10] || ''),
         status: String(row[11] || ''),
-        note: String(row[12] || ''),
-
-        creatorUsername: permissions.creatorUsername,
-        isOwner: permissions.isOwner,
-        canEdit: permissions.canEdit,
-        canDelete: permissions.canDelete
+        note: String(row[12] || '')
       });
     });
 
-    // รอบพิเศษ
+    // โหลดรอบพิเศษ
     specialRows.slice(1).forEach(row => {
       const tripId = String(row[0] || '').trim();
 
       if (!tripId) return;
-
-      const ownerUsername = String(row[12] || '').trim();
-
-      const permissions = buildPermissionData(
-        'special',
-        ownerUsername
-      );
 
       trips.push({
         tripId: tripId,
@@ -8241,19 +8188,11 @@ function getTripScheduleManagementData(token) {
         vehicleId: String(row[8] || ''),
         driverName: String(row[9] || ''),
         status: String(row[10] || ''),
-        note: String(row[11] || ''),
-
-        creatorUsername: permissions.creatorUsername,
-        isOwner: permissions.isOwner,
-        canEdit: permissions.canEdit,
-        canDelete: permissions.canDelete
+        note: String(row[11] || '')
       });
     });
 
-    // ==========================================
-    // 6. เรียงลำดับรอบรถ
-    // ==========================================
-
+    // เรียงตามประเภทและวันเดินทาง
     trips.sort((a, b) => {
       if (a.type !== b.type) {
         return a.type.localeCompare(b.type);
@@ -8265,10 +8204,6 @@ function getTripScheduleManagementData(token) {
 
       return a.travelDate.localeCompare(b.travelDate);
     });
-
-    // ==========================================
-    // 7. ส่งข้อมูลกลับ
-    // ==========================================
 
     return {
       success: true,
@@ -8284,7 +8219,6 @@ function getTripScheduleManagementData(token) {
     };
   }
 }
-
 
 
 // ==========================================
@@ -8860,6 +8794,27 @@ function deleteTripSchedule(token, type, tripId) {
     if (!targetRow) {
       throw new Error('ไม่พบรอบรถที่ต้องการลบ');
     }
+
+    // ตรวจสอบเจ้าของรอบก่อนอนุญาตให้คนขับลบ
+if (isDriver) {
+  const targetTripRow = tripRows[targetRow - 1];
+
+  const ownerColumnIndex = type === 'regular' ? 13 : 12;
+
+  const ownerUsername = String(
+    targetTripRow[ownerColumnIndex] || ''
+  ).trim();
+
+  if (
+    !ownerUsername ||
+    ownerUsername.toLowerCase() !==
+    String(driver.username || '').trim().toLowerCase()
+  ) {
+    throw new Error(
+      'คุณไม่มีสิทธิ์ลบรอบรถนี้ เนื่องจากไม่ได้เป็นผู้สร้างรอบ'
+    );
+  }
+}
 
     // 5. ตรวจสอบรายการจองปัจจุบันทุกสถานะ
     function hasBookingReference(sheet) {
