@@ -9358,12 +9358,102 @@ function emergencyCancelTrip(token, type, tripId, travelDate) {
 
 // ป้องกันการใช้คำสั่งลบรอบแบบเดิม
 // ระบบใหม่ต้องใช้ emergencyCancelTrip เท่านั้น
+
+// ==========================================
+// ลบรอบรถออกจากระบบจริง
+// ลบเฉพาะข้อมูลต้นทางของรอบ
+// ไม่ลบข้อมูลการจองและประวัติย้อนหลัง
+// ==========================================
 function deleteTripSchedule(token, type, tripId) {
-  return {
-    success: false,
-    message: 'กรุณาใช้คำสั่งยกเลิกรอบรถฉุกเฉินแทน ระบบจะเก็บข้อมูลประวัติไว้'
-  };
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(30000);
+
+    // 1. ตรวจสอบสิทธิ์แอดมิน
+    requireAdminPermission_(token, 'trip.delete');
+
+    // 2. ตรวจสอบข้อมูลที่ส่งมา
+    type = String(type || '').trim();
+    tripId = String(tripId || '').trim();
+
+    if (!['regular', 'special'].includes(type)) {
+      throw new Error('ประเภทของรอบรถไม่ถูกต้อง');
+    }
+
+    if (!tripId) {
+      throw new Error('ไม่พบรหัสรอบรถที่ต้องการลบ');
+    }
+
+    // 3. เลือกชีตตามประเภทรอบ
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    const sheetName = type === 'regular'
+      ? 'รอบเดินรถ'
+      : 'รอบพิเศษ';
+
+    const sheet = ss.getSheetByName(sheetName);
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีต ' + sheetName);
+    }
+
+    // 4. ค้นหารหัสรอบในชีต
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow < 2) {
+      throw new Error('ไม่พบข้อมูลรอบรถที่ต้องการลบ');
+    }
+
+    const tripIds = sheet
+      .getRange(2, 1, lastRow - 1, 1)
+      .getDisplayValues()
+      .flat()
+      .map(id => String(id || '').trim());
+
+    const matchedRows = [];
+
+    tripIds.forEach((id, index) => {
+      if (id === tripId) {
+        matchedRows.push(index + 2);
+      }
+    });
+
+    if (matchedRows.length === 0) {
+      throw new Error('ไม่พบรอบรถรหัส ' + tripId);
+    }
+
+    if (matchedRows.length > 1) {
+      throw new Error(
+        'พบรหัสรอบซ้ำในชีต กรุณาตรวจสอบข้อมูลก่อนลบ'
+      );
+    }
+
+    // 5. ลบแถวรอบรถออกจากชีตจริง
+    sheet.deleteRow(matchedRows[0]);
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      tripId: tripId,
+      type: type,
+      message: 'ลบรอบรถ ' + tripId + ' ออกจากระบบเรียบร้อยแล้ว'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
 }
+
 
 
 // ==========================================
