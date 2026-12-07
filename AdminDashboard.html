@@ -4414,6 +4414,110 @@
       }
     }
 
+
+/* Emergency cancellation confirmation */
+#adminEmergencyCancelModal[hidden] {
+  display: none !important;
+}
+
+#adminEmergencyCancelModal {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.62);
+}
+
+.admin-emergency-modal-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 24px;
+  border-radius: 18px;
+  background: #fff;
+  color: #1e293b;
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+
+.admin-emergency-modal-card h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.admin-emergency-modal-card .description {
+  color: #64748b;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+
+.admin-emergency-info {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  margin-bottom: 16px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.admin-emergency-date-field {
+  margin-bottom: 14px;
+}
+
+.admin-emergency-date-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.admin-emergency-date-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+.admin-emergency-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.admin-emergency-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.admin-emergency-actions button {
+  flex: 1;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#adminEmergencyCancelConfirm {
+  background: #dc2626;
+  color: white;
+}
+
+#adminEmergencyCancelConfirm:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+#adminEmergencyCancelBack {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+
   </style>
 
 </head>
@@ -8722,76 +8826,127 @@ function deleteTripScheduleAdmin(trip, button) {
     if (travelDate === null) return;
 
     travelDate = travelDate.trim();
+let pendingAdminEmergencyCancel = null;
+
+function deleteTripScheduleAdmin(trip, button) {
+  if (!hasAdminPermission('trip.delete')) {
+    alert('บัญชีของคุณไม่มีสิทธิ์ยกเลิกรอบรถ');
+    return;
   }
+
+  let defaultDate = trip.travelDate || '';
+
+  // รอบประจำ: ตั้งวันที่เริ่มต้นเป็นวันประจำรอบครั้งถัดไป
+  if (trip.type === 'regular') {
+    const today = new Date();
+    const targetDay = Number(trip.weekday);
+    const daysUntil = (targetDay - today.getDay() + 7) % 7;
+    const nextDate = new Date(today);
+    nextDate.setDate(today.getDate() + daysUntil);
+
+    defaultDate = [
+      nextDate.getFullYear(),
+      String(nextDate.getMonth() + 1).padStart(2, '0'),
+      String(nextDate.getDate()).padStart(2, '0')
+    ].join('-');
+  }
+
+  pendingAdminEmergencyCancel = {
+    trip: trip,
+    button: button
+  };
+
+  const modal = document.getElementById('adminEmergencyCancelModal');
+  const dateField = document.getElementById('adminEmergencyCancelDateField');
+  const dateInput = document.getElementById('adminEmergencyCancelDate');
+  const error = document.getElementById('adminEmergencyCancelError');
+
+  document.getElementById('adminEmergencyCancelTripName').textContent =
+    trip.name || '-';
+
+  document.getElementById('adminEmergencyCancelTripId').textContent =
+    trip.tripId || '-';
+
+  document.getElementById('adminEmergencyCancelTripType').textContent =
+    trip.typeName || trip.type || '-';
+
+  error.textContent = '';
+
+  if (trip.type === 'regular') {
+    dateField.hidden = false;
+    dateInput.value = defaultDate;
+  } else {
+    dateField.hidden = true;
+    dateInput.value = trip.travelDate || '';
+  }
+
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeAdminEmergencyCancelModal() {
+  document.getElementById('adminEmergencyCancelModal').hidden = true;
+  document.body.style.overflow = '';
+  pendingAdminEmergencyCancel = null;
+}
+
+function confirmAdminEmergencyCancel() {
+  if (!pendingAdminEmergencyCancel) return;
+
+  const trip = pendingAdminEmergencyCancel.trip;
+  const button = pendingAdminEmergencyCancel.button;
+  const dateInput = document.getElementById('adminEmergencyCancelDate');
+  const error = document.getElementById('adminEmergencyCancelError');
+  const confirmButton = document.getElementById('adminEmergencyCancelConfirm');
+
+  const travelDate = dateInput.value;
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate)) {
-    alert('กรุณาระบุวันที่ในรูปแบบ YYYY-MM-DD');
+    error.textContent = 'กรุณาเลือกวันที่เดินทาง';
     return;
   }
 
-  const reason = prompt(
-    'กรุณาระบุเหตุผลในการยกเลิกรอบฉุกเฉิน'
-  );
-
-  if (reason === null) return;
-
-  if (reason.trim().length < 5) {
-    alert('กรุณาระบุเหตุผลอย่างน้อย 5 ตัวอักษร');
-    return;
-  }
-
-  const confirmed = confirm(
-    'ยืนยันการยกเลิกรอบฉุกเฉินหรือไม่?\n\n' +
-    'ชื่อรอบ: ' + trip.name + '\n' +
-    'รหัสรอบ: ' + trip.tripId + '\n' +
-    'ประเภท: ' + trip.typeName + '\n' +
-    'วันที่เดินทาง: ' + travelDate + '\n' +
-    'เหตุผล: ' + reason + '\n\n' +
-    'ระบบจะยกเลิกการจองและการมอบหมายรถเฉพาะวันที่นี้'
-  );
-
-  if (!confirmed) return;
-
-  const message = document.getElementById(
-    'scheduleFormMessage'
-  );
-
+  confirmButton.disabled = true;
+  confirmButton.textContent = 'กำลังยกเลิก...';
   button.disabled = true;
-  message.textContent = 'กำลังดำเนินการยกเลิกรอบฉุกเฉิน...';
 
   google.script.run
     .withSuccessHandler(function(result) {
-
+      confirmButton.disabled = false;
+      confirmButton.textContent = 'ยืนยันการยกเลิก';
       button.disabled = false;
 
       if (!result || !result.success) {
-        message.textContent = result
-          ? result.message
-          : 'ไม่สามารถยกเลิกรอบได้';
+        error.textContent = result ? result.message : 'ไม่สามารถยกเลิกรอบได้';
         return;
       }
 
-      message.textContent = result.message;
+      closeAdminEmergencyCancelModal();
+
+      document.getElementById('scheduleFormMessage').textContent =
+        result.message;
 
       loadTripScheduleManagementData();
-
     })
-    .withFailureHandler(function(error) {
-
+    .withFailureHandler(function(errorResult) {
+      confirmButton.disabled = false;
+      confirmButton.textContent = 'ยืนยันการยกเลิก';
       button.disabled = false;
 
-      message.textContent =
-        'เกิดข้อผิดพลาด: ' + error.message;
-
+      error.textContent =
+        'เกิดข้อผิดพลาด: ' +
+        (errorResult && errorResult.message
+          ? errorResult.message
+          : 'ไม่สามารถติดต่อระบบได้');
     })
     .emergencyCancelTrip(
       token,
       trip.type,
       trip.tripId,
-      travelDate,
-      reason.trim()
+      travelDate
     );
 }
+
 
 
 // บันทึกเพิ่มหรือแก้ไขรอบรถ
@@ -9881,6 +10036,40 @@ function openSuperAdminPage() {
       sections.forEach(section => observer.observe(section));
     });
     </script>
+
+<div id="adminEmergencyCancelModal" hidden>
+  <div class="admin-emergency-modal-card">
+    <h3>ยืนยันการยกเลิกรอบรถ</h3>
+    <div class="description">
+      โปรดตรวจสอบข้อมูลก่อนยืนยัน ระบบจะยกเลิกเฉพาะวันที่เลือก
+    </div>
+
+    <div class="admin-emergency-info">
+      <div><strong>ชื่อรอบ:</strong> <span id="adminEmergencyCancelTripName"></span></div>
+      <div><strong>รหัสรอบ:</strong> <span id="adminEmergencyCancelTripId"></span></div>
+      <div><strong>ประเภท:</strong> <span id="adminEmergencyCancelTripType"></span></div>
+    </div>
+
+    <div class="admin-emergency-date-field" id="adminEmergencyCancelDateField">
+      <label for="adminEmergencyCancelDate">วันที่ต้องการยกเลิก</label>
+      <input type="date" id="adminEmergencyCancelDate">
+    </div>
+
+    <div class="admin-emergency-error" id="adminEmergencyCancelError"></div>
+
+    <div class="admin-emergency-actions">
+      <button type="button" id="adminEmergencyCancelBack"
+        onclick="closeAdminEmergencyCancelModal()">
+        กลับไป
+      </button>
+
+      <button type="button" id="adminEmergencyCancelConfirm"
+        onclick="confirmAdminEmergencyCancel()">
+        ยืนยันการยกเลิก
+      </button>
+    </div>
+  </div>
+</div>
 
 </body>
 </html>

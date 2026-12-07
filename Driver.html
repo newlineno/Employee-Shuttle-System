@@ -2192,6 +2192,110 @@
       overflow-wrap: anywhere;
     }
 
+
+/* Driver emergency cancellation confirmation */
+#driverEmergencyCancelModal[hidden] {
+  display: none !important;
+}
+
+#driverEmergencyCancelModal {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.62);
+}
+
+.driver-emergency-modal-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 24px;
+  border-radius: 18px;
+  background: #fff;
+  color: #1e293b;
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+
+.driver-emergency-modal-card h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.driver-emergency-modal-card .description {
+  color: #64748b;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+
+.driver-emergency-info {
+  padding: 14px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  margin-bottom: 16px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.driver-emergency-date-field {
+  margin-bottom: 14px;
+}
+
+.driver-emergency-date-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.driver-emergency-date-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+.driver-emergency-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.driver-emergency-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.driver-emergency-actions button {
+  flex: 1;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#driverEmergencyCancelConfirm {
+  background: #dc2626;
+  color: white;
+}
+
+#driverEmergencyCancelConfirm:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+#driverEmergencyCancelBack {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+
   </style>
 
 </head>
@@ -3419,94 +3523,133 @@ function renderDriverTripSchedules(trips) {
     }
 
 
-function cancelDriverTripEmergency(trip, button) {
 
+let pendingDriverEmergencyCancel = null;
+
+
+let pendingDriverEmergencyCancel = null;
+
+function cancelDriverTripEmergency(trip, button) {
   if (trip.isOwner !== true) {
     alert("คุณไม่มีสิทธิ์ยกเลิกรอบนี้ เพราะไม่ได้เป็นผู้สร้างรอบ");
     return;
   }
 
-  let travelDate = trip.travelDate || "";
+  let defaultDate = trip.travelDate || "";
 
-  // รอบประจำต้องระบุวันที่ต้องการยกเลิก
+  // รอบประจำ: ตั้งวันที่เริ่มต้นเป็นวันประจำรอบครั้งถัดไป
   if (trip.type === "regular") {
-    travelDate = prompt(
-      "ระบุวันที่ต้องการยกเลิกรอบนี้\nรูปแบบ YYYY-MM-DD\n\nตัวอย่าง: 2026-12-08"
-    );
+    const today = new Date();
+    const targetDay = Number(trip.weekday);
+    const daysUntil = (targetDay - today.getDay() + 7) % 7;
+    const nextDate = new Date(today);
+    nextDate.setDate(today.getDate() + daysUntil);
 
-    if (travelDate === null) return;
-
-    travelDate = travelDate.trim();
+    defaultDate = [
+      nextDate.getFullYear(),
+      String(nextDate.getMonth() + 1).padStart(2, "0"),
+      String(nextDate.getDate()).padStart(2, "0")
+    ].join("-");
   }
+
+  pendingDriverEmergencyCancel = {
+    trip: trip,
+    button: button
+  };
+
+  const modal = document.getElementById("driverEmergencyCancelModal");
+  const dateField = document.getElementById("driverEmergencyCancelDateField");
+  const dateInput = document.getElementById("driverEmergencyCancelDate");
+  const error = document.getElementById("driverEmergencyCancelError");
+
+  document.getElementById("driverEmergencyCancelTripName").textContent =
+    trip.name || "-";
+
+  document.getElementById("driverEmergencyCancelTripId").textContent =
+    trip.tripId || "-";
+
+  document.getElementById("driverEmergencyCancelTripType").textContent =
+    trip.typeName || trip.type || "-";
+
+  error.textContent = "";
+
+  if (trip.type === "regular") {
+    dateField.hidden = false;
+    dateInput.value = defaultDate;
+  } else {
+    dateField.hidden = true;
+    dateInput.value = trip.travelDate || "";
+  }
+
+  modal.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeDriverEmergencyCancelModal() {
+  document.getElementById("driverEmergencyCancelModal").hidden = true;
+  document.body.style.overflow = "";
+  pendingDriverEmergencyCancel = null;
+}
+
+function confirmDriverEmergencyCancel() {
+  if (!pendingDriverEmergencyCancel) return;
+
+  const trip = pendingDriverEmergencyCancel.trip;
+  const button = pendingDriverEmergencyCancel.button;
+  const dateInput = document.getElementById("driverEmergencyCancelDate");
+  const error = document.getElementById("driverEmergencyCancelError");
+  const confirmButton = document.getElementById("driverEmergencyCancelConfirm");
+
+  const travelDate = dateInput.value;
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate)) {
-    alert("กรุณาระบุวันที่ในรูปแบบ YYYY-MM-DD");
+    error.textContent = "กรุณาเลือกวันที่เดินทาง";
     return;
   }
 
-  const reason = prompt(
-    "กรุณาระบุเหตุผลในการยกเลิกรอบฉุกเฉิน"
-  );
-
-  if (reason === null) return;
-
-  if (reason.trim().length < 5) {
-    alert("กรุณาระบุเหตุผลอย่างน้อย 5 ตัวอักษร");
-    return;
-  }
-
-  const confirmed = confirm(
-    "ยืนยันการยกเลิกรอบฉุกเฉินหรือไม่?\n\n" +
-    "ชื่อรอบ: " + trip.name + "\n" +
-    "รหัสรอบ: " + trip.tripId + "\n" +
-    "ประเภท: " + (trip.typeName || trip.type) + "\n" +
-    "วันที่เดินทาง: " + travelDate + "\n" +
-    "เหตุผล: " + reason + "\n\n" +
-    "ระบบจะยกเลิกการจองและการมอบหมายรถเฉพาะวันที่นี้"
-  );
-
-  if (!confirmed) return;
-
-  const message = document.getElementById(
-    "driverScheduleMessage"
-  );
-
+  confirmButton.disabled = true;
+  confirmButton.textContent = "กำลังยกเลิก...";
   button.disabled = true;
-  message.textContent = "กำลังดำเนินการยกเลิกรอบฉุกเฉิน...";
 
   google.script.run
     .withSuccessHandler(function(result) {
-
+      confirmButton.disabled = false;
+      confirmButton.textContent = "ยืนยันการยกเลิก";
       button.disabled = false;
 
       if (!result || !result.success) {
-        message.textContent = result
+        error.textContent = result
           ? result.message
           : "ไม่สามารถยกเลิกรอบได้";
         return;
       }
 
-      message.textContent = result.message;
+      closeDriverEmergencyCancelModal();
+
+      document.getElementById("driverScheduleMessage").textContent =
+        result.message;
 
       loadDriverTripSchedules();
-
     })
-    .withFailureHandler(function(error) {
-
+    .withFailureHandler(function(errorResult) {
+      confirmButton.disabled = false;
+      confirmButton.textContent = "ยืนยันการยกเลิก";
       button.disabled = false;
 
-      message.textContent =
-        error.message || "เกิดข้อผิดพลาด";
-
+      error.textContent =
+        "เกิดข้อผิดพลาด: " +
+        (errorResult && errorResult.message
+          ? errorResult.message
+          : "ไม่สามารถติดต่อระบบได้");
     })
     .emergencyCancelTrip(
       driverToken,
       trip.type,
       trip.tripId,
-      travelDate,
-      reason.trim()
+      travelDate
     );
 }
+
 
 
 // เปลี่ยนช่องกรอกตามประเภทรอบ
@@ -3908,5 +4051,40 @@ function cancelAssignment(assignmentId) {
       sections.forEach(section => observer.observe(section));
     });
 </script>
+
+<div id="driverEmergencyCancelModal" hidden>
+  <div class="driver-emergency-modal-card">
+    <h3>ยืนยันการยกเลิกรอบรถ</h3>
+    <div class="description">
+      โปรดตรวจสอบข้อมูลก่อนยืนยัน ระบบจะยกเลิกเฉพาะวันที่เลือก
+    </div>
+
+    <div class="driver-emergency-info">
+      <div><strong>ชื่อรอบ:</strong> <span id="driverEmergencyCancelTripName"></span></div>
+      <div><strong>รหัสรอบ:</strong> <span id="driverEmergencyCancelTripId"></span></div>
+      <div><strong>ประเภท:</strong> <span id="driverEmergencyCancelTripType"></span></div>
+    </div>
+
+    <div class="driver-emergency-date-field" id="driverEmergencyCancelDateField">
+      <label for="driverEmergencyCancelDate">วันที่ต้องการยกเลิก</label>
+      <input type="date" id="driverEmergencyCancelDate">
+    </div>
+
+    <div class="driver-emergency-error" id="driverEmergencyCancelError"></div>
+
+    <div class="driver-emergency-actions">
+      <button type="button" id="driverEmergencyCancelBack"
+        onclick="closeDriverEmergencyCancelModal()">
+        กลับไป
+      </button>
+
+      <button type="button" id="driverEmergencyCancelConfirm"
+        onclick="confirmDriverEmergencyCancel()">
+        ยืนยันการยกเลิก
+      </button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

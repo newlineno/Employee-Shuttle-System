@@ -504,6 +504,21 @@ if (travelDate < todayString) {
       tripName = String(specialTrip[2]).trim();
     }
 
+        // ป้องกันการจองรอบที่ถูกยกเลิกฉุกเฉินในวันที่เลือก
+    const emergencyType = isSpecial ? 'special' : 'regular';
+
+    if (
+      isEmergencyTripCancelled_(
+        emergencyType,
+        tripId,
+        travelDate
+      )
+    ) {
+      throw new Error(
+        'รอบรถนี้ถูกยกเลิกฉุกเฉินในวันที่เลือกแล้ว กรุณาเลือกรอบอื่น'
+      );
+    }
+
     // =========================================
     // 5. ตรวจสอบลำดับพื้นที่ขึ้น-ลงตามเส้นทางรถ
     // =========================================
@@ -3733,6 +3748,50 @@ function getAvailableTrips(dateString) {
     const vehicleData =
       vehicleSheet.getDataRange().getValues();
 
+
+    // ตรวจสอบประวัติการยกเลิกรอบฉุกเฉิน
+    // ใช้รหัสรอบ + ประเภท + วันที่ เพื่อยกเลิกเฉพาะวัน
+    const emergencyCancelSheet =
+      ss.getSheetByName('ประวัติการยกเลิกรอบฉุกเฉิน');
+
+    const cancelledTripKeys = new Set();
+
+    if (emergencyCancelSheet &&
+        emergencyCancelSheet.getLastRow() >= 2) {
+
+      const cancelRows =
+        emergencyCancelSheet.getDataRange().getValues();
+
+      for (let i = 1; i < cancelRows.length; i++) {
+        const row = cancelRows[i];
+
+        const cancelledDate = formatDate(row[1]);
+        const cancelledType = String(row[2] || '').trim();
+        const cancelledTripId = String(row[3] || '').trim();
+        const cancelStatus = String(row[9] || '').trim();
+
+        if (
+          cancelledDate &&
+          cancelledType &&
+          cancelledTripId &&
+          cancelStatus === 'ยกเลิกแล้ว'
+        ) {
+          cancelledTripKeys.add(
+            cancelledDate + '|' +
+            cancelledType + '|' +
+            cancelledTripId
+          );
+        }
+      }
+    }
+
+    const requestedDateCancelled = function(type, tripId) {
+      return cancelledTripKeys.has(
+        dateString + '|' + type + '|' + tripId
+      );
+    };
+
+
     // ค้นหาข้อมูลรถตามรหัสรถ
     function findVehicle(vehicleId) {
       return vehicleData.find((row, index) =>
@@ -3914,6 +3973,16 @@ function getAvailableTrips(dateString) {
 
       const tripId = String(row[0]).trim();
 
+            if (
+        isEmergencyTripCancelled_(
+          'regular',
+          tripId,
+          dateString
+        )
+      ) {
+        continue;
+      }
+
       const vehicleOptions = getVehicleOptions(
         tripId,
         row[9],
@@ -3967,6 +4036,16 @@ function getAvailableTrips(dateString) {
       }
 
       const tripId = String(row[0]).trim();
+
+            if (
+        isEmergencyTripCancelled_(
+          'special',
+          tripId,
+          dateString
+        )
+      ) {
+        continue;
+      }
 
       const vehicleOptions = getVehicleOptions(
         tripId,
@@ -4843,7 +4922,9 @@ function getDriverDashboardData(token) {
         passengerCount: count,
         status: String(row[11] || ''),
         note: String(row[12] || ''),
-        creatorUsername: String(row[13] || '')
+        creatorUsername: String(row[13] || ''),
+        isOwner: !!(driver && driver.success &&
+        isDriverTripOwner_(row, 'regular', driver))
       });
     });
 
@@ -8156,6 +8237,11 @@ function getTripScheduleManagementData(token) {
       ? null
       : checkDriverSession(token);
 
+          const currentDriverUsername =
+      driver && driver.success
+        ? String(driver.username || '').trim().toLowerCase()
+        : '';
+
     if (!hasTripPermission && !(driver && driver.success)) {
       throw new Error('ไม่มีสิทธิ์ดูข้อมูลรอบรถ');
     }
@@ -8247,6 +8333,11 @@ function getTripScheduleManagementData(token) {
         driverName: String(row[10] || ''),
         status: String(row[11] || ''),
         note: String(row[12] || ''),
+        ownerUsername: String(row[13] || '').trim(),
+        isOwner:
+          !!currentDriverUsername &&
+          String(row[13] || '').trim().toLowerCase() ===
+            currentDriverUsername,
         creatorUsername: String(row[13] || '')
       });
     });
@@ -8274,7 +8365,14 @@ function getTripScheduleManagementData(token) {
         driverName: String(row[9] || ''),
         status: String(row[10] || ''),
         note: String(row[11] || ''),
-        creatorUsername: String(row[12] || '')
+        ownerUsername: String(row[12] || '').trim(),
+        isOwner:
+          !!currentDriverUsername &&
+          String(row[12] || '').trim().toLowerCase() ===
+            currentDriverUsername,
+        creatorUsername: String(row[12] || ''),
+        isOwner: !!(driver && driver.success &&
+        isDriverTripOwner_(row, 'special', driver))
       });
     });
 
@@ -8801,34 +8899,134 @@ function installBookingArchiveCleanupTrigger() {
 // ป้องกันการลบที่กระทบประวัติการจองและมอบหมายรถ
 // ==========================================
 
-function deleteTripSchedule(token, type, tripId) {
+// ==========================================
+// EMERGENCY TRIP CANCELLATION
+// ยกเลิกรอบฉุกเฉินเฉพาะวันที่
+// ==========================================
+
+// สร้างหรือเรียกใช้ชีตประวัติการยกเลิกรอบฉุกเฉิน
+function getEmergencyTripCancellationSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheetName = 'ประวัติการยกเลิกรอบฉุกเฉิน';
+
+  let sheet = ss.getSheetByName(sheetName);
+
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+  }
+
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, 12).setValues([[
+      'วันที่บันทึก',
+      'วันที่เดินทาง',
+      'ประเภทรอบ',
+      'รหัสรอบ',
+      'ชื่อรอบ',
+      'ผู้สร้างรอบ',
+      'ประเภทผู้ยกเลิก',
+      'บัญชีผู้ยกเลิก',
+      'เหตุผล',
+      'จำนวนการจองที่ยกเลิก',
+      'จำนวนรายการมอบหมายที่ยกเลิก',
+      'สถานะ'
+    ]]);
+
+    sheet.setFrozenRows(1);
+
+    sheet.getRange(1, 1, 1, 12)
+      .setFontWeight('bold')
+      .setBackground('#FCE4D6')
+      .setWrap(true);
+  }
+
+  return sheet;
+}
+
+
+// แปลงวันที่ให้เป็น yyyy-MM-dd
+function formatEmergencyTripDate_(value) {
+  if (value instanceof Date) {
+    return Utilities.formatDate(
+      value,
+      'Asia/Vientiane',
+      'yyyy-MM-dd'
+    );
+  }
+
+  return String(value || '').trim();
+}
+
+
+// ตรวจสอบว่ารอบถูกยกเลิกฉุกเฉินในวันที่ระบุหรือไม่
+function isEmergencyTripCancelled_(type, tripId, travelDate) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  const sheet = ss.getSheetByName(
+    'ประวัติการยกเลิกรอบฉุกเฉิน'
+  );
+
+  if (!sheet || sheet.getLastRow() < 2) {
+    return false;
+  }
+
+  const rows = sheet.getRange(
+    2, 1, sheet.getLastRow() - 1, 12
+  ).getValues();
+
+  return rows.some(function(row) {
+    return (
+      formatEmergencyTripDate_(row[1]) === travelDate &&
+      String(row[2] || '').trim() === type &&
+      String(row[3] || '').trim() === tripId &&
+      String(row[11] || '').trim() === 'ยกเลิกแล้ว'
+    );
+  });
+}
+
+
+// ฟังก์ชันยกเลิกรอบฉุกเฉิน
+function emergencyCancelTrip(
+  token,
+  type,
+  tripId,
+  travelDate,
+  reason
+) {
   const lock = LockService.getScriptLock();
 
   try {
     lock.waitLock(30000);
 
-    // 1. ตรวจสอบสิทธิ์ Super Admin / Sub Admin / คนขับ
+    // 1. ตรวจสอบผู้ใช้งาน
     const adminIdentity = checkAdminIdentity_(token);
-    const isAdmin = !!(adminIdentity && adminIdentity.success);
+
+    const isAdmin = !!(
+      adminIdentity &&
+      adminIdentity.success
+    );
 
     const driver = isAdmin
       ? null
       : checkDriverSession(token);
 
-    const isDriver = !!(driver && driver.success);
+    const isDriver = !!(
+      driver &&
+      driver.success
+    );
 
     if (isAdmin) {
-      requireAdminPermission_(
-        token,
-        'trip.delete'
-      );
+      requireAdminPermission_(token, 'trip.delete');
     } else if (!isDriver) {
-      throw new Error('กรุณาเข้าสู่ระบบก่อนลบรอบรถ');
+      throw new Error(
+        'กรุณาเข้าสู่ระบบก่อนยกเลิกรอบรถ'
+      );
     }
 
-    // 2. ตรวจสอบข้อมูลที่ส่งมา
+    // 2. ตรวจสอบข้อมูลที่ได้รับ
     type = String(type || '').trim();
     tripId = String(tripId || '').trim();
+    travelDate = String(travelDate || '').trim();
+    reason = String(reason || '').trim();
 
     if (!['regular', 'special'].includes(type)) {
       throw new Error('ประเภทของรอบรถไม่ถูกต้อง');
@@ -8838,12 +9036,49 @@ function deleteTripSchedule(token, type, tripId) {
       throw new Error('ไม่พบรหัสรอบรถ');
     }
 
-    // คนขับลบรอบประจำไม่ได้
-    if (isDriver && type !== 'special') {
-      throw new Error('คนขับสามารถลบได้เฉพาะรอบพิเศษเท่านั้น');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(travelDate)) {
+      throw new Error('กรุณาระบุวันที่เดินทางให้ถูกต้อง');
     }
 
-    // 3. เลือกชีตตามประเภทรอบ
+    const dateParts = travelDate.split('-').map(Number);
+
+    const travelDateObject = new Date(
+      dateParts[0],
+      dateParts[1] - 1,
+      dateParts[2]
+    );
+
+    if (
+      travelDateObject.getFullYear() !== dateParts[0] ||
+      travelDateObject.getMonth() !== dateParts[1] - 1 ||
+      travelDateObject.getDate() !== dateParts[2]
+    ) {
+      throw new Error('วันที่เดินทางไม่ถูกต้อง');
+    }
+
+    const today = Utilities.formatDate(
+      new Date(),
+      'Asia/Vientiane',
+      'yyyy-MM-dd'
+    );
+
+    if (travelDate < today) {
+      throw new Error(
+        'ไม่สามารถยกเลิกรอบของวันที่ผ่านมาแล้วได้'
+      );
+    }
+
+    if (!reason || reason.length < 5) {
+      throw new Error(
+        'กรุณาระบุเหตุผลการยกเลิกอย่างน้อย 5 ตัวอักษร'
+      );
+    }
+
+    if (reason.length > 500) {
+      throw new Error('เหตุผลการยกเลิกยาวเกิน 500 ตัวอักษร');
+    }
+
+    // 3. เปิดชีตที่เกี่ยวข้อง
     const ss = SpreadsheetApp.getActiveSpreadsheet();
 
     const tripSheet = ss.getSheetByName(
@@ -8851,99 +9086,263 @@ function deleteTripSchedule(token, type, tripId) {
     );
 
     const bookingSheet = ss.getSheetByName('ข้อมูลการจอง');
-    const archiveSheet = ss.getSheetByName('ประวัติการจอง');
     const assignmentSheet = ss.getSheetByName('มอบหมายรถ');
+    const alertSheet = ss.getSheetByName('การแจ้งเตือน');
 
     if (
       !tripSheet ||
       !bookingSheet ||
-      !archiveSheet ||
-      !assignmentSheet
+      !assignmentSheet ||
+      !alertSheet
     ) {
       throw new Error(
-        'ไม่พบชีตข้อมูลที่จำเป็น ระบบจึงไม่อนุญาตให้ลบรอบ'
+        'ไม่พบชีตข้อมูลที่จำเป็นสำหรับยกเลิกรอบฉุกเฉิน'
       );
     }
 
-    // 4. ค้นหารอบรถที่ต้องการลบ
+    const historySheet =
+      getEmergencyTripCancellationSheet_();
+
+    // 4. ค้นหารอบที่ต้องการยกเลิก
     const tripRows = tripSheet.getDataRange().getValues();
 
-    let targetRow = 0;
+    let targetTripRow = null;
 
     for (let i = 1; i < tripRows.length; i++) {
-      if (String(tripRows[i][0] || '').trim() === tripId) {
-        targetRow = i + 1;
+      if (
+        String(tripRows[i][0] || '').trim() === tripId
+      ) {
+        if (type === 'special') {
+          const savedDate = formatEmergencyTripDate_(
+            tripRows[i][1]
+          );
+
+          if (savedDate !== travelDate) {
+            continue;
+          }
+        }
+
+        targetTripRow = tripRows[i];
         break;
       }
     }
 
-    if (!targetRow) {
-      throw new Error('ไม่พบรอบรถที่ต้องการลบ');
+    if (!targetTripRow) {
+      throw new Error(
+        'ไม่พบรอบรถที่ตรงกับรหัสและวันที่เลือก'
+      );
     }
 
-    
-    // ตรวจสอบเจ้าของรอบ รองรับข้อมูลเก่าที่ไม่มี username
+    // 5. ตรวจสอบวันที่ของรอบประจำ
+    if (type === 'regular') {
+      const weekday = travelDateObject.getDay();
+
+      if (weekday !== Number(targetTripRow[1])) {
+        throw new Error(
+          'วันที่เลือกไม่ตรงกับวันประจำของรอบนี้'
+        );
+      }
+    }
+
+    // 6. ตรวจสอบเจ้าของรอบ
+    // รอบประจำ: คอลัมน์ N (index 13)
+    // รอบพิเศษ: คอลัมน์ M (index 12)
+    const ownerColumnIndex =
+      type === 'regular' ? 13 : 12;
+
+    const ownerUsername = String(
+      targetTripRow[ownerColumnIndex] || ''
+    ).trim();
+
     if (isDriver) {
-      const targetTripRow = tripRows[targetRow - 1];
-
-      if (!isDriverTripOwner_(targetTripRow, type, driver)) {
+      if (!ownerUsername) {
         throw new Error(
-          'คุณไม่มีสิทธิ์ลบรอบนี้ เนื่องจากไม่พบข้อมูลยืนยันว่าเป็นรอบของคุณ'
+          'ไม่สามารถยกเลิกรอบนี้ได้ เนื่องจากไม่มีข้อมูลผู้สร้างรอบ'
+        );
+      }
+
+      if (
+        ownerUsername.toLowerCase() !==
+        String(driver.username || '').trim().toLowerCase()
+      ) {
+        throw new Error(
+          'คุณไม่มีสิทธิ์ยกเลิกรอบนี้ เนื่องจากไม่ได้เป็นผู้สร้างรอบ'
         );
       }
     }
 
+    // 7. ตรวจสอบว่ารอบนี้ถูกยกเลิกไปแล้วหรือยัง
+    if (
+      isEmergencyTripCancelled_(
+        type,
+        tripId,
+        travelDate
+      )
+    ) {
+      throw new Error(
+        'รอบรถนี้ถูกยกเลิกฉุกเฉินในวันที่เลือกไปแล้ว'
+      );
+    }
 
-    // 5. ตรวจสอบรายการจองปัจจุบันทุกสถานะ
-    function hasBookingReference(sheet) {
-      const rows = sheet.getDataRange().getValues();
+    const tripName = String(
+      type === 'regular'
+        ? targetTripRow[3]
+        : targetTripRow[2]
+    ).trim();
 
-      for (let i = 1; i < rows.length; i++) {
-        // คอลัมน์ G = รหัสรอบ
-        if (String(rows[i][6] || '').trim() === tripId) {
-          return true;
+    // 8. ยกเลิกเฉพาะรายการจองของวันที่และรอบนี้
+    const bookingLastRow = bookingSheet.getLastRow();
+
+    let cancelledBookingCount = 0;
+
+    if (bookingLastRow >= 2) {
+      const bookingRows = bookingSheet.getRange(
+        2, 1, bookingLastRow - 1, 14
+      ).getValues();
+
+      bookingRows.forEach(function(row, index) {
+        const savedDate = formatEmergencyTripDate_(
+          row[5]
+        );
+
+        const savedTripId = String(
+          row[6] || ''
+        ).trim();
+
+        const bookingStatus = String(
+          row[11] || ''
+        ).trim();
+
+        if (
+          savedDate === travelDate &&
+          savedTripId === tripId &&
+          bookingStatus !== 'ยกเลิก'
+        ) {
+          const sheetRow = index + 2;
+
+          bookingSheet.getRange(
+            sheetRow, 12
+          ).setValue('ยกเลิก');
+
+          const oldNote = String(
+            row[12] || ''
+          ).trim();
+
+          const emergencyNote =
+            '[ยกเลิกฉุกเฉิน] ' + reason;
+
+          bookingSheet.getRange(
+            sheetRow, 13
+          ).setValue(
+            oldNote
+              ? oldNote + ' | ' + emergencyNote
+              : emergencyNote
+          );
+
+          cancelledBookingCount++;
         }
-      }
-
-      return false;
+      });
     }
 
-    if (hasBookingReference(bookingSheet)) {
-      throw new Error(
-        'ไม่สามารถลบรอบนี้ได้ เนื่องจากยังมีรายการจองอ้างอิงอยู่ ' +
-        'รวมถึงรายการที่ยกเลิกแล้ว'
-      );
-    }
+    // 9. ปิดสถานะการมอบหมายรถเฉพาะวันนั้น
+    const assignmentLastRow =
+      assignmentSheet.getLastRow();
 
-    // 6. ตรวจสอบประวัติการจอง
-    if (hasBookingReference(archiveSheet)) {
-      throw new Error(
-        'ไม่สามารถลบรอบนี้ได้ เนื่องจากมีประวัติการจองอ้างอิงอยู่'
-      );
-    }
+    let cancelledAssignmentCount = 0;
 
-    // 7. ตรวจสอบประวัติการมอบหมายรถทุกสถานะ
-    const assignmentRows = assignmentSheet.getDataRange().getValues();
+    if (assignmentLastRow >= 2) {
+      const assignmentRows = assignmentSheet.getRange(
+        2, 1, assignmentLastRow - 1, 10
+      ).getValues();
 
-    for (let i = 1; i < assignmentRows.length; i++) {
-      // คอลัมน์ C = รหัสรอบ
-      if (String(assignmentRows[i][2] || '').trim() === tripId) {
-        throw new Error(
-          'ไม่สามารถลบรอบนี้ได้ เนื่องจากมีประวัติการมอบหมายรถอยู่ ' +
-          'กรุณาจัดการรายการมอบหมายรถก่อน'
+      assignmentRows.forEach(function(row, index) {
+        const savedDate = formatEmergencyTripDate_(
+          row[1]
         );
-      }
+
+        const savedTripId = String(
+          row[2] || ''
+        ).trim();
+
+        const assignmentStatus = String(
+          row[8] || ''
+        ).trim();
+
+        if (
+          savedDate === travelDate &&
+          savedTripId === tripId &&
+          assignmentStatus !== 'ยกเลิก' &&
+          assignmentStatus !== 'ยกเลิกฉุกเฉิน'
+        ) {
+          assignmentSheet.getRange(
+            index + 2, 9
+          ).setValue('ยกเลิกฉุกเฉิน');
+
+          cancelledAssignmentCount++;
+        }
+      });
     }
 
-    // 8. ลบรอบหลังผ่านการตรวจสอบทั้งหมด
-    tripSheet.deleteRow(targetRow);
+    // 10. บันทึกประวัติการยกเลิก
+    const actorType = isAdmin
+      ? 'แอดมิน'
+      : 'คนขับ';
+
+    const actorUsername = isAdmin
+      ? String(
+          adminIdentity.username ||
+          adminIdentity.user?.username ||
+          'ADMIN'
+        ).trim()
+      : String(driver.username || '').trim();
+
+    historySheet.appendRow([
+      new Date(),
+      travelDate,
+      type,
+      tripId,
+      tripName,
+      ownerUsername || 'ไม่พบข้อมูลผู้สร้าง',
+      actorType,
+      actorUsername,
+      reason,
+      cancelledBookingCount,
+      cancelledAssignmentCount,
+      'ยกเลิกแล้ว'
+    ]);
+
+    // 11. แจ้งเตือนให้ผู้ดูแลติดต่อลูกค้าที่ได้รับผลกระทบ
+    const alertId =
+      'EC-' +
+      Utilities.getUuid().replace(/-/g, '').substring(0, 12).toUpperCase();
+
+    alertSheet.appendRow([
+      alertId,
+      travelDate,
+      tripId,
+      tripName,
+      'ยกเลิกรอบฉุกเฉิน',
+      'ผู้ยกเลิก: ' + actorUsername +
+        ' | เหตุผล: ' + reason +
+        ' | กรุณาติดต่อผู้โดยสารที่ได้รับผลกระทบ',
+      cancelledBookingCount,
+      '',
+      'รอดำเนินการ'
+    ]);
 
     SpreadsheetApp.flush();
 
     return {
       success: true,
       tripId: tripId,
-      message: 'ลบรอบรถเรียบร้อยแล้ว'
+      travelDate: travelDate,
+      cancelledBookingCount: cancelledBookingCount,
+      cancelledAssignmentCount: cancelledAssignmentCount,
+      message:
+        'ยกเลิกรอบฉุกเฉินเรียบร้อยแล้ว' +
+        ' ยกเลิกการจอง ' + cancelledBookingCount +
+        ' รายการ และยกเลิกการมอบหมายรถ ' +
+        cancelledAssignmentCount + ' รายการ'
     };
 
   } catch (error) {
@@ -8957,6 +9356,281 @@ function deleteTripSchedule(token, type, tripId) {
       lock.releaseLock();
     }
   }
+}
+
+
+// ปิดการลบถาวรแบบเดิม เพื่อป้องกันการลบข้อมูลย้อนหลัง
+
+// ==========================================
+// EMERGENCY TRIP CANCELLATION
+// ยกเลิกรอบรถเฉพาะวันที่ โดยเก็บข้อมูลเดิมไว้
+// ==========================================
+
+function emergencyCancelTrip(token, type, tripId, travelDate) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(30000);
+
+    type = String(type || '').trim();
+    tripId = String(tripId || '').trim();
+    travelDate = String(travelDate || '').trim();
+
+    if (!['regular', 'special'].includes(type)) {
+      throw new Error('ประเภทของรอบรถไม่ถูกต้อง');
+    }
+
+    if (!tripId) {
+      throw new Error('ไม่พบรหัสรอบรถ');
+    }
+
+    // ตรวจสอบรูปแบบและความถูกต้องของวันที่
+    const dateMatch = travelDate.match(
+      /^(\d{4})-(\d{2})-(\d{2})$/
+    );
+
+    if (!dateMatch) {
+      throw new Error('วันที่เดินทางไม่ถูกต้อง');
+    }
+
+    const year = Number(dateMatch[1]);
+    const month = Number(dateMatch[2]);
+    const day = Number(dateMatch[3]);
+
+    const dateObject = new Date(year, month - 1, day);
+
+    if (
+      dateObject.getFullYear() !== year ||
+      dateObject.getMonth() !== month - 1 ||
+      dateObject.getDate() !== day
+    ) {
+      throw new Error('วันที่เดินทางไม่ถูกต้อง');
+    }
+
+    // ตรวจสอบผู้ดำเนินการ
+    const admin = checkAdminIdentity_(token);
+    const isAdmin = !!(admin && admin.success);
+
+    let driver = null;
+
+    if (isAdmin) {
+      requireAdminPermission_(token, 'trip.delete');
+    } else {
+      driver = checkDriverSession(token);
+
+      if (!driver || !driver.success) {
+        throw new Error('กรุณาเข้าสู่ระบบใหม่');
+      }
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    const tripSheet = ss.getSheetByName(
+      type === 'regular' ? 'รอบเดินรถ' : 'รอบพิเศษ'
+    );
+
+    const bookingSheet = ss.getSheetByName('ข้อมูลการจอง');
+    const assignmentSheet = ss.getSheetByName('มอบหมายรถ');
+
+    if (!tripSheet || !bookingSheet || !assignmentSheet) {
+      throw new Error('ไม่พบชีตข้อมูลที่จำเป็น');
+    }
+
+    // ค้นหารอบรถ
+    const tripRows = tripSheet.getDataRange().getValues();
+
+    let tripRow = null;
+
+    for (let i = 1; i < tripRows.length; i++) {
+      if (String(tripRows[i][0] || '').trim() === tripId) {
+        tripRow = tripRows[i];
+        break;
+      }
+    }
+
+    if (!tripRow) {
+      throw new Error('ไม่พบรอบรถที่ต้องการยกเลิก');
+    }
+
+    // ตรวจสอบวันเดินทางให้ตรงกับรอบ
+    if (type === 'regular') {
+      if (Number(tripRow[1]) !== dateObject.getDay()) {
+        throw new Error('วันที่เลือกไม่ตรงกับวันประจำของรอบรถ');
+      }
+    } else {
+      const savedDate = tripRow[1] instanceof Date
+        ? Utilities.formatDate(
+            tripRow[1],
+            'Asia/Vientiane',
+            'yyyy-MM-dd'
+          )
+        : String(tripRow[1] || '').trim();
+
+      if (savedDate !== travelDate) {
+        throw new Error('วันที่เลือกไม่ตรงกับวันที่ของรอบพิเศษ');
+      }
+    }
+
+    // คนขับยกเลิกได้เฉพาะรอบที่ตนเองเป็นผู้สร้าง
+    if (!isAdmin) {
+      if (!isDriverTripOwner_(tripRow, type, driver)) {
+        throw new Error(
+          'คุณไม่มีสิทธิ์ยกเลิกรอบนี้ เนื่องจากไม่ได้เป็นผู้สร้างรอบ'
+        );
+      }
+    }
+
+    // สร้างหรือโหลดชีตประวัติการยกเลิก
+    const historySheetName = 'ประวัติการยกเลิกรอบฉุกเฉิน';
+
+    let historySheet = ss.getSheetByName(historySheetName);
+
+    if (!historySheet) {
+      historySheet = ss.insertSheet(historySheetName);
+
+      historySheet.appendRow([
+        'วันที่บันทึก',
+        'วันที่เดินทาง',
+        'ประเภทรอบ',
+        'รหัสรอบ',
+        'ชื่อรอบ',
+        'ประเภทผู้ยกเลิก',
+        'บัญชีผู้ยกเลิก',
+        'จำนวนการจองที่ยกเลิก',
+        'จำนวนรายการมอบหมายที่ยกเลิก',
+        'สถานะ'
+      ]);
+
+      historySheet.setFrozenRows(1);
+    }
+
+    // ป้องกันการยกเลิกรอบเดิมซ้ำในวันเดียวกัน
+    const historyRows = historySheet.getDataRange().getValues();
+
+    for (let i = 1; i < historyRows.length; i++) {
+      if (
+        String(historyRows[i][1] || '').trim() === travelDate &&
+        String(historyRows[i][2] || '').trim() === type &&
+        String(historyRows[i][3] || '').trim() === tripId &&
+        String(historyRows[i][9] || '').trim() === 'ยกเลิกแล้ว'
+      ) {
+        throw new Error('รอบนี้ถูกยกเลิกไปแล้วในวันที่เลือก');
+      }
+    }
+
+    // ยกเลิกเฉพาะรายการจองที่ยังจองสำเร็จ
+    const bookingRows = bookingSheet.getDataRange().getValues();
+    let cancelledBookings = 0;
+
+    for (let i = 1; i < bookingRows.length; i++) {
+      const row = bookingRows[i];
+
+      const savedDate = row[5] instanceof Date
+        ? Utilities.formatDate(
+            row[5],
+            'Asia/Vientiane',
+            'yyyy-MM-dd'
+          )
+        : String(row[5] || '').trim();
+
+      const savedTripId = String(row[6] || '').trim();
+      const savedStatus = String(row[11] || '').trim();
+
+      if (
+        savedDate === travelDate &&
+        savedTripId === tripId &&
+        savedStatus === 'จองสำเร็จ'
+      ) {
+        bookingSheet.getRange(i + 1, 12).setValue('ยกเลิก');
+        cancelledBookings++;
+      }
+    }
+
+    // ยกเลิกรายการมอบหมายรถเฉพาะวันที่และรอบนี้
+    const assignmentRows = assignmentSheet.getDataRange().getValues();
+    let cancelledAssignments = 0;
+
+    for (let i = 1; i < assignmentRows.length; i++) {
+      const row = assignmentRows[i];
+
+      const savedDate = row[1] instanceof Date
+        ? Utilities.formatDate(
+            row[1],
+            'Asia/Vientiane',
+            'yyyy-MM-dd'
+          )
+        : String(row[1] || '').trim();
+
+      const savedTripId = String(row[2] || '').trim();
+      const savedStatus = String(row[8] || '').trim();
+
+      if (
+        savedDate === travelDate &&
+        savedTripId === tripId &&
+        savedStatus === 'เปิดใช้งาน'
+      ) {
+        assignmentSheet.getRange(i + 1, 9).setValue('ยกเลิก');
+        cancelledAssignments++;
+      }
+    }
+
+    // บันทึกประวัติการยกเลิก
+    const actorType = isAdmin ? 'ผู้ดูแลระบบ' : 'คนขับรถ';
+    const actorUsername = isAdmin
+      ? admin.username
+      : driver.username;
+
+    historySheet.appendRow([
+      new Date(),
+      travelDate,
+      type,
+      tripId,
+      type === 'regular'
+        ? String(tripRow[3] || '')
+        : String(tripRow[2] || ''),
+      actorType,
+      actorUsername,
+      cancelledBookings,
+      cancelledAssignments,
+      'ยกเลิกแล้ว'
+    ]);
+
+    SpreadsheetApp.flush();
+
+    return {
+      success: true,
+      tripId: tripId,
+      travelDate: travelDate,
+      cancelledBookings: cancelledBookings,
+      cancelledAssignments: cancelledAssignments,
+      message:
+        'ยกเลิกรอบรถเรียบร้อยแล้ว' +
+        ' (ยกเลิกการจอง ' + cancelledBookings +
+        ' รายการ, การมอบหมายรถ ' + cancelledAssignments +
+        ' รายการ)'
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// ป้องกันการใช้คำสั่งลบรอบแบบเดิม
+// ระบบใหม่ต้องใช้ emergencyCancelTrip เท่านั้น
+function deleteTripSchedule(token, type, tripId) {
+  return {
+    success: false,
+    message: 'กรุณาใช้คำสั่งยกเลิกรอบรถฉุกเฉินแทน ระบบจะเก็บข้อมูลประวัติไว้'
+  };
 }
 
 
@@ -10117,6 +10791,18 @@ function getWeeklyTripCalendar(weekOffset) {
           continue;
         }
 
+                const tripId = String(row[0] || '').trim();
+
+        if (
+          isEmergencyTripCancelled_(
+            'regular',
+            tripId,
+            day.date
+          )
+        ) {
+          continue;
+        }
+
         collectTripVehicles(
           day.date,
           'regular',
@@ -10135,6 +10821,18 @@ function getWeeklyTripCalendar(weekOffset) {
         if (
           formatCalendarDate(row[1]) !== day.date ||
           String(row[10]).trim() !== 'เปิดใช้งาน'
+        ) {
+          continue;
+        }
+
+                const tripId = String(row[0] || '').trim();
+
+        if (
+          isEmergencyTripCancelled_(
+            'special',
+            tripId,
+            day.date
+          )
         ) {
           continue;
         }
