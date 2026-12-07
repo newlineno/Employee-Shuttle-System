@@ -7686,6 +7686,7 @@ function saveTripSchedule(token, data) {
 
     let targetRow = 0;
     let finalTripId = tripId;
+    let creatorUsername = '';
 
     if (tripId) {
       for (let i = 1; i < rows.length; i++) {
@@ -7698,7 +7699,30 @@ function saveTripSchedule(token, data) {
       if (!targetRow) {
         throw new Error('ไม่พบรอบรถที่ต้องการแก้ไข');
       }
+
+      // ตรวจสอบเจ้าของรอบรถ
+      const oldRow = rows[targetRow - 1];
+      const ownerColumnIndex = type === 'regular' ? 13 : 12;
+
+      creatorUsername = String(
+        oldRow[ownerColumnIndex] || ''
+      ).trim();
+
+      if (
+        isDriver &&
+        creatorUsername.toLowerCase() !==
+        String(driver.username || '').trim().toLowerCase()
+      ) {
+        throw new Error(
+          'คุณไม่มีสิทธิ์แก้ไขรอบรถนี้ เนื่องจากไม่ได้เป็นผู้สร้างรอบ'
+        );
+      }
+
     } else {
+      // บันทึก username ของคนขับที่สร้างรอบใหม่
+      if (isDriver) {
+        creatorUsername = String(driver.username || '').trim();
+      }
       // สร้างรหัสรอบใหม่ที่ไม่ซ้ำกับทั้งสองชีต
       const regularSheet = ss.getSheetByName('รอบเดินรถ');
       const specialSheet = ss.getSheetByName('รอบพิเศษ');
@@ -7808,7 +7832,8 @@ function saveTripSchedule(token, data) {
         vehicleId,
         driverName,
         status,
-        note
+        note,
+        creatorUsername
       ];
 
     } else {
@@ -7846,101 +7871,141 @@ function saveTripSchedule(token, data) {
         vehicleId,
         driverName,
         status,
-        note
+        note,
+        creatorUsername
       ];
     }
 
 
     // ==========================================
-    // 6.5 ป้องกันการเปลี่ยนวันของรอบที่มีข้อมูลแล้ว
+    // 6.5 ป้องกันการแก้ข้อมูลสำคัญของรอบที่มีประวัติแล้ว
     // ==========================================
     if (targetRow) {
-
       const oldRow = rows[targetRow - 1];
+      const changedFields = [];
 
-      let scheduleChanged = false;
-
-      if (type === 'regular') {
-
-        // ตรวจสอบว่ามีการเปลี่ยนวันประจำสัปดาห์หรือไม่
-        scheduleChanged =
-          Number(oldRow[1]) !== Number(rowData[1]);
-
-      } else {
-
-        // แปลงวันที่เดิมให้เป็นรูปแบบ yyyy-MM-dd
-        function normalizeScheduleDate(value) {
-          if (value instanceof Date) {
-            return Utilities.formatDate(
-              value,
-              'Asia/Vientiane',
-              'yyyy-MM-dd'
-            );
-          }
-
-          return String(value || '').trim();
+      function normalizeScheduleDate(value) {
+        if (value instanceof Date) {
+          return Utilities.formatDate(
+            value,
+            'Asia/Vientiane',
+            'yyyy-MM-dd'
+          );
         }
-
-        scheduleChanged =
-          normalizeScheduleDate(oldRow[1]) !==
-          normalizeScheduleDate(rowData[1]);
+        return String(value || '').trim();
       }
 
-      if (scheduleChanged) {
+      function normalizeScheduleTime(value) {
+        if (value instanceof Date) {
+          return Utilities.formatDate(
+            value,
+            'Asia/Vientiane',
+            'HH:mm'
+          );
+        }
+        return String(value || '').trim();
+      }
 
-        const bookingSheet =
-          ss.getSheetByName('ข้อมูลการจอง');
+      if (type === 'regular') {
+        if (Number(oldRow[1]) !== Number(rowData[1])) {
+          changedFields.push('วันประจำสัปดาห์');
+        }
 
-        const assignmentSheet =
-          ss.getSheetByName('มอบหมายรถ');
+        if (String(oldRow[3] || '').trim() !== String(rowData[3] || '').trim()) {
+          changedFields.push('ชื่อรอบรถ');
+        }
 
-        if (!bookingSheet || !assignmentSheet) {
+        if (String(oldRow[4] || '').trim() !== String(rowData[4] || '').trim()) {
+          changedFields.push('ทิศทาง');
+        }
+
+        if (String(oldRow[5] || '').trim() !== String(rowData[5] || '').trim()) {
+          changedFields.push('จุดเริ่มต้น');
+        }
+
+        if (String(oldRow[6] || '').trim() !== String(rowData[6] || '').trim()) {
+          changedFields.push('จุดหมาย');
+        }
+
+        if (normalizeScheduleTime(oldRow[7]) !== normalizeScheduleTime(rowData[7])) {
+          changedFields.push('เวลาออกเดินทาง');
+        }
+
+        if (normalizeScheduleTime(oldRow[8]) !== normalizeScheduleTime(rowData[8])) {
+          changedFields.push('เวลาถึงปลายทาง');
+        }
+
+      } else {
+        if (
+          normalizeScheduleDate(oldRow[1]) !==
+          normalizeScheduleDate(rowData[1])
+        ) {
+          changedFields.push('วันที่เดินทาง');
+        }
+
+        if (String(oldRow[2] || '').trim() !== String(rowData[2] || '').trim()) {
+          changedFields.push('ชื่อรอบรถ');
+        }
+
+        if (String(oldRow[3] || '').trim() !== String(rowData[3] || '').trim()) {
+          changedFields.push('ทิศทาง');
+        }
+
+        if (String(oldRow[4] || '').trim() !== String(rowData[4] || '').trim()) {
+          changedFields.push('จุดเริ่มต้น');
+        }
+
+        if (String(oldRow[5] || '').trim() !== String(rowData[5] || '').trim()) {
+          changedFields.push('จุดหมาย');
+        }
+
+        if (normalizeScheduleTime(oldRow[6]) !== normalizeScheduleTime(rowData[6])) {
+          changedFields.push('เวลาออกเดินทาง');
+        }
+
+        if (normalizeScheduleTime(oldRow[7]) !== normalizeScheduleTime(rowData[7])) {
+          changedFields.push('เวลาถึงปลายทาง');
+        }
+      }
+
+      if (changedFields.length > 0) {
+        const bookingSheet = ss.getSheetByName('ข้อมูลการจอง');
+        const archiveSheet = ss.getSheetByName('ประวัติการจอง');
+        const assignmentSheet = ss.getSheetByName('มอบหมายรถ');
+
+        if (!bookingSheet || !archiveSheet || !assignmentSheet) {
           throw new Error(
-            'ไม่พบชีตข้อมูลการจองหรือมอบหมายรถ จึงไม่สามารถตรวจสอบข้อมูลเดิมได้'
+            'ไม่พบชีตข้อมูลการจอง ประวัติการจอง หรือมอบหมายรถ ' +
+            'จึงไม่สามารถยืนยันความปลอดภัยก่อนแก้ไขรอบได้'
           );
         }
 
-        const tripIdToCheck = finalTripId;
+        function hasTripReference(referenceSheet, columnNumber) {
+          const lastRow = referenceSheet.getLastRow();
 
-        // ตรวจสอบประวัติการจอง โดยดูรหัสรอบในคอลัมน์ G
-        let hasBooking = false;
+          if (lastRow < 2) return false;
 
-        if (bookingSheet.getLastRow() >= 2) {
-          const bookingTripIds = bookingSheet
-            .getRange(
-              2,
-              7,
-              bookingSheet.getLastRow() - 1,
-              1
-            )
-            .getValues();
-
-          hasBooking = bookingTripIds.some(row =>
-            String(row[0]).trim() === tripIdToCheck
-          );
+          return referenceSheet
+            .getRange(2, columnNumber, lastRow - 1, 1)
+            .getValues()
+            .some(row => String(row[0] || '').trim() === finalTripId);
         }
 
-        // ตรวจสอบประวัติการมอบหมายรถ โดยดูรหัสรอบในคอลัมน์ C
-        let hasAssignment = false;
+        // คอลัมน์ G = รหัสรอบ ในข้อมูลการจองและประวัติการจอง
+        const hasBooking =
+          hasTripReference(bookingSheet, 7) ||
+          hasTripReference(archiveSheet, 7);
 
-        if (assignmentSheet.getLastRow() >= 2) {
-          const assignmentTripIds = assignmentSheet
-            .getRange(
-              2,
-              3,
-              assignmentSheet.getLastRow() - 1,
-              1
-            )
-            .getValues();
-
-          hasAssignment = assignmentTripIds.some(row =>
-            String(row[0]).trim() === tripIdToCheck
-          );
-        }
+        // คอลัมน์ C = รหัสรอบ ในชีตมอบหมายรถ
+        const hasAssignment =
+          hasTripReference(assignmentSheet, 3);
 
         if (hasBooking || hasAssignment) {
           throw new Error(
-            'ไม่สามารถเปลี่ยนวันเดินทางของรอบนี้ได้ เนื่องจากมีประวัติการจองหรือการมอบหมายรถอยู่แล้ว กรุณาสร้างรอบใหม่แทน'
+            'ไม่สามารถแก้ไขข้อมูลสำคัญของรอบนี้ได้ (' +
+            changedFields.join(', ') +
+            ') เนื่องจากมีประวัติการจองหรือการมอบหมายรถอยู่แล้ว ' +
+            'กรุณาสร้างรอบใหม่แทน หากต้องการเปลี่ยนเส้นทางหรือเวลา'
           );
         }
       }
