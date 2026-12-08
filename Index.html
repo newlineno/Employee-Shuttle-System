@@ -4220,8 +4220,9 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
       }
 
 
-      const data = {
+     const data = {
         bookingType: document.getElementById('bookingType').value,
+        team: selectedBookingTeam,
         fullName: document.getElementById('fullName').value.trim(),
         phone: document.getElementById('phone').value.trim(),
         passengerCount: Number(
@@ -4275,6 +4276,11 @@ vehicleSelect.onchange = updateSelectedVehicleInfo;
             // ล้างเฉพาะข้อมูลผู้จอง แต่คงวันและรอบรถไว้
           document.getElementById('bookingType').value = '';
           updateBookingTypeCards();
+
+          selectedBookingTeam = '';
+          renderBookingTeamTabs();
+          updateBookingTeamVisibility();
+
           document.getElementById('fullName').value = '';
           document.getElementById('phone').value = '';
           document.getElementById('passengerCount').value = '1';
