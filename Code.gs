@@ -2257,7 +2257,7 @@ function saveBookingTeam(token, data) {
       throw new Error('ไม่พบชีตจัดการทีม กรุณาตรวจสอบฐานข้อมูล');
     }
 
-    if (!['add', 'edit', 'status'].includes(action)) {
+    if (!['add', 'edit', 'status', 'delete'].includes(action)) {
       throw new Error('คำสั่งจัดการทีมไม่ถูกต้อง');
     }
 
@@ -2311,6 +2311,16 @@ function saveBookingTeam(token, data) {
     }
 
     const rowNumber = index + 2;
+
+    // ลบทีมออกจากรายการจัดการทีม โดยไม่แก้ไขข้อมูลการจองย้อนหลัง
+    if (action === 'delete') {
+      sheet.deleteRow(rowNumber);
+
+  return {
+    success: true,
+    message: 'ลบทีมเรียบร้อยแล้ว ข้อมูลการจองย้อนหลังยังคงอยู่'
+  };
+}
 
     // เปลี่ยนชื่อทีม
     if (action === 'edit') {
