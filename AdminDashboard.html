@@ -5458,67 +5458,147 @@
       </div>
     </div>
 
+
 <!-- ===================================== -->
-<!-- จัดการทีมผู้จอง -->
+<!-- จัดการทีมผู้จอง - NEW UI -->
 <!-- ===================================== -->
 
 <section class="welcome" id="adminBookingTeamManagementSection">
 
-  <h2>👥 จัดการทีมผู้จอง</h2>
-
-  <p>
-    เพิ่มทีม เปลี่ยนชื่อทีม และเปิดหรือปิดการใช้งานทีม
-    ทีมที่ปิดใช้งานจะไม่แสดงในหน้าจองรถ
-  </p>
-
   <div style="
     display:flex;
-    gap:10px;
+    justify-content:space-between;
+    align-items:center;
     flex-wrap:wrap;
-    align-items:end;
-    margin:18px 0;
+    gap:10px;
+    margin-bottom:8px;
   ">
-    <div style="flex:1;min-width:200px;">
-      <label for="newBookingTeamName">ชื่อทีมใหม่</label>
-      <input
-        type="text"
-        id="newBookingTeamName"
-        maxlength="80"
-        placeholder="ตัวอย่าง ทีมฝ่ายผลิต"
-        style="width:100%;padding:12px;border:1px solid #DCE5EF;border-radius:10px;"
-      >
-    </div>
+    <h2 style="margin:0;">👥 จัดการทีมผู้จอง</h2>
 
     <button
       type="button"
-      id="addBookingTeamButton"
-      data-admin-permission="booking.manage"
-      onclick="addAdminBookingTeam()"
-      style="min-height:44px;padding:10px 18px;"
+      onclick="loadAdminBookingTeams()"
+      style="
+        border:1px solid #DCE5EF;
+        background:#FFFFFF;
+        color:#245D91;
+        border-radius:10px;
+        padding:9px 14px;
+        font-weight:700;
+      "
     >
-      ＋ เพิ่มทีม
+      ↻ โหลดข้อมูลใหม่
     </button>
   </div>
 
+  <p style="color:#718096;margin:8px 0 20px;">
+    เพิ่ม แก้ไขชื่อ ลบ และจัดการสถานะทีมที่พนักงานเลือกตอนจองรถ
+  </p>
+
+  <!-- กล่องเพิ่มทีม -->
+  <div style="
+    background:#F4F8FC;
+    border:1px solid #DFE9F3;
+    border-radius:16px;
+    padding:18px;
+    margin-bottom:20px;
+  ">
+
+    <div style="
+      font-size:16px;
+      font-weight:800;
+      color:#142B4A;
+      margin-bottom:12px;
+    ">
+      ＋ เพิ่มทีมใหม่
+    </div>
+
+    <div style="
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:end;
+    ">
+
+      <div style="flex:1;min-width:200px;">
+        <label
+          for="newBookingTeamName"
+          style="display:block;margin-bottom:6px;font-weight:700;"
+        >
+          ชื่อทีม
+        </label>
+
+        <input
+          type="text"
+          id="newBookingTeamName"
+          maxlength="80"
+          placeholder="ตัวอย่าง ทีมฝ่ายผลิต"
+          style="
+            width:100%;
+            box-sizing:border-box;
+            padding:13px;
+            border:1px solid #D5E0EB;
+            border-radius:10px;
+            background:#FFFFFF;
+            font-size:14px;
+          "
+        >
+      </div>
+
+      <button
+        type="button"
+        id="addBookingTeamButton"
+        data-admin-permission="booking.manage"
+        onclick="addAdminBookingTeam()"
+        style="
+          min-height:44px;
+          padding:10px 20px;
+          border:0;
+          border-radius:10px;
+          background:#245D91;
+          color:#FFFFFF;
+          font-weight:800;
+        "
+      >
+        ＋ เพิ่มทีม
+      </button>
+
+    </div>
+  </div>
+
+  <!-- สรุปจำนวนทีม -->
+  <div
+    id="adminBookingTeamsSummary"
+    style="
+      color:#526579;
+      font-size:13px;
+      margin-bottom:12px;
+    "
+  >
+    กำลังโหลดข้อมูลทีม...
+  </div>
+
+  <!-- ข้อความสถานะ -->
   <div
     id="adminBookingTeamsMessage"
-    style="margin:12px 0;color:#718096;"
+    style="
+      margin:10px 0;
+      font-size:13px;
+      font-weight:600;
+    "
   ></div>
 
+  <!-- รายการทีม -->
   <div
     id="adminBookingTeamsList"
-    style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;"
+    style="
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+      gap:14px;
+    "
   >
     กำลังโหลดรายการทีม...
   </div>
-
-  <button
-    type="button"
-    onclick="loadAdminBookingTeams()"
-    style="margin-top:18px;padding:10px 16px;"
-  >
-    ↻ โหลดรายการทีมใหม่
-  </button>
 
 </section>
 
@@ -6362,11 +6442,19 @@ function clearAnnouncementFromAdmin() {
 
 let adminBookingTeamsCache = [];
 
+// ==========================================
+// ADMIN BOOKING TEAM MANAGEMENT - NEW UI
+// ==========================================
+
+let adminBookingTeamsCache = [];
+
+
 // โหลดรายการทีมทั้งหมด
 function loadAdminBookingTeams() {
 
   const list = document.getElementById('adminBookingTeamsList');
   const message = document.getElementById('adminBookingTeamsMessage');
+  const summary = document.getElementById('adminBookingTeamsSummary');
 
   if (!list) return;
 
@@ -6377,30 +6465,79 @@ function loadAdminBookingTeams() {
 
   list.textContent = 'กำลังโหลดรายการทีม...';
 
+  if (message) message.textContent = '';
+  if (summary) summary.textContent = 'กำลังโหลดข้อมูล...';
+
   google.script.run
+
     .withSuccessHandler(function(result) {
 
       if (!result || !result.success) {
         list.textContent = result
           ? result.message
           : 'ไม่สามารถโหลดรายการทีมได้';
+
+        if (summary) summary.textContent = 'โหลดข้อมูลไม่สำเร็จ';
         return;
       }
 
       adminBookingTeamsCache = result.teams || [];
+
       renderAdminBookingTeams();
 
-      if (message) {
-        message.textContent =
-          'พบทีมทั้งหมด ' + adminBookingTeamsCache.length + ' ทีม';
+      const activeCount = adminBookingTeamsCache.filter(
+        team => team.status === 'เปิดใช้งาน'
+      ).length;
+
+      const inactiveCount =
+        adminBookingTeamsCache.length - activeCount;
+
+      if (summary) {
+        summary.textContent =
+          'ทั้งหมด ' + adminBookingTeamsCache.length + ' ทีม' +
+          '  •  เปิดใช้งาน ' + activeCount + ' ทีม' +
+          '  •  ปิดใช้งาน ' + inactiveCount + ' ทีม';
       }
 
     })
+
     .withFailureHandler(function(error) {
+
       list.textContent =
         'เกิดข้อผิดพลาด: ' + error.message;
+
+      if (summary) summary.textContent = 'โหลดข้อมูลไม่สำเร็จ';
+
     })
+
     .getAdminBookingTeams(token);
+}
+
+
+// สร้างปุ่มสำหรับการ์ดทีม
+function createAdminTeamButton(text, background, color, onClick) {
+
+  const button = document.createElement('button');
+
+  button.type = 'button';
+  button.textContent = text;
+
+  button.style.cssText = `
+    flex:1;
+    min-width:85px;
+    padding:10px 8px;
+    border:1px solid transparent;
+    border-radius:9px;
+    background:${background};
+    color:${color};
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+  `;
+
+  button.addEventListener('click', onClick);
+
+  return button;
 }
 
 
@@ -6414,103 +6551,264 @@ function renderAdminBookingTeams() {
   list.innerHTML = '';
 
   if (adminBookingTeamsCache.length === 0) {
-    list.textContent = 'ยังไม่มีรายการทีม';
+
+    const empty = document.createElement('div');
+
+    empty.textContent = 'ยังไม่มีรายการทีม กรุณาเพิ่มทีมใหม่';
+    empty.style.cssText = `
+      grid-column:1/-1;
+      padding:30px 15px;
+      text-align:center;
+      color:#718096;
+      background:#F8FAFC;
+      border:1px dashed #CBD5E1;
+      border-radius:14px;
+    `;
+
+    list.appendChild(empty);
     return;
   }
 
   adminBookingTeamsCache.forEach(function(team) {
 
+    const active = team.status === 'เปิดใช้งาน';
+
+    // การ์ดทีม
     const card = document.createElement('div');
 
     card.style.cssText = `
-      padding:16px;
-      border:1px solid #E1E8F0;
-      border-radius:12px;
-      background:#FFFFFF;
-      box-shadow:0 3px 12px rgba(20,43,74,.04);
+      padding:17px;
+      border:1px solid ${active ? '#DCE8F2' : '#E5E7EB'};
+      border-radius:15px;
+      background:${active ? '#FFFFFF' : '#F8FAFC'};
+      box-shadow:0 3px 12px rgba(20,43,74,.045);
     `;
 
-    const name = document.createElement('strong');
-    name.textContent = team.teamName;
-    name.style.cssText = `
-      display:block;
-      color:#142B4A;
-      font-size:16px;
-      margin-bottom:8px;
-    `;
+    // ส่วนหัวการ์ด
+    const header = document.createElement('div');
 
-    const status = document.createElement('div');
-    const active = team.status === 'เปิดใช้งาน';
-
-    status.textContent = active ? '● เปิดใช้งาน' : '● ปิดใช้งาน';
-    status.style.cssText = `
-      color:${active ? '#168A65' : '#D45B5B'};
-      font-size:13px;
+    header.style.cssText = `
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:8px;
       margin-bottom:14px;
     `;
 
-    const actions = document.createElement('div');
-    actions.style.cssText = `
+    const nameArea = document.createElement('div');
+    nameArea.style.cssText = 'min-width:0;';
+
+    const name = document.createElement('div');
+
+    name.textContent = team.teamName;
+    name.style.cssText = `
+      color:#142B4A;
+      font-size:16px;
+      font-weight:800;
+      overflow-wrap:anywhere;
+    `;
+
+    const teamId = document.createElement('div');
+
+    teamId.textContent = team.teamId;
+    teamId.style.cssText = `
+      margin-top:5px;
+      color:#94A3B8;
+      font-size:11px;
+    `;
+
+    nameArea.append(name, teamId);
+
+    // ป้ายสถานะ
+    const status = document.createElement('span');
+
+    status.textContent = active ? 'เปิดใช้งาน' : 'ปิดใช้งาน';
+
+    status.style.cssText = `
+      flex-shrink:0;
+      padding:5px 9px;
+      border-radius:20px;
+      background:${active ? '#E8F7EF' : '#F1F3F5'};
+      color:${active ? '#168A55' : '#7B8490'};
+      font-size:11px;
+      font-weight:800;
+    `;
+
+    header.append(nameArea, status);
+
+    // พื้นที่แก้ไขชื่อทีม
+    const editArea = document.createElement('div');
+
+    editArea.style.cssText = `
+      display:none;
+      margin-bottom:12px;
+      padding:12px;
+      background:#F3F7FB;
+      border-radius:10px;
+    `;
+
+    const editInput = document.createElement('input');
+
+    editInput.type = 'text';
+    editInput.value = team.teamName;
+    editInput.maxLength = 80;
+
+    editInput.style.cssText = `
+      width:100%;
+      box-sizing:border-box;
+      padding:11px;
+      border:1px solid #C9D8E7;
+      border-radius:8px;
+      background:#FFFFFF;
+      font-size:14px;
+    `;
+
+    const editActions = document.createElement('div');
+
+    editActions.style.cssText = `
       display:flex;
       gap:8px;
+      margin-top:9px;
+    `;
+
+    const saveEditButton = createAdminTeamButton(
+      'บันทึกชื่อ',
+      '#245D91',
+      '#FFFFFF',
+      function() {
+
+        const newName = editInput.value.trim();
+
+        if (!newName) {
+          alert('กรุณากรอกชื่อทีม');
+          editInput.focus();
+          return;
+        }
+
+        if (newName.length > 80) {
+          alert('ชื่อทีมต้องไม่เกิน 80 ตัวอักษร');
+          return;
+        }
+
+        if (newName === team.teamName) {
+          editArea.style.display = 'none';
+          return;
+        }
+
+        saveAdminBookingTeam({
+          action: 'edit',
+          teamId: team.teamId,
+          teamName: newName
+        });
+      }
+    );
+
+    const cancelEditButton = createAdminTeamButton(
+      'ยกเลิก',
+      '#E8EDF3',
+      '#526579',
+      function() {
+        editInput.value = team.teamName;
+        editArea.style.display = 'none';
+      }
+    );
+
+    editActions.append(saveEditButton, cancelEditButton);
+    editArea.append(editInput, editActions);
+
+    // ปุ่มจัดการ
+    const actions = document.createElement('div');
+
+    actions.style.cssText = `
+      display:flex;
+      gap:7px;
       flex-wrap:wrap;
     `;
 
-    const editButton = document.createElement('button');
-    editButton.type = 'button';
-    editButton.textContent = '✏️ เปลี่ยนชื่อ';
-    editButton.hidden = !hasAdminPermission('booking.manage');
+    // ปุ่มแก้ไขชื่อ
+    const editButton = createAdminTeamButton(
+      '✏️ แก้ไขชื่อ',
+      '#EAF2FA',
+      '#245D91',
+      function() {
 
-    editButton.addEventListener('click', function() {
+        editArea.style.display =
+          editArea.style.display === 'none'
+            ? 'block'
+            : 'none';
 
-      const newName = prompt(
-        'กรอกชื่อทีมใหม่',
-        team.teamName
-      );
-
-      if (newName === null) return;
-
-      const cleanName = newName.trim();
-
-      if (!cleanName) {
-        alert('กรุณากรอกชื่อทีม');
-        return;
+        if (editArea.style.display === 'block') {
+          editInput.value = team.teamName;
+          editInput.focus();
+        }
       }
+    );
 
-      saveAdminBookingTeam({
-        action: 'edit',
-        teamId: team.teamId,
-        teamName: cleanName
-      });
-    });
+    // ปุ่มเปิด / ปิดใช้งาน
+    const statusButton = createAdminTeamButton(
+      active ? 'ปิดใช้งาน' : 'เปิดใช้งาน',
+      active ? '#FFF4E5' : '#E8F7EF',
+      active ? '#A56A13' : '#168A55',
+      function() {
 
-    const statusButton = document.createElement('button');
-    statusButton.type = 'button';
-    statusButton.textContent = active
-      ? 'ปิดใช้งาน'
-      : 'เปิดใช้งาน';
+        const nextStatus = active
+          ? 'ปิดใช้งาน'
+          : 'เปิดใช้งาน';
 
-    statusButton.hidden = !hasAdminPermission('booking.manage');
+        if (!confirm(
+          'ต้องการ' + nextStatus + 'ทีม "' +
+          team.teamName + '" ใช่หรือไม่?'
+        )) return;
 
-    statusButton.addEventListener('click', function() {
+        saveAdminBookingTeam({
+          action: 'status',
+          teamId: team.teamId,
+          status: nextStatus
+        });
+      }
+    );
 
-      const nextStatus = active
-        ? 'ปิดใช้งาน'
-        : 'เปิดใช้งาน';
+    // ปุ่มลบทีม
+    const deleteButton = createAdminTeamButton(
+      '🗑 ลบทีม',
+      '#FDECEC',
+      '#C33D3D',
+      function() {
 
-      if (!confirm(
-        'ต้องการ' + nextStatus + ' ' + team.teamName + ' ใช่หรือไม่?'
-      )) return;
+        const confirmed = confirm(
+          'ยืนยันการลบทีม "' + team.teamName + '" ใช่หรือไม่?\n\n' +
+          'ทีมนี้จะถูกนำออกจากรายการจัดการทีมถาวร\n\n' +
+          'ข้อมูลการจองย้อนหลังที่ใช้ทีมนี้จะยังคงอยู่'
+        );
 
-      saveAdminBookingTeam({
-        action: 'status',
-        teamId: team.teamId,
-        status: nextStatus
-      });
-    });
+        if (!confirmed) return;
 
-    actions.append(editButton, statusButton);
-    card.append(name, status, actions);
+        saveAdminBookingTeam({
+          action: 'delete',
+          teamId: team.teamId
+        });
+      }
+    );
+
+    // ตรวจสอบสิทธิ์
+    const canManage = hasAdminPermission('booking.manage');
+
+    editButton.hidden = !canManage;
+    statusButton.hidden = !canManage;
+    deleteButton.hidden = !canManage;
+
+    actions.append(
+      editButton,
+      statusButton,
+      deleteButton
+    );
+
+    card.append(
+      header,
+      editArea,
+      actions
+    );
+
     list.appendChild(card);
 
   });
@@ -6520,7 +6818,14 @@ function renderAdminBookingTeams() {
 // เพิ่มทีมใหม่
 function addAdminBookingTeam() {
 
+  if (!hasAdminPermission('booking.manage')) {
+    alert('บัญชีของคุณไม่มีสิทธิ์จัดการทีม');
+    return;
+  }
+
   const input = document.getElementById('newBookingTeamName');
+  const button = document.getElementById('addBookingTeamButton');
+
   const teamName = input.value.trim();
 
   if (!teamName) {
@@ -6529,39 +6834,66 @@ function addAdminBookingTeam() {
     return;
   }
 
+  if (teamName.length > 80) {
+    alert('ชื่อทีมต้องไม่เกิน 80 ตัวอักษร');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'กำลังเพิ่มทีม...';
+
   saveAdminBookingTeam({
     action: 'add',
     teamName: teamName
+  }, function() {
+
+    button.disabled = false;
+    button.textContent = '＋ เพิ่มทีม';
+
   });
 }
 
 
-// ส่งคำสั่งเพิ่ม / แก้ไข / เปิด-ปิดทีม
-function saveAdminBookingTeam(data) {
+// บันทึกเพิ่ม / แก้ไข / เปลี่ยนสถานะ / ลบทีม
+function saveAdminBookingTeam(data, afterSave) {
 
   const message = document.getElementById('adminBookingTeamsMessage');
 
+  if (!hasAdminPermission('booking.manage')) {
+    alert('บัญชีของคุณไม่มีสิทธิ์จัดการทีม');
+    if (afterSave) afterSave();
+    return;
+  }
+
   if (message) {
     message.textContent = 'กำลังบันทึกข้อมูล...';
+    message.style.color = '#526579';
   }
 
   google.script.run
+
     .withSuccessHandler(function(result) {
 
       if (!result || !result.success) {
-        alert(result ? result.message : 'บันทึกข้อมูลไม่สำเร็จ');
+
+        const errorMessage = result
+          ? result.message
+          : 'บันทึกข้อมูลไม่สำเร็จ';
 
         if (message) {
-          message.textContent = result
-            ? result.message
-            : 'บันทึกข้อมูลไม่สำเร็จ';
+          message.textContent = errorMessage;
+          message.style.color = '#C33D3D';
         }
 
+        alert(errorMessage);
+
+        if (afterSave) afterSave();
         return;
       }
 
       if (message) {
         message.textContent = result.message;
+        message.style.color = '#168A55';
       }
 
       const input = document.getElementById('newBookingTeamName');
@@ -6570,18 +6902,28 @@ function saveAdminBookingTeam(data) {
         input.value = '';
       }
 
+      if (afterSave) afterSave();
+
       loadAdminBookingTeams();
 
     })
+
     .withFailureHandler(function(error) {
 
-      alert('เกิดข้อผิดพลาด: ' + error.message);
+      const errorMessage =
+        'เกิดข้อผิดพลาด: ' + error.message;
 
       if (message) {
-        message.textContent = error.message;
+        message.textContent = errorMessage;
+        message.style.color = '#C33D3D';
       }
 
+      alert(errorMessage);
+
+      if (afterSave) afterSave();
+
     })
+
     .saveBookingTeam(token, data);
 }
 
