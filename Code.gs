@@ -26,7 +26,13 @@ function setupDatabase() {
       'จำนวนผู้โดยสาร', 'สถานะ', 'หมายเหตุ',
       'รหัสรถที่เลือก'
     ],                
-      
+    'จัดการทีม': [
+      'รหัสทีม',
+      'ชื่อทีม',
+      'สถานะ',
+      'วันที่สร้าง',
+      'แก้ไขล่าสุด'
+    ],
     'ประวัติการจอง': [
       'เวลาจอง', 'รหัสการจอง', 'ประเภทผู้จอง',
       'ชื่อ-นามสกุล', 'เบอร์โทรศัพท์', 'วันที่เดินทาง',
@@ -155,6 +161,62 @@ function setupDatabase() {
       .setWrap(true);
   });
 
+  // ==========================================
+  // MIGRATE BOOKING TEAM COLUMN
+  // เพิ่มคอลัมน์ทีมโดยรักษาข้อมูลเดิม
+  // ==========================================
+
+  const bookingTeamSheet = ss.getSheetByName('ข้อมูลการจอง');
+
+  if (bookingTeamSheet) {
+    const teamHeaderCell = bookingTeamSheet.getRange(1, 15);
+
+    if (!String(teamHeaderCell.getValue() || '').trim()) {
+      teamHeaderCell
+        .setValue('ทีม')
+        .setFontWeight('bold')
+        .setBackground('#D9EAD3')
+        .setWrap(true);
+    }
+  }
+
+  // ==========================================
+  // เตรียมทีมเริ่มต้น เฉพาะเมื่อยังไม่มีข้อมูล
+  // ==========================================
+
+  const teamSheet = ss.getSheetByName('จัดการทีม');
+
+  if (teamSheet && teamSheet.getLastRow() === 1) {
+    const now = new Date();
+
+    const defaultTeams = [
+      [
+        'TEAM-CMA',
+        'ทีม CMA',
+        'เปิดใช้งาน',
+        now,
+        now
+      ],
+      [
+        'TEAM-BELT',
+        'ทีม สายพาน',
+        'เปิดใช้งาน',
+        now,
+        now
+      ],
+      [
+        'TEAM-CMS-FGD',
+        'ทีม CMS FGD',
+        'เปิดใช้งาน',
+        now,
+        now
+      ]
+    ];
+
+    teamSheet.getRange(
+      2, 1, defaultTeams.length, 5
+    ).setValues(defaultTeams);
+  }
 
   // ==========================================
   // เพิ่มหัวคอลัมน์ผู้สร้างรอบ โดยรักษาข้อมูลเดิม
@@ -388,6 +450,35 @@ const pickupArea = String(data.pickupArea || '').trim();
 const dropoffArea = String(data.dropoffArea || '').trim();
 
 const note = String(data.note || '').trim();
+
+// ข้อมูลทีมสำหรับผู้จองประเภทพนักงาน
+let teamName = '';
+
+if (bookingType === 'พนักงาน') {
+  teamName = String(data.team || '').trim();
+
+  if (teamName) {
+    const teamSheet = ss.getSheetByName('จัดการทีม');
+
+    if (!teamSheet || teamSheet.getLastRow() < 2) {
+      throw new Error('ไม่พบรายการทีม กรุณาติดต่อผู้ดูแลระบบ');
+    }
+
+    const teamRows = teamSheet.getRange(
+      2, 1, teamSheet.getLastRow() - 1, 5
+    ).getValues();
+
+    const activeTeam = teamRows.some(row =>
+      String(row[1] || '').trim() === teamName &&
+      String(row[2] || '').trim() === 'เปิดใช้งาน'
+    );
+
+    if (!activeTeam) {
+      throw new Error('ทีมที่เลือกไม่มีอยู่หรือถูกปิดใช้งานแล้ว กรุณาเลือกทีมใหม่');
+    }
+  }
+}
+
 
     if (
       !bookingType ||
@@ -792,23 +883,26 @@ if (driverAccountSheet && driverAccountSheet.getLastRow() >= 2) {
     const nextRow = bookingSheet.getLastRow() + 1;
 
 
-        // 9. บันทึกข้อมูล 14 คอลัมน์
-    bookingSheet.getRange(nextRow, 1, 1, 14).setValues([[
-      new Date(),
-      bookingId,
-      bookingType,
-      fullName,
-      phone,
-      date,
-      tripId,
-      tripName,
-      pickup,
-      dropoff,
-      passengerCount,
-      'จองสำเร็จ',
-      note,
-      vehicleId
-    ]]);
+        
+        // 9. บันทึกข้อมูล 15 คอลัมน์
+        bookingSheet.getRange(nextRow, 1, 1, 15).setValues([[
+          new Date(),
+          bookingId,
+          bookingType,
+          fullName,
+          phone,
+          date,
+          tripId,
+          tripName,
+          pickup,
+          dropoff,
+          passengerCount,
+          'จองสำเร็จ',
+          note,
+          vehicleId,
+          teamName
+        ]]);
+
     // บันทึกคำเตือนเมื่อผู้โดยสารเกินความจุรถ
 let alertError = '';
 
@@ -843,6 +937,7 @@ if (overCapacity) {
       plate: String(selectedVehicle[1]).trim(),
       driverName: driverName,
       driverPhone: driverPhone,
+      team: teamName,
       overCapacity: overCapacity,
       warning: overCapacity
         ? 'คำเตือน: จำนวนผู้โดยสาร ' + totalPassengers +
@@ -921,6 +1016,7 @@ function getTripPassengers(travelDate, tripId, vehicleId) {
       passengers.push({
         bookingType: String(row[2] || ''),
         fullName: String(row[3] || ''),
+        team: String(row[14] || ''),
         pickup: String(row[8] || ''),
         dropoff: String(row[9] || ''),
         passengerCount: count
@@ -2010,6 +2106,239 @@ function requireAdminPermission_(token, permissionKey) {
   }
 
   return result.admin;
+}
+
+
+// ==========================================
+// BOOKING TEAM MANAGEMENT
+// ระบบจัดการทีมผู้จอง
+// ==========================================
+
+// อ่านรายการทีมสำหรับหน้า booking
+// ผู้จองทั่วไปสามารถอ่านเฉพาะทีมที่เปิดใช้งานได้
+function getActiveBookingTeams() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('จัดการทีม');
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      return {
+        success: true,
+        teams: []
+      };
+    }
+
+    const values = sheet.getRange(
+      2, 1, sheet.getLastRow() - 1, 5
+    ).getValues();
+
+    const teams = values
+      .filter(row =>
+        String(row[1] || '').trim() &&
+        String(row[2] || '').trim() === 'เปิดใช้งาน'
+      )
+      .map(row => ({
+        teamId: String(row[0] || ''),
+        teamName: String(row[1] || '')
+      }));
+
+    return {
+      success: true,
+      teams: teams
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      teams: [],
+      message: error.message
+    };
+  }
+}
+
+
+// อ่านรายการทีมทั้งหมดสำหรับหน้า Admin
+function getAdminBookingTeams(token) {
+  try {
+    requireAdminPermission_(token, 'booking.manage');
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('จัดการทีม');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตจัดการทีม กรุณาตรวจสอบฐานข้อมูล');
+    }
+
+    const teams = [];
+
+    if (sheet.getLastRow() >= 2) {
+      const values = sheet.getRange(
+        2, 1, sheet.getLastRow() - 1, 5
+      ).getValues();
+
+      values.forEach(row => {
+        const teamId = String(row[0] || '').trim();
+        const teamName = String(row[1] || '').trim();
+
+        if (!teamId || !teamName) return;
+
+        teams.push({
+          teamId: teamId,
+          teamName: teamName,
+          status: String(row[2] || 'เปิดใช้งาน'),
+          createdAt: row[3],
+          updatedAt: row[4]
+        });
+      });
+    }
+
+    return {
+      success: true,
+      teams: teams
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      teams: [],
+      message: error.message
+    };
+  }
+}
+
+
+// เพิ่มทีม / เปลี่ยนชื่อทีม / เปิด-ปิดใช้งานทีม
+function saveBookingTeam(token, data) {
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    requireAdminPermission_(token, 'booking.manage');
+
+    data = data || {};
+
+    const action = String(data.action || '').trim();
+    const teamId = String(data.teamId || '').trim();
+    const teamName = String(data.teamName || '').trim();
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('จัดการทีม');
+
+    if (!sheet) {
+      throw new Error('ไม่พบชีตจัดการทีม กรุณาตรวจสอบฐานข้อมูล');
+    }
+
+    if (!['add', 'edit', 'status'].includes(action)) {
+      throw new Error('คำสั่งจัดการทีมไม่ถูกต้อง');
+    }
+
+    const lastRow = sheet.getLastRow();
+
+    const values = lastRow >= 2
+      ? sheet.getRange(2, 1, lastRow - 1, 5).getValues()
+      : [];
+
+    // เพิ่มทีมใหม่
+    if (action === 'add') {
+      if (!teamName || teamName.length > 80) {
+        throw new Error('กรุณากรอกชื่อทีมไม่เกิน 80 ตัวอักษร');
+      }
+
+      const duplicate = values.some(row =>
+        String(row[1] || '').trim().toLowerCase() ===
+        teamName.toLowerCase()
+      );
+
+      if (duplicate) {
+        throw new Error('มีชื่อทีมนี้อยู่แล้ว');
+      }
+
+      const now = new Date();
+      const newTeamId = 'TEAM-' +
+        Utilities.getUuid().replace(/-/g, '').substring(0, 12).toUpperCase();
+
+      sheet.appendRow([
+        newTeamId,
+        teamName,
+        'เปิดใช้งาน',
+        now,
+        now
+      ]);
+
+      return {
+        success: true,
+        message: 'เพิ่มทีมเรียบร้อยแล้ว',
+        teamId: newTeamId
+      };
+    }
+
+    // ค้นหาทีมเดิม
+    const index = values.findIndex(row =>
+      String(row[0] || '').trim() === teamId
+    );
+
+    if (index === -1 || !teamId) {
+      throw new Error('ไม่พบทีมที่ต้องการแก้ไข');
+    }
+
+    const rowNumber = index + 2;
+
+    // เปลี่ยนชื่อทีม
+    if (action === 'edit') {
+      if (!teamName || teamName.length > 80) {
+        throw new Error('กรุณากรอกชื่อทีมไม่เกิน 80 ตัวอักษร');
+      }
+
+      const duplicate = values.some((row, i) =>
+        i !== index &&
+        String(row[1] || '').trim().toLowerCase() ===
+        teamName.toLowerCase()
+      );
+
+      if (duplicate) {
+        throw new Error('มีชื่อทีมนี้อยู่แล้ว');
+      }
+
+      sheet.getRange(rowNumber, 2).setValue(teamName);
+      sheet.getRange(rowNumber, 5).setValue(new Date());
+
+      return {
+        success: true,
+        message: 'แก้ไขชื่อทีมเรียบร้อยแล้ว'
+      };
+    }
+
+    // เปิดหรือปิดใช้งานทีม
+    if (action === 'status') {
+      const newStatus = String(data.status || '').trim();
+
+      if (!['เปิดใช้งาน', 'ปิดใช้งาน'].includes(newStatus)) {
+        throw new Error('สถานะทีมไม่ถูกต้อง');
+      }
+
+      sheet.getRange(rowNumber, 3).setValue(newStatus);
+      sheet.getRange(rowNumber, 5).setValue(new Date());
+
+      return {
+        success: true,
+        message: newStatus === 'เปิดใช้งาน'
+          ? 'เปิดใช้งานทีมเรียบร้อยแล้ว'
+          : 'ปิดใช้งานทีมเรียบร้อยแล้ว'
+      };
+    }
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
 }
 
 
@@ -4736,13 +5065,13 @@ function getDriverDashboardData(token) {
     const assignmentRows = assignmentSheet.getDataRange().getValues();
     const vehicleRows = vehicleSheet.getDataRange().getValues();
 
-    // สำคัญ: อ่านครบ 14 คอลัมน์ เพื่อให้ได้รหัสรถที่ผู้จองเลือก (คอลัมน์ N)
+    // อ่านครบ 15 คอลัมน์ เพื่อให้ได้รหัสรถและชื่อทีมของผู้จอง
     const bookings = bookingSheet.getLastRow() >= 2
       ? bookingSheet.getRange(
           2,
           1,
           bookingSheet.getLastRow() - 1,
-          14
+          15
         ).getValues()
       : [];
 
@@ -4919,6 +5248,7 @@ function getDriverDashboardData(token) {
         bookingId: String(row[1] || ''),
         bookingType: String(row[2] || ''),
         fullName: String(row[3] || ''),
+        team: String(row[14] || ''),
         phone: String(row[4] || ''),
         pickup: String(row[8] || ''),
         dropoff: String(row[9] || ''),
@@ -5562,9 +5892,10 @@ function archiveBookingRows_(rows) {
   }
 
   if (archiveSheet.getLastColumn() < 14) {
-    throw new Error('ชีตประวัติการจองต้องมี 14 คอลัมน์');
+    throw new Error('ชีตประวัติการจองต้องมีข้อมูลอย่างน้อย 14 คอลัมน์');
   }
 
+  // เปรียบเทียบค่าให้รองรับวันที่และค่าว่าง
   function normalizeValue(value) {
     if (value instanceof Date && !isNaN(value.getTime())) {
       return 'DATE:' + Utilities.formatDate(
@@ -5581,28 +5912,48 @@ function archiveBookingRows_(rows) {
     return typeof value + ':' + String(value);
   }
 
-  function rowsMatch(a, b) {
-    if (!a || !b || a.length !== 14 || b.length !== 14) {
+  // เปรียบเทียบข้อมูลต้นฉบับกับข้อมูลสำรอง
+  // A:N ต้องตรงกัน และทีมใน O ของต้นฉบับต้องตรงกับ P ของประวัติ
+  function rowsMatch(originalRow, archivedRow) {
+    if (!originalRow || !archivedRow) {
+      return false;
+    }
+
+    if (originalRow.length !== 14 && originalRow.length !== 15) {
+      return false;
+    }
+
+    if (archivedRow.length < 16) {
       return false;
     }
 
     for (let i = 0; i < 14; i++) {
-      if (normalizeValue(a[i]) !== normalizeValue(b[i])) {
+      if (
+        normalizeValue(originalRow[i]) !==
+        normalizeValue(archivedRow[i])
+      ) {
         return false;
       }
     }
 
-    return true;
+    const originalTeam = originalRow.length >= 15
+      ? originalRow[14]
+      : '';
+
+    const archivedTeam = archivedRow[15];
+
+    return normalizeValue(originalTeam) ===
+      normalizeValue(archivedTeam);
   }
 
-  // อ่านข้อมูลสำรองเดิม
+  // อ่านข้อมูลประวัติ A:P
+  // คอลัมน์ O เป็นวันที่สำรอง จึงต้องไม่เขียนทับ
   const existingRows = archiveSheet.getLastRow() >= 2
     ? archiveSheet.getRange(
-        2, 1, archiveSheet.getLastRow() - 1, 14
+        2, 1, archiveSheet.getLastRow() - 1, 16
       ).getValues()
     : [];
 
-  // เก็บข้อมูลเป็นกลุ่ม เพราะอาจมีรหัสการจองซ้ำในประวัติเก่า
   const existingMap = new Map();
 
   existingRows.forEach(row => {
@@ -5622,8 +5973,8 @@ function archiveBookingRows_(rows) {
 
   // ตรวจสอบข้อมูลก่อนสำรอง
   rows.forEach(row => {
-    if (!row || row.length !== 14) {
-      throw new Error('ข้อมูลการจองต้องมีครบ 14 คอลัมน์');
+    if (!row || (row.length !== 14 && row.length !== 15)) {
+      throw new Error('ข้อมูลการจองต้องมี 14 หรือ 15 คอลัมน์');
     }
 
     const bookingId = String(row[1] || '').trim();
@@ -5632,13 +5983,36 @@ function archiveBookingRows_(rows) {
       throw new Error('พบรายการที่ไม่มีรหัสการจอง');
     }
 
-    // ตรวจสอบรหัสซ้ำในชุดข้อมูลที่กำลังสำรอง
+    // ป้องกันรหัสซ้ำในชุดข้อมูลที่กำลังสำรอง
     if (candidateMap.has(bookingId)) {
-      if (!rowsMatch(candidateMap.get(bookingId), row)) {
-        throw new Error(
-          'พบข้อมูลรหัสการจองซ้ำแต่รายละเอียดไม่ตรงกัน: ' +
-          bookingId
-        );
+      if (!rowsMatch(candidateMap.get(bookingId), [
+        ...row.slice(0, 14),
+        '',
+        row.length >= 15 ? row[14] : ''
+      ])) {
+        // ตรวจสอบซ้ำโดยเทียบข้อมูลต้นฉบับกับต้นฉบับ
+        const previous = candidateMap.get(bookingId);
+        let same = true;
+
+        for (let i = 0; i < 14; i++) {
+          if (normalizeValue(previous[i]) !== normalizeValue(row[i])) {
+            same = false;
+            break;
+          }
+        }
+
+        const previousTeam = previous.length >= 15 ? previous[14] : '';
+        const currentTeam = row.length >= 15 ? row[14] : '';
+
+        if (
+          !same ||
+          normalizeValue(previousTeam) !== normalizeValue(currentTeam)
+        ) {
+          throw new Error(
+            'พบข้อมูลรหัสการจองซ้ำแต่รายละเอียดไม่ตรงกัน: ' +
+            bookingId
+          );
+        }
       }
 
       return;
@@ -5646,13 +6020,12 @@ function archiveBookingRows_(rows) {
 
     candidateMap.set(bookingId, row);
 
-    // ถ้ามีรหัสนี้ในประวัติแล้ว
-    // ต้องพบอย่างน้อยหนึ่งแถวที่ตรงกับต้นฉบับทุกคอลัมน์
+    // ถ้ามีรหัสนี้ในประวัติแล้ว ต้องตรวจสอบว่าข้อมูลตรงกัน
     if (existingMap.has(bookingId)) {
       const archivedCopies = existingMap.get(bookingId);
 
       const hasMatchingRow = archivedCopies.some(
-        archivedRow => rowsMatch(archivedRow, row)
+        archivedRow => rowsMatch(row, archivedRow)
       );
 
       if (!hasMatchingRow) {
@@ -5665,21 +6038,32 @@ function archiveBookingRows_(rows) {
     }
   });
 
-  // เขียนข้อมูลใหม่ลงประวัติ
+  // เขียนข้อมูลใหม่ A:N และ P แยกกัน
+  // เพื่อรักษาคอลัมน์ O ซึ่งเป็นวันที่สำรอง
   if (newRows.length > 0) {
     const startRow = archiveSheet.getLastRow() + 1;
 
+    const originalData = newRows.map(row => row.slice(0, 14));
+
+    const teamData = newRows.map(row => [
+      row.length >= 15 ? row[14] : ''
+    ]);
+
     archiveSheet.getRange(
-      startRow, 1, newRows.length, 14
-    ).setValues(newRows);
+      startRow, 1, originalData.length, 14
+    ).setValues(originalData);
+
+    archiveSheet.getRange(
+      startRow, 16, teamData.length, 1
+    ).setValues(teamData);
 
     SpreadsheetApp.flush();
   }
 
-  // อ่านข้อมูลกลับมาตรวจสอบ
+  // อ่านข้อมูลกลับมาตรวจสอบ A:P
   const verifiedRows = archiveSheet.getLastRow() >= 2
     ? archiveSheet.getRange(
-        2, 1, archiveSheet.getLastRow() - 1, 14
+        2, 1, archiveSheet.getLastRow() - 1, 16
       ).getValues()
     : [];
 
@@ -5697,7 +6081,7 @@ function archiveBookingRows_(rows) {
     }
   });
 
-  // ต้องพบข้อมูลที่ตรงกันจริงก่อนถือว่าสำรองสำเร็จ
+  // ต้องตรวจสอบพบข้อมูลสำรองที่ตรงกันทุกแถวก่อนถือว่าสำเร็จ
   candidateMap.forEach((originalRow, bookingId) => {
     const archivedCopies = verifiedMap.get(bookingId) || [];
 
@@ -5718,7 +6102,6 @@ function archiveBookingRows_(rows) {
     verified: candidateMap.size
   };
 }
-
 
 
 
@@ -5752,8 +6135,8 @@ function cleanupOldBookings() {
     const lastRow = bookingSheet.getLastRow();
 
     const rows = bookingSheet.getRange(
-      2, 1, lastRow - 1, 14
-    ).getValues();
+  2, 1, lastRow - 1, 15
+).getValues();
 
     const rowsToArchive = [];
     const sheetRowsToDelete = [];
@@ -5809,8 +6192,8 @@ function cleanupOldBookings() {
     const archiveLastRow = archiveSheet.getLastRow();
 
     const archivedRows = archiveSheet.getRange(
-      2, 1, archiveLastRow - 1, 15
-    ).getValues();
+  2, 1, archiveLastRow - 1, 16
+).getValues();
 
     function normalizeValue(value) {
       if (value instanceof Date && !isNaN(value.getTime())) {
@@ -5829,17 +6212,23 @@ function cleanupOldBookings() {
     }
 
     function rowsMatch(a, b) {
-      for (let col = 0; col < 14; col++) {
-        if (
-          normalizeValue(a[col]) !==
-          normalizeValue(b[col])
-        ) {
-          return false;
-        }
-      }
-
-      return true;
+  // ตรวจสอบข้อมูลเดิม A:N
+  for (let col = 0; col < 14; col++) {
+    if (
+      normalizeValue(a[col]) !==
+      normalizeValue(b[col])
+    ) {
+      return false;
     }
+  }
+
+  // ตรวจสอบทีม: ต้นฉบับคอลัมน์ O เทียบกับประวัติคอลัมน์ P
+  const originalTeam = a.length >= 15 ? a[14] : '';
+  const archivedTeam = b[15];
+
+  return normalizeValue(originalTeam) ===
+    normalizeValue(archivedTeam);
+}
 
     const archiveRowsToTimestamp = [];
 
@@ -6048,8 +6437,8 @@ function deleteOldBookingsManually(token, travelDate, tripId) {
     }
 
     const rows = bookingSheet.getRange(
-      2, 1, bookingSheet.getLastRow() - 1, 14
-    ).getValues();
+  2, 1, bookingSheet.getLastRow() - 1, 15
+).getValues();
 
     const rowsToArchive = [];
     const rowsToDelete = [];
@@ -8501,9 +8890,9 @@ function getAdminBookingManagementData(token, filters) {
     };
   }
 
-    // อ่านข้อมูลทั้ง 14 คอลัมน์
+    // อ่านข้อมูลทั้ง 15 คอลัมน์ รวมถึงชื่อทีม
     const values = sheet.getRange(
-      2, 1, lastRow - 1, 14
+      2, 1, lastRow - 1, 15
     ).getValues();
 
     function formatDate(value) {
@@ -8544,7 +8933,8 @@ function getAdminBookingManagementData(token, filters) {
         passengerCount: Number(row[10]) || 0,
         status: String(row[11] || ''),
         note: String(row[12] || ''),
-        vehicleId: String(row[13] || '')
+        vehicleId: String(row[13] || ''),
+        team: String(row[14] || '')
       };
 
       // ค้นหาจากชื่อ เบอร์โทรศัพท์ หรือรหัสการจอง
@@ -8645,8 +9035,8 @@ function deleteAdminBooking(token, bookingId) {
     const lastRow = bookingSheet.getLastRow();
 
     const rows = bookingSheet.getRange(
-      2, 1, lastRow - 1, 14
-    ).getValues();
+  2, 1, lastRow - 1, 15
+).getValues();
 
    
     let targetRow = 0;
@@ -8700,8 +9090,8 @@ function deleteAdminBooking(token, bookingId) {
 
     
     const archiveRows = archiveSheet.getRange(
-      2, 1, archiveLastRow - 1, 14
-    ).getValues();
+  2, 1, archiveLastRow - 1, 16
+).getValues();
 
     // เปรียบเทียบข้อมูลให้ครบทั้ง 14 คอลัมน์
     function normalizeArchiveValue(value) {
@@ -8731,15 +9121,32 @@ function deleteAdminBooking(token, bookingId) {
 
       let isMatching = true;
 
-      for (let col = 0; col < 14; col++) {
-        if (
-          normalizeArchiveValue(archivedData[col]) !==
-          normalizeArchiveValue(targetData[col])
-        ) {
-          isMatching = false;
-          break;
-        }
-      }
+      // ตรวจสอบข้อมูลเดิม A:N
+for (let col = 0; col < 14; col++) {
+  if (
+    normalizeArchiveValue(archivedData[col]) !==
+    normalizeArchiveValue(targetData[col])
+  ) {
+    isMatching = false;
+    break;
+  }
+}
+
+// ตรวจสอบชื่อทีมจากคอลัมน์ P ของประวัติ
+if (isMatching) {
+  const originalTeam = targetData.length >= 15
+    ? targetData[14]
+    : '';
+
+  const archivedTeam = archivedData[15];
+
+  if (
+    normalizeArchiveValue(originalTeam) !==
+    normalizeArchiveValue(archivedTeam)
+  ) {
+    isMatching = false;
+  }
+}
 
       if (isMatching) {
         archiveRow = i + 2;

@@ -2948,6 +2948,29 @@
   <option value="บุคคลภายนอก">บุคคลภายนอก</option>
 </select>
 
+<!-- เลือกทีมสำหรับพนักงาน -->
+<div id="bookingTeamSection" style="display:none; margin: 0 0 18px;">
+
+  <label style="display:block; margin:0 0 9px; color:#34485F; font-size:13px; font-weight:750;">
+    ทีมที่สังกัด
+    <span style="font-weight:400; color:#8A98A8;">(ไม่บังคับ)</span>
+  </label>
+
+  <div
+    id="bookingTeamTabs"
+    style="display:flex; flex-wrap:wrap; gap:8px;"
+  >
+    <span style="color:#8A98A8; font-size:13px;">
+      กำลังโหลดรายชื่อทีม...
+    </span>
+  </div>
+
+  <div style="margin-top:7px; color:#8996A5; font-size:11px;">
+    หากไม่ต้องการระบุทีม สามารถข้ามได้
+  </div>
+
+</div>
+
      <!-- ชื่อ-นามสกุล -->
 <label>ชื่อ-นามสกุล</label>
 
@@ -3144,15 +3167,131 @@
       });
     }
 
-    bookingTypeCards.forEach(function(card) {
+        bookingTypeCards.forEach(function(card) {
       card.addEventListener('click', function() {
         bookingTypeSelect.value = card.dataset.value;
+
         updateBookingTypeCards();
+
+        // อัปเดตส่วนเลือกทีมตามประเภทผู้จอง
+        updateBookingTeamVisibility();
       });
     });
-
     // อัปเดตสถานะเริ่มต้น
     updateBookingTypeCards();
+
+    // =====================================
+// BOOKING TEAM TABS
+// =====================================
+
+const bookingTeamSection = document.getElementById(
+  'bookingTeamSection'
+);
+
+const bookingTeamTabs = document.getElementById(
+  'bookingTeamTabs'
+);
+
+let selectedBookingTeam = '';
+let activeBookingTeams = [];
+
+// แสดงหรือซ่อนส่วนเลือกทีมตามประเภทผู้จอง
+function updateBookingTeamVisibility() {
+  const isEmployee =
+    bookingTypeSelect.value === 'พนักงาน';
+
+  bookingTeamSection.style.display =
+    isEmployee ? 'block' : 'none';
+
+  if (!isEmployee) {
+    selectedBookingTeam = '';
+    renderBookingTeamTabs();
+  }
+}
+
+// วาดแท็บทีม
+function renderBookingTeamTabs() {
+  bookingTeamTabs.innerHTML = '';
+
+  const clearButton = document.createElement('button');
+  clearButton.type = 'button';
+  clearButton.textContent = 'ไม่ระบุทีม';
+
+  const buttons = [
+    {
+      name: 'ไม่ระบุทีม',
+      value: ''
+    }
+  ];
+
+  activeBookingTeams.forEach(function(team) {
+    buttons.push({
+      name: team.teamName,
+      value: team.teamName
+    });
+  });
+
+  buttons.forEach(function(team) {
+    const button = document.createElement('button');
+
+    button.type = 'button';
+    button.textContent = team.name;
+
+    const selected =
+      selectedBookingTeam === team.value;
+
+    button.style.cssText = [
+      'padding:9px 13px',
+      'border-radius:20px',
+      'border:1px solid ' + (selected ? '#3285D1' : '#DCE5EF'),
+      'background:' + (selected ? '#EAF4FF' : '#FFFFFF'),
+      'color:' + (selected ? '#2169AE' : '#526477'),
+      'font-size:12px',
+      'font-weight:700',
+      'cursor:pointer'
+    ].join(';');
+
+    button.setAttribute(
+      'aria-pressed',
+      selected ? 'true' : 'false'
+    );
+
+    button.addEventListener('click', function() {
+      selectedBookingTeam = team.value;
+      renderBookingTeamTabs();
+    });
+
+    bookingTeamTabs.appendChild(button);
+  });
+}
+
+// โหลดทีมที่เปิดใช้งานจากชีต
+function loadBookingTeams() {
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result || !result.success) {
+        bookingTeamTabs.textContent =
+          'ไม่สามารถโหลดรายชื่อทีมได้';
+        return;
+      }
+
+      activeBookingTeams = result.teams || [];
+      renderBookingTeamTabs();
+    })
+    .withFailureHandler(function(error) {
+      console.error('โหลดรายชื่อทีมไม่สำเร็จ:', error);
+
+      bookingTeamTabs.textContent =
+        'ไม่สามารถโหลดรายชื่อทีมได้';
+    })
+    .getActiveBookingTeams();
+}
+
+// โหลดรายชื่อทีมเมื่อเปิดหน้าจอง
+loadBookingTeams();
+
+// กำหนดการแสดงผลเริ่มต้น
+updateBookingTeamVisibility();
 
       let availableTrips = [];
 
