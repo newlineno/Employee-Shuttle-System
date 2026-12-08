@@ -3008,6 +3008,9 @@ function deleteDriverAnnouncement(announcementId) {
   name.textContent =
     (personIndex + 1) + '. ' + person.fullName;
 
+    const team = document.createElement('div');
+  team.textContent = 'ทีม: ' + (person.team || 'ไม่ระบุทีม');
+
   const phone = document.createElement('div');
   phone.textContent = 'โทรศัพท์: ' + (person.phone || 'ไม่ระบุ');
 
@@ -3026,7 +3029,7 @@ function deleteDriverAnnouncement(announcementId) {
 
   route.append(pickup, dropoff);
 
-  passenger.append(name, phone, amount, route);
+  passenger.append(name, team, phone, amount, route);
 
   if (person.note) {
     const note = document.createElement('div');

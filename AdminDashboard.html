@@ -4554,6 +4554,7 @@
      aria-label="เมนูทางลัดแอดมิน">
       <button type="button" data-target="adminOverviewSection" aria-current="location">🏠 ภาพรวม</button>
       <button type="button" data-target="adminBookingSection">📋 การจอง</button>
+      <button type="button" data-target="adminBookingTeamManagementSection">👥 จัดการทีม</button>
       <button type="button" data-target="tripScheduleSection">🗓️ รอบรถ</button>
       <button type="button" data-target="adminAssignmentSection">🚐 มอบหมายรถ</button>
       <button type="button" data-target="adminTravelHistorySection">📜 ประวัติเดินทาง</button>
@@ -5457,6 +5458,69 @@
       </div>
     </div>
 
+<!-- ===================================== -->
+<!-- จัดการทีมผู้จอง -->
+<!-- ===================================== -->
+
+<section class="welcome" id="adminBookingTeamManagementSection">
+
+  <h2>👥 จัดการทีมผู้จอง</h2>
+
+  <p>
+    เพิ่มทีม เปลี่ยนชื่อทีม และเปิดหรือปิดการใช้งานทีม
+    ทีมที่ปิดใช้งานจะไม่แสดงในหน้าจองรถ
+  </p>
+
+  <div style="
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:end;
+    margin:18px 0;
+  ">
+    <div style="flex:1;min-width:200px;">
+      <label for="newBookingTeamName">ชื่อทีมใหม่</label>
+      <input
+        type="text"
+        id="newBookingTeamName"
+        maxlength="80"
+        placeholder="ตัวอย่าง ทีมฝ่ายผลิต"
+        style="width:100%;padding:12px;border:1px solid #DCE5EF;border-radius:10px;"
+      >
+    </div>
+
+    <button
+      type="button"
+      id="addBookingTeamButton"
+      data-admin-permission="booking.manage"
+      onclick="addAdminBookingTeam()"
+      style="min-height:44px;padding:10px 18px;"
+    >
+      ＋ เพิ่มทีม
+    </button>
+  </div>
+
+  <div
+    id="adminBookingTeamsMessage"
+    style="margin:12px 0;color:#718096;"
+  ></div>
+
+  <div
+    id="adminBookingTeamsList"
+    style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;"
+  >
+    กำลังโหลดรายการทีม...
+  </div>
+
+  <button
+    type="button"
+    onclick="loadAdminBookingTeams()"
+    style="margin-top:18px;padding:10px 16px;"
+  >
+    ↻ โหลดรายการทีมใหม่
+  </button>
+
+</section>
 
 <!-- ===================================== -->
 <!-- จัดการลำดับเส้นทางมาตรฐาน -->
@@ -6292,6 +6356,234 @@ function clearAnnouncementFromAdmin() {
     .clearAnnouncement(token);
 }
 
+// ==========================================
+// ADMIN BOOKING TEAM MANAGEMENT
+// ==========================================
+
+let adminBookingTeamsCache = [];
+
+// โหลดรายการทีมทั้งหมด
+function loadAdminBookingTeams() {
+
+  const list = document.getElementById('adminBookingTeamsList');
+  const message = document.getElementById('adminBookingTeamsMessage');
+
+  if (!list) return;
+
+  if (!hasAdminPermission('booking.manage')) {
+    list.textContent = 'คุณไม่มีสิทธิ์จัดการทีม';
+    return;
+  }
+
+  list.textContent = 'กำลังโหลดรายการทีม...';
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        list.textContent = result
+          ? result.message
+          : 'ไม่สามารถโหลดรายการทีมได้';
+        return;
+      }
+
+      adminBookingTeamsCache = result.teams || [];
+      renderAdminBookingTeams();
+
+      if (message) {
+        message.textContent =
+          'พบทีมทั้งหมด ' + adminBookingTeamsCache.length + ' ทีม';
+      }
+
+    })
+    .withFailureHandler(function(error) {
+      list.textContent =
+        'เกิดข้อผิดพลาด: ' + error.message;
+    })
+    .getAdminBookingTeams(token);
+}
+
+
+// แสดงรายการทีม
+function renderAdminBookingTeams() {
+
+  const list = document.getElementById('adminBookingTeamsList');
+
+  if (!list) return;
+
+  list.innerHTML = '';
+
+  if (adminBookingTeamsCache.length === 0) {
+    list.textContent = 'ยังไม่มีรายการทีม';
+    return;
+  }
+
+  adminBookingTeamsCache.forEach(function(team) {
+
+    const card = document.createElement('div');
+
+    card.style.cssText = `
+      padding:16px;
+      border:1px solid #E1E8F0;
+      border-radius:12px;
+      background:#FFFFFF;
+      box-shadow:0 3px 12px rgba(20,43,74,.04);
+    `;
+
+    const name = document.createElement('strong');
+    name.textContent = team.teamName;
+    name.style.cssText = `
+      display:block;
+      color:#142B4A;
+      font-size:16px;
+      margin-bottom:8px;
+    `;
+
+    const status = document.createElement('div');
+    const active = team.status === 'เปิดใช้งาน';
+
+    status.textContent = active ? '● เปิดใช้งาน' : '● ปิดใช้งาน';
+    status.style.cssText = `
+      color:${active ? '#168A65' : '#D45B5B'};
+      font-size:13px;
+      margin-bottom:14px;
+    `;
+
+    const actions = document.createElement('div');
+    actions.style.cssText = `
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    `;
+
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.textContent = '✏️ เปลี่ยนชื่อ';
+    editButton.hidden = !hasAdminPermission('booking.manage');
+
+    editButton.addEventListener('click', function() {
+
+      const newName = prompt(
+        'กรอกชื่อทีมใหม่',
+        team.teamName
+      );
+
+      if (newName === null) return;
+
+      const cleanName = newName.trim();
+
+      if (!cleanName) {
+        alert('กรุณากรอกชื่อทีม');
+        return;
+      }
+
+      saveAdminBookingTeam({
+        action: 'edit',
+        teamId: team.teamId,
+        teamName: cleanName
+      });
+    });
+
+    const statusButton = document.createElement('button');
+    statusButton.type = 'button';
+    statusButton.textContent = active
+      ? 'ปิดใช้งาน'
+      : 'เปิดใช้งาน';
+
+    statusButton.hidden = !hasAdminPermission('booking.manage');
+
+    statusButton.addEventListener('click', function() {
+
+      const nextStatus = active
+        ? 'ปิดใช้งาน'
+        : 'เปิดใช้งาน';
+
+      if (!confirm(
+        'ต้องการ' + nextStatus + ' ' + team.teamName + ' ใช่หรือไม่?'
+      )) return;
+
+      saveAdminBookingTeam({
+        action: 'status',
+        teamId: team.teamId,
+        status: nextStatus
+      });
+    });
+
+    actions.append(editButton, statusButton);
+    card.append(name, status, actions);
+    list.appendChild(card);
+
+  });
+}
+
+
+// เพิ่มทีมใหม่
+function addAdminBookingTeam() {
+
+  const input = document.getElementById('newBookingTeamName');
+  const teamName = input.value.trim();
+
+  if (!teamName) {
+    alert('กรุณากรอกชื่อทีม');
+    input.focus();
+    return;
+  }
+
+  saveAdminBookingTeam({
+    action: 'add',
+    teamName: teamName
+  });
+}
+
+
+// ส่งคำสั่งเพิ่ม / แก้ไข / เปิด-ปิดทีม
+function saveAdminBookingTeam(data) {
+
+  const message = document.getElementById('adminBookingTeamsMessage');
+
+  if (message) {
+    message.textContent = 'กำลังบันทึกข้อมูล...';
+  }
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+
+      if (!result || !result.success) {
+        alert(result ? result.message : 'บันทึกข้อมูลไม่สำเร็จ');
+
+        if (message) {
+          message.textContent = result
+            ? result.message
+            : 'บันทึกข้อมูลไม่สำเร็จ';
+        }
+
+        return;
+      }
+
+      if (message) {
+        message.textContent = result.message;
+      }
+
+      const input = document.getElementById('newBookingTeamName');
+
+      if (input && data.action === 'add') {
+        input.value = '';
+      }
+
+      loadAdminBookingTeams();
+
+    })
+    .withFailureHandler(function(error) {
+
+      alert('เกิดข้อผิดพลาด: ' + error.message);
+
+      if (message) {
+        message.textContent = error.message;
+      }
+
+    })
+    .saveBookingTeam(token, data);
+}
 
 // ==========================================
 // ADMIN BOOKING MANAGEMENT
@@ -6492,6 +6784,7 @@ function openAdminBookingDetailModal(booking) {
     ['จุดขึ้นรถ', booking.pickup],
     ['จุดลงรถ', booking.dropoff],
     ['จำนวนผู้โดยสาร', (booking.passengerCount || '-') + ' คน'],
+    ['ทีม', booking.team || 'ไม่ระบุทีม'],
     ['รถที่เลือก', booking.vehicleId || 'ไม่ระบุ'],
     ['สถานะ', booking.status],
     ['หมายเหตุ', booking.note || '-'],
@@ -7587,6 +7880,7 @@ function applySubAdminViewPermissions() {
     adminOverviewSection: 'dashboard.view',
     adminSummaryGrid: 'dashboard.view',
     adminBookingSection: 'booking.view',
+    adminBookingTeamManagementSection: 'booking.manage',
     tripScheduleSection: 'trip.view',
     adminAssignmentSection: 'assignment.view',
     adminTravelHistorySection: 'history.view',
@@ -7768,6 +8062,11 @@ if (hasAdminPermission('trip.view')) {
 if (hasAdminPermission('history.view')) {
   loadAdminTravelHistory();
 }
+
+if (hasAdminPermission('booking.manage')) {
+  loadAdminBookingTeams();
+}
+
 
 // ตั้งค่าข้อความเริ่มต้นในส่วนรายการจอง
 const bookingSummaryElement =

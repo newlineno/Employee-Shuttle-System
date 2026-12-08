@@ -181,6 +181,34 @@ function setupDatabase() {
   }
 
   // ==========================================
+// MIGRATE BOOKING ARCHIVE TEAM COLUMN
+// ==========================================
+
+const bookingArchiveSheet = ss.getSheetByName('ประวัติการจอง');
+
+if (bookingArchiveSheet) {
+
+  const archiveDateHeader = bookingArchiveSheet.getRange(1, 15);
+  const archiveTeamHeader = bookingArchiveSheet.getRange(1, 16);
+
+  if (!String(archiveDateHeader.getValue() || '').trim()) {
+    archiveDateHeader
+      .setValue('วันที่สำรอง')
+      .setFontWeight('bold')
+      .setBackground('#D9EAD3')
+      .setWrap(true);
+  }
+
+  if (!String(archiveTeamHeader.getValue() || '').trim()) {
+    archiveTeamHeader
+      .setValue('ทีม')
+      .setFontWeight('bold')
+      .setBackground('#D9EAD3')
+      .setWrap(true);
+  }
+}
+
+  // ==========================================
   // เตรียมทีมเริ่มต้น เฉพาะเมื่อยังไม่มีข้อมูล
   // ==========================================
 
