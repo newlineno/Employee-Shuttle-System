@@ -2214,8 +2214,13 @@ function getAdminBookingTeams(token) {
           teamId: teamId,
           teamName: teamName,
           status: String(row[2] || 'เปิดใช้งาน'),
-          createdAt: row[3],
-          updatedAt: row[4]
+          createdAt: row[3] instanceof Date
+        ? Utilities.formatDate(row[3], 'Asia/Vientiane', 'yyyy-MM-dd HH:mm:ss')
+        : String(row[3] || ''),
+
+      updatedAt: row[4] instanceof Date
+        ? Utilities.formatDate(row[4], 'Asia/Vientiane', 'yyyy-MM-dd HH:mm:ss')
+        : String(row[4] || '')
         });
       });
     }
