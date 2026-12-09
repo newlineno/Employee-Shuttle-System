@@ -5299,8 +5299,7 @@ function getDriverDashboardData(token) {
         status: String(row[11] || ''),
         note: String(row[12] || ''),
         creatorUsername: String(row[13] || ''),
-        isOwner: !!(driver && driver.success &&
-        isDriverTripOwner_(row, 'regular', driver))
+        
       });
     });
 
